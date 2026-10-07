@@ -1,6 +1,6 @@
 // Camada de dados — tipos. Trocar por Postgres depois sem mexer na UI.
 
-export type Role = "direcao" | "coordenacao" | "professora";
+export type Role = "direcao" | "coordenacao" | "professora" | "psicologa";
 
 export type TrackId = "aprendizagem" | "emocional" | "comportamental" | "social" | "casa";
 
@@ -167,6 +167,111 @@ export interface DB {
   alerts: Alert_[];
   retention: RetentionItem[];
   conversations: Conversation[];
+  psychologist: Psychologist;
+  instruments: Instrument[];
+  assessments: Assessment[];
+  accessLog: AccessLogEntry[];
+}
+
+// ---------- Caderno de avaliação (psicóloga escolar) ----------
+
+export interface Psychologist {
+  id: string;
+  name: string;
+  crp: string;
+}
+
+export type AssessmentStatus =
+  | "solicitada"
+  | "aguardando_autorizacao"
+  | "em_andamento"
+  | "devolutiva_pendente"
+  | "concluida";
+
+export const ASSESSMENT_STATUS_LABEL: Record<AssessmentStatus, string> = {
+  solicitada: "Solicitada",
+  aguardando_autorizacao: "Aguardando autorização da família",
+  em_andamento: "Em andamento",
+  devolutiva_pendente: "Devolutiva pendente",
+  concluida: "Concluída",
+};
+
+export const DOMAINS = [
+  "Funcionamento cognitivo",
+  "Atenção e funções executivas",
+  "Memória",
+  "Linguagem",
+  "Aprendizagem e desempenho acadêmico",
+  "Aspectos emocionais e comportamentais",
+  "Desenvolvimento",
+  "Projetivos",
+] as const;
+export type Domain = (typeof DOMAINS)[number];
+
+export interface Instrument {
+  id: string;
+  name: string;
+  publisher: string;
+  domain: Domain;
+  ageRange: string;
+  satepsiCheckedAt?: string;
+}
+
+export interface AssessmentSession {
+  id: string;
+  date: string;
+  durationMin?: number;
+  instrumentIds: string[];
+  observations: string;
+  attachments: string[];
+  done: boolean;
+}
+
+export interface AssessmentResult {
+  id: string;
+  instrumentId: string;
+  indexName: string;
+  value: string;
+  classification: string;
+  note: string;
+}
+
+export const REPORT_SECTIONS = [
+  { key: "identificacao", label: "Identificação" },
+  { key: "demanda", label: "Descrição da demanda" },
+  { key: "procedimento", label: "Procedimento" },
+  { key: "analise", label: "Análise" },
+  { key: "conclusao", label: "Conclusão" },
+  { key: "referencias", label: "Referências" },
+] as const;
+export type ReportKey = (typeof REPORT_SECTIONS)[number]["key"];
+
+export interface Assessment {
+  id: string;
+  studentId: string;
+  status: AssessmentStatus;
+  complaintSummary: string;
+  complaint: string;
+  referredBy: string;
+  requestedBy: string;
+  requestedAt: string;
+  updatedAt: string;
+  hypotheses: string;
+  authorization?: { date: string; guardian: string; termFile: string };
+  battery: { instrumentId: string; justification: string }[];
+  sessions: AssessmentSession[];
+  results: AssessmentResult[];
+  report: Record<ReportKey, string>;
+  feedback?: { date: string; participants: string };
+  recommendations: { text: string; shared: boolean };
+}
+
+export interface AccessLogEntry {
+  id: string;
+  at: string;
+  by: string;
+  role: Role;
+  what: string;
 }
 
 export const MONTHS = ["2026-07", "2026-08", "2026-09", "2026-10"];
@@ -200,4 +305,5 @@ export const ROLE_LABEL: Record<Role, string> = {
   direcao: "Direção",
   coordenacao: "Coordenação",
   professora: "Professora",
+  psicologa: "Psicóloga escolar",
 };
