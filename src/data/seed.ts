@@ -231,8 +231,13 @@ export function buildSeed(): DB {
     const silentInOctober = index % 17 === 0;
     const cryingCase = index % 13 === 0;
 
+    const classIdx = classes.findIndex((k) => k.id === st.klassId);
+    // cobertura realista: cresce ao longo dos meses e varia por turma (~60% a 95%)
+    const classOffset = [0.04, -0.06, 0.08, -0.02, -0.1, 0.03][classIdx % 6]!;
     MONTHS.forEach((month, mi) => {
       if (month === "2026-10" && silentInOctober) return;
+      const target = [0.66, 0.74, 0.82, 0.88][mi]! + classOffset;
+      if (rand() > target) return;
       const tracks: TrackId[] = ["aprendizagem", "emocional", "comportamental", "social"];
       if (rand() > 0.45) tracks.push("casa");
 
@@ -456,11 +461,12 @@ export function buildSeed(): DB {
       id: `ret-${i + 1}`,
       studentId: s.id,
       signals: [
-        "Não abriu os 2 últimos resumos mensais",
-        "Não respondeu ao formulário da família em setembro",
-        "Faltou à reunião de pais de setembro",
-        "Registros de choro na chegada aumentaram em outubro",
-      ].slice(0, int(2, 4)),
+        "Família parou de abrir os resumos: não abriu os 2 últimos resumos mensais",
+        "Alertas emocionais: choro na chegada aumentou em outubro",
+        "Queda na aprendizagem: duas disciplinas passaram de Estável para Atenção",
+        "Ocorrência registrada em setembro",
+        "Faltas: 6 faltas nas últimas 4 semanas",
+      ].filter((_, k) => k === 0 || (k + i) % 2 === 0 || k === 4 - (i % 3)),
       suggestedAction:
         "Coordenação liga para a família esta semana para ouvir como está sendo o ano e oferecer um encontro presencial.",
       status: i % 3 === 0 ? "acompanhando" : "atencao",
