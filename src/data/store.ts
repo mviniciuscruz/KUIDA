@@ -12,7 +12,7 @@ import {
   type TrackId,
 } from "./types";
 
-const STORAGE_KEY = "trilha-demo-v1";
+const STORAGE_KEY = "trilha-demo-v2";
 const ROLE_KEY = "trilha-role-v1";
 
 interface AppState {
