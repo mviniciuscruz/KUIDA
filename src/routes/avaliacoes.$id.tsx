@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   canScheduleSession,
   canSeeAssessmentDetails,
+  getState,
   logAccess,
   scheduleSession,
   updateAssessment,
@@ -53,10 +54,12 @@ function AssessmentPage() {
   const logged = useRef("");
 
   useEffect(() => {
-    const key = `${id}-${state.role}`;
+    // usa o estado real (pós-hidratação), não o instantâneo do servidor
+    const real = getState();
+    const key = `${id}-${real.role}`;
     if (logged.current === key) return;
     logged.current = key;
-    logAccess(allowed ? `Abriu a avaliação ${id}` : `Tentou abrir a avaliação ${id} (bloqueado)`);
+    logAccess(canSeeAssessmentDetails(real) ? `Abriu a avaliação ${id}` : `Tentou abrir a avaliação ${id} (bloqueado)`);
   }, [id, state.role, allowed]);
 
   if (!allowed) {
