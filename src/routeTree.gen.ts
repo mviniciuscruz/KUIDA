@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
+import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
+import { Route as ConversasRouteImport } from './routes/conversas'
+import { Route as RadarRouteImport } from './routes/radar'
 import { Route as RegistrosRouteImport } from './routes/registros'
 import { Route as TurmasRouteImport } from './routes/turmas'
 import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
@@ -30,6 +33,21 @@ const AlertasRoute = AlertasRouteImport.update({
 const AprovacoesRoute = AprovacoesRouteImport.update({
   id: '/aprovacoes',
   path: '/aprovacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConversasRoute = ConversasRouteImport.update({
+  id: '/conversas',
+  path: '/conversas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RadarRoute = RadarRouteImport.update({
+  id: '/radar',
+  path: '/radar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegistrosRoute = RegistrosRouteImport.update({
@@ -57,6 +75,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
+  '/configuracoes': typeof ConfiguracoesRoute
+  '/conversas': typeof ConversasRoute
+  '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
@@ -66,6 +87,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
+  '/configuracoes': typeof ConfiguracoesRoute
+  '/conversas': typeof ConversasRoute
+  '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
@@ -76,6 +100,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
+  '/configuracoes': typeof ConfiguracoesRoute
+  '/conversas': typeof ConversasRoute
+  '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
@@ -87,6 +114,9 @@ export interface FileRouteTypes {
     | '/'
     | '/alertas'
     | '/aprovacoes'
+    | '/configuracoes'
+    | '/conversas'
+    | '/radar'
     | '/registros'
     | '/turmas'
     | '/alunos/$id'
@@ -96,6 +126,9 @@ export interface FileRouteTypes {
     | '/'
     | '/alertas'
     | '/aprovacoes'
+    | '/configuracoes'
+    | '/conversas'
+    | '/radar'
     | '/registros'
     | '/turmas'
     | '/alunos/$id'
@@ -105,6 +138,9 @@ export interface FileRouteTypes {
     | '/'
     | '/alertas'
     | '/aprovacoes'
+    | '/configuracoes'
+    | '/conversas'
+    | '/radar'
     | '/registros'
     | '/turmas'
     | '/alunos/$id'
@@ -115,6 +151,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlertasRoute: typeof AlertasRoute
   AprovacoesRoute: typeof AprovacoesRoute
+  ConfiguracoesRoute: typeof ConfiguracoesRoute
+  ConversasRoute: typeof ConversasRoute
+  RadarRoute: typeof RadarRoute
   RegistrosRoute: typeof RegistrosRoute
   TurmasRoute: typeof TurmasRoute
   AlunosIdRoute: typeof AlunosIdRoute
@@ -142,6 +181,27 @@ declare module '@tanstack/react-router' {
       path: '/aprovacoes'
       fullPath: '/aprovacoes'
       preLoaderRoute: typeof AprovacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes': {
+      id: '/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof ConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conversas': {
+      id: '/conversas'
+      path: '/conversas'
+      fullPath: '/conversas'
+      preLoaderRoute: typeof ConversasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/radar': {
+      id: '/radar'
+      path: '/radar'
+      fullPath: '/radar'
+      preLoaderRoute: typeof RadarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/registros': {
@@ -179,6 +239,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlertasRoute: AlertasRoute,
   AprovacoesRoute: AprovacoesRoute,
+  ConfiguracoesRoute: ConfiguracoesRoute,
+  ConversasRoute: ConversasRoute,
+  RadarRoute: RadarRoute,
   RegistrosRoute: RegistrosRoute,
   TurmasRoute: TurmasRoute,
   AlunosIdRoute: AlunosIdRoute,
