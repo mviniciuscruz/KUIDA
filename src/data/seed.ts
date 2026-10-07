@@ -239,8 +239,8 @@ export function buildSeed(): DB {
       const target = [0.66, 0.74, 0.82, 0.88][mi]! + classOffset;
       const mates = students.filter((o) => o.klassId === st.klassId);
       const pos = mates.indexOf(st);
-      const frac = (((pos * 7 + mi * 3) % mates.length) + 0.5) / mates.length;
-      if (frac > target) return;
+      const slot = (pos + mi * 5 + classIdx * 3) % mates.length;
+      if (slot >= Math.round(target * mates.length)) return;
       const tracks: TrackId[] = ["aprendizagem", "emocional", "comportamental", "social"];
       if (rand() > 0.45) tracks.push("casa");
 
