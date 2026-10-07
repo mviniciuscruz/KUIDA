@@ -39,6 +39,8 @@ function load(): AppState {
 }
 
 let state: AppState = load();
+/** Estado igual ao do servidor, usado na hidratação para evitar divergência. */
+const serverState: AppState = { db: buildSeed(), role: "coordenacao", currentTeacherId: "prof-2" };
 let hydrated = typeof window !== "undefined";
 const listeners = new Set<() => void>();
 
@@ -78,7 +80,7 @@ function setDb(mutate: (db: DB) => void) {
 }
 
 export function useAppState(): AppState {
-  return useSyncExternalStore(subscribe, getState, () => state);
+  return useSyncExternalStore(subscribe, getState, () => serverState);
 }
 
 export function setRole(role: Role) {
