@@ -16,7 +16,7 @@ import { canSeeSupport, studentSituation, useAppState, visibleClasses, visibleSt
 import { TRACKS } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { turma?: string } => ({
     turma: typeof search.turma === "string" ? search.turma : undefined,
   }),
   head: () => ({
