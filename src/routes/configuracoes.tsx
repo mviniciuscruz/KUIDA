@@ -28,6 +28,7 @@ export const Route = createFileRoute("/configuracoes")({
 const ROLE_ACCESS: Record<string, string> = {
   direcao: "Vê tudo, inclusive o radar de rematrícula. Aprova resumos e assina pareceres.",
   coordenacao: "Vê todas as turmas e o radar. Aprova resumos, encerra alertas e assina pareceres.",
+  psicologa: "Vê e registra o caderno de avaliação, com sigilo. Não vê o radar de rematrícula.",
   professora: "Vê apenas as próprias turmas. Registra relatos. Não vê o radar de rematrícula.",
 };
 

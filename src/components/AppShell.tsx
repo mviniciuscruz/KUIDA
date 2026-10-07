@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Settings,
   Sprout,
+  ClipboardList,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { ROLE_LABEL, type Role } from "@/data/types";
@@ -30,6 +31,7 @@ const NAV = [
   { to: "/registros", label: "Registros", icon: Mic, mobile: true },
   { to: "/aprovacoes", label: "Aprovações", icon: CheckCheck, mobile: false },
   { to: "/alertas", label: "Alertas", icon: Bell, mobile: true },
+  { to: "/avaliacoes", label: "Avaliações", icon: ClipboardList, mobile: false },
   { to: "/radar", label: "Radar de rematrícula", icon: Radar, mobile: false, retentionOnly: true },
   { to: "/conversas", label: "Conversas", icon: MessageCircle, mobile: false },
   { to: "/configuracoes", label: "Configurações", icon: Settings, mobile: false },
@@ -118,11 +120,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                 Perfil de acesso
               </label>
               <Select value={state.role} onValueChange={(v) => setRole(v as Role)}>
-                <SelectTrigger id="perfil" className="w-[150px] bg-card">
+                <SelectTrigger id="perfil" className="w-[170px] bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(["direcao", "coordenacao", "professora"] as Role[]).map((r) => (
+                  {(["direcao", "coordenacao", "professora", "psicologa"] as Role[]).map((r) => (
                     <SelectItem key={r} value={r}>
                       {ROLE_LABEL[r]}
                     </SelectItem>

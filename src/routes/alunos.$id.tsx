@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   canSeeSupport,
+  sharedRecommendations,
   currentUserName,
   recordsOf,
   sanitizeForFamily,
@@ -76,6 +77,8 @@ function StudentPage() {
   const klass = state.db.classes.find((k) => k.id === student.klassId)!;
   const teacher = state.db.teachers.find((t) => t.id === klass.teacherId);
   const showSupport = canSeeSupport(state, student);
+  const recs = sharedRecommendations(state, student.id);
+  const showApoio = showSupport || recs.length > 0;
   const records = recordsOf(state, student.id);
 
   return (
@@ -104,7 +107,7 @@ function StudentPage() {
       <Tabs defaultValue="linha">
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
-          {showSupport && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
+          {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
           <TabsTrigger value="familia">Família</TabsTrigger>
         </TabsList>
@@ -113,9 +116,16 @@ function StudentPage() {
           <Timeline studentId={student.id} />
         </TabsContent>
 
-        {showSupport && (
+        {showApoio && (
           <TabsContent value="apoio">
-            <SupportTab studentId={student.id} />
+            {recs.length > 0 && (
+              <section className="mb-4 rounded-xl border border-border bg-card p-5">
+                <h2 className="text-lg font-semibold">Recomendações da psicóloga escolar</h2>
+                <p className="mb-3 text-xs text-muted-foreground">Compartilhadas por {recs[0]!.by}. Sem pontuações e sem diagnóstico.</p>
+                {recs.map((r) => <p key={r.id} className="mb-2 text-sm leading-relaxed">{r.text}</p>)}
+              </section>
+            )}
+            {showSupport && <SupportTab studentId={student.id} />}
           </TabsContent>
         )}
 

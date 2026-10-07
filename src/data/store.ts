@@ -3,6 +3,8 @@ import { buildSeed } from "./seed";
 import {
   MONTHS,
   type Alert_,
+  type Assessment,
+  type Instrument,
   type DB,
   type FamilySummary,
   type Record_,
@@ -12,7 +14,7 @@ import {
   type TrackId,
 } from "./types";
 
-const STORAGE_KEY = "trilha-demo-v2";
+const STORAGE_KEY = "trilha-demo-v3";
 const ROLE_KEY = "trilha-role-v1";
 
 interface AppState {
@@ -224,6 +226,116 @@ export function canSeeSupport(s: AppState, student: Student) {
   return true;
 }
 
+/** Só a psicóloga escolar vê o conteúdo sigiloso das avaliações. */
+export function canSeeAssessmentDetails(s: Pick<AppState, "role">) {
+  return s.role === "psicologa";
+}
+
+/** Visão pública: existe avaliação e qual o status. Nada além disso. */
+export function assessmentStatusList(s: AppState) {
+  const ids = new Set(visibleStudents(s).map((x) => x.id));
+  return s.db.assessments
+    .filter((a) => ids.has(a.studentId))
+    .map((a) => ({ id: a.id, studentId: a.studentId, status: a.status }));
+}
+
+/** Recomendações compartilhadas — sem queixa, resultados ou laudo. */
+export function sharedRecommendations(s: AppState, studentId: string) {
+  if (!visibleStudents(s).some((x) => x.id === studentId)) return [];
+  return s.db.assessments
+    .filter((a) => a.studentId === studentId && a.recommendations.shared && a.recommendations.text.trim())
+    .map((a) => ({ id: a.id, text: a.recommendations.text, by: s.db.psychologist.name }));
+}
+
+export function canRequestAssessment(s: Pick<AppState, "role">) {
+  return s.role === "coordenacao";
+}
+
+export function canScheduleSession(a: Assessment) {
+  return !!a.authorization?.date && !!a.authorization.guardian && !!a.authorization.termFile;
+}
+
+function now() {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+export function logAccess(what: string) {
+  const by = currentUserName(state);
+  const role = state.role;
+  setDb((db) => {
+    db.accessLog.unshift({ id: `log-${Date.now()}-${db.accessLog.length}`, at: now(), by, role, what });
+  });
+}
+
+export function requestAssessment(studentId: string, facts: string) {
+  const by = currentUserName(state);
+  setDb((db) => {
+    const id = `av-${db.assessments.length + 1}-${Date.now() % 10000}`;
+    db.assessments.push({
+      id, studentId, status: "solicitada", complaintSummary: facts.slice(0, 80), complaint: facts,
+      referredBy: "Coordenação", requestedBy: by, requestedAt: today(), updatedAt: today(), hypotheses: "",
+      battery: [], sessions: [], results: [],
+      report: { identificacao: "", demanda: "", procedimento: "", analise: "", conclusao: "", referencias: "" },
+      recommendations: { text: "", shared: false },
+    });
+  });
+}
+
+export function createAssessment(a: Omit<Assessment, "id" | "battery" | "sessions" | "results" | "report" | "recommendations" | "requestedAt" | "updatedAt" | "status" | "requestedBy">) {
+  const by = currentUserName(state);
+  let id = "";
+  setDb((db) => {
+    id = `av-${db.assessments.length + 1}-${Date.now() % 10000}`;
+    db.assessments.push({
+      ...a, id, requestedBy: by, requestedAt: today(), updatedAt: today(),
+      status: a.authorization ? "em_andamento" : "aguardando_autorizacao",
+      battery: [], sessions: [], results: [],
+      report: { identificacao: "", demanda: "", procedimento: "", analise: "", conclusao: "", referencias: "" },
+      recommendations: { text: "", shared: false },
+    });
+  });
+  return id;
+}
+
+/** Atualiza uma avaliação — apenas a psicóloga escolar. */
+export function updateAssessment(id: string, mutate: (a: Assessment) => void) {
+  if (state.role !== "psicologa") return false;
+  setDb((db) => {
+    const a = db.assessments.find((x) => x.id === id);
+    if (a) {
+      mutate(a);
+      a.updatedAt = today();
+    }
+  });
+  return true;
+}
+
+export function scheduleSession(id: string, date: string): { ok: boolean; error?: string } {
+  const a = state.db.assessments.find((x) => x.id === id);
+  if (!a) return { ok: false, error: "Avaliação não encontrada" };
+  if (!canScheduleSession(a)) return { ok: false, error: "Registre a autorização da família antes de agendar." };
+  updateAssessment(id, (x) => {
+    x.sessions.push({ id: `ses-${Date.now()}`, date, instrumentIds: [], observations: "", attachments: [], done: false });
+    if (x.status === "solicitada" || x.status === "aguardando_autorizacao") x.status = "em_andamento";
+  });
+  return { ok: true };
+}
+
+export function saveInstrument(ins: Instrument) {
+  if (state.role !== "psicologa") return;
+  setDb((db) => {
+    const i = db.instruments.findIndex((x) => x.id === ins.id);
+    if (i >= 0) db.instruments[i] = ins;
+    else db.instruments.push(ins);
+  });
+}
+
+function today() {
+  return now().slice(0, 10);
+}
+
 export function canSeeRetention(s: AppState) {
   return s.role === "direcao" || s.role === "coordenacao";
 }
@@ -231,6 +343,7 @@ export function canSeeRetention(s: AppState) {
 export function currentUserName(s: AppState) {
   if (s.role === "direcao") return s.db.teachers.find((t) => t.role === "direcao")!.name;
   if (s.role === "coordenacao") return s.db.teachers.find((t) => t.role === "coordenacao")!.name;
+  if (s.role === "psicologa") return s.db.psychologist.name;
   return s.db.teachers.find((t) => t.id === s.currentTeacherId)?.name ?? "Professora";
 }
 

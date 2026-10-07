@@ -19,6 +19,7 @@ import {
   type Teacher,
   type TrackId,
 } from "./types";
+import { PSYCHOLOGIST, SEED_INSTRUMENTS, buildAssessments } from "./seed-assessments";
 
 // Gerador determinístico simples para que a demonstração seja sempre igual.
 function rng(seed: number) {
@@ -181,6 +182,7 @@ export function buildSeed(): DB {
   }));
   teachers.push({ id: "coord-1", name: "Marta Figueiredo", role: "coordenacao" });
   teachers.push({ id: "dir-1", name: "Regina Salles", role: "direcao" });
+  teachers.push({ id: PSYCHOLOGIST.id, name: PSYCHOLOGIST.name, role: "psicologa" });
 
   const classes: Klass[] = CLASS_DEFS.map((c, i) => ({
     id: `turma-${i + 1}`,
@@ -523,5 +525,12 @@ export function buildSeed(): DB {
     alerts,
     retention,
     conversations,
+    psychologist: PSYCHOLOGIST,
+    instruments: SEED_INSTRUMENTS.map((i) => ({ ...i })),
+    assessments: buildAssessments(students),
+    accessLog: [
+      { id: "log-1", at: "2026-10-03 09:12", by: PSYCHOLOGIST.name, role: "psicologa", what: "Abriu a avaliação av-3" },
+      { id: "log-2", at: "2026-10-06 14:30", by: "Marta Figueiredo", role: "coordenacao", what: "Solicitou a avaliação av-1" },
+    ],
   };
 }
