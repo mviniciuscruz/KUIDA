@@ -1,0 +1,435 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  FileSignature,
+  HeartHandshake,
+  Mail,
+  MailOpen,
+  MessageSquare,
+  Printer,
+  ShieldAlert,
+} from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/AppShell";
+import { EmptyState } from "@/components/EmptyState";
+import { SituationBadge } from "@/components/SituationBadge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  canSeeSupport,
+  currentUserName,
+  recordsOf,
+  sanitizeForFamily,
+  saveParecer,
+  signParecer,
+  useAppState,
+} from "@/data/store";
+import { MONTHS, MONTH_LABEL, TRACKS, type TrackId } from "@/data/types";
+
+export const Route = createFileRoute("/alunos/$id")({
+  head: () => ({
+    meta: [
+      { title: "Página do aluno — Trilha" },
+      {
+        name: "description",
+        content:
+          "Linha do tempo mensal nas cinco trilhas, plano de apoio, parecer descritivo e comunicação com a família.",
+      },
+      { property: "og:title", content: "Página do aluno — Trilha" },
+      {
+        property: "og:description",
+        content: "Trilhas mensais, fatos datados, documentos e histórico com a família.",
+      },
+    ],
+  }),
+  component: StudentPage,
+});
+
+function formatDate(iso: string) {
+  const [y, m, d] = iso.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+function StudentPage() {
+  const { id } = Route.useParams();
+  const state = useAppState();
+  const student = state.db.students.find((s) => s.id === id);
+
+  if (!student) {
+    return (
+      <EmptyState
+        title="Aluno não encontrado"
+        description="Este aluno não existe nos dados de demonstração ou não está visível para o seu perfil."
+        action={
+          <Link to="/alunos" className="focus-calm text-sm font-semibold text-primary">
+            Voltar para a lista de alunos
+          </Link>
+        }
+      />
+    );
+  }
+
+  const klass = state.db.classes.find((k) => k.id === student.klassId)!;
+  const teacher = state.db.teachers.find((t) => t.id === klass.teacherId);
+  const showSupport = canSeeSupport(state, student);
+  const records = recordsOf(state, student.id);
+
+  return (
+    <div>
+      <Link
+        to="/alunos"
+        className="focus-calm mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Alunos
+      </Link>
+
+      <PageHeader
+        title={student.name}
+        description={`${klass.name} · ${klass.ageRange} · Professora ${teacher?.name} · Responsável: ${student.guardianName}`}
+        action={
+          showSupport ? (
+            <Badge className="gap-1.5 bg-secondary text-secondary-foreground">
+              <HeartHandshake className="size-3.5" aria-hidden />
+              {state.db.school.planName} ativo
+            </Badge>
+          ) : undefined
+        }
+      />
+
+      <Tabs defaultValue="linha">
+        <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
+          <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
+          {showSupport && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
+          <TabsTrigger value="documentos">Documentos</TabsTrigger>
+          <TabsTrigger value="familia">Família</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="linha">
+          <Timeline studentId={student.id} />
+        </TabsContent>
+
+        {showSupport && (
+          <TabsContent value="apoio">
+            <SupportTab studentId={student.id} />
+          </TabsContent>
+        )}
+
+        <TabsContent value="documentos">
+          <DocsTab studentId={student.id} />
+        </TabsContent>
+
+        <TabsContent value="familia">
+          <FamilyTab studentId={student.id} />
+        </TabsContent>
+      </Tabs>
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-lg font-semibold">Todos os fatos registrados</h2>
+        <p className="mb-3 text-sm text-muted-foreground">
+          {records.length} registros de julho a outubro de 2026. Somente fatos observados pela
+          professora.
+        </p>
+        <ul className="card-calm divide-y divide-border">
+          {records.slice(0, 20).map((r) => (
+            <li key={r.id} className="flex flex-wrap items-start gap-3 p-4 text-sm">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <CalendarDays className="size-3.5" aria-hidden />
+                {formatDate(r.date)}
+              </span>
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                {TRACKS.find((t) => t.id === r.track)?.label}
+                {r.discipline ? ` · ${r.discipline}` : ""}
+              </span>
+              <span className="min-w-[200px] flex-1">{r.text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function Timeline({ studentId }: { studentId: string }) {
+  const state = useAppState();
+  const records = recordsOf(state, studentId);
+
+  return (
+    <div className="space-y-5">
+      {[...MONTHS].reverse().map((month) => {
+        const tracks = state.db.monthTracks.filter(
+          (m) => m.studentId === studentId && m.month === month,
+        );
+        if (!tracks.length) {
+          return (
+            <section key={month} className="card-calm p-5">
+              <h2 className="text-lg font-semibold">{MONTH_LABEL[month]} de 2026</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Nenhum registro neste mês. Um alerta de ausência de registros pode ter sido aberto
+                para a coordenação.
+              </p>
+            </section>
+          );
+        }
+        return (
+          <section key={month} className="card-calm p-5">
+            <h2 className="text-lg font-semibold">{MONTH_LABEL[month]} de 2026</h2>
+            <div className="mt-4 space-y-4">
+              {TRACKS.map((t) => {
+                const items = tracks.filter((x) => x.track === t.id);
+                if (!items.length) return null;
+                const facts = records.filter(
+                  (r) => r.track === t.id && r.date.startsWith(month),
+                );
+                return (
+                  <div key={t.id} className="rounded-xl border border-border bg-surface p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-base font-semibold">{t.label}</h3>
+                      <span className="text-xs text-muted-foreground">{t.description}</span>
+                    </div>
+
+                    <div className="mt-3 space-y-3">
+                      {items.map((i) => (
+                        <div key={i.id} className="flex flex-wrap items-start gap-3">
+                          {i.discipline && (
+                            <span className="w-40 shrink-0 text-sm font-medium">{i.discipline}</span>
+                          )}
+                          <SituationBadge size="sm" situation={i.situation} />
+                          <p className="min-w-[200px] flex-1 text-sm text-muted-foreground">
+                            {i.summary}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {facts.length > 0 && (
+                      <details className="mt-3 text-sm">
+                        <summary className="focus-calm cursor-pointer font-medium text-primary">
+                          Ver os {facts.length} fatos datados que sustentam este resumo
+                        </summary>
+                        <ul className="mt-2 space-y-1.5 border-l-2 border-border pl-3">
+                          {facts.map((f) => (
+                            <li key={f.id} className="text-muted-foreground">
+                              <span className="font-medium text-foreground">
+                                {formatDate(f.date)}
+                              </span>{" "}
+                              — {sanitizeForFamily(state, f.text, studentId)}
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function SupportTab({ studentId }: { studentId: string }) {
+  const state = useAppState();
+  const plan = state.db.supportPlans.find((p) => p.studentId === studentId);
+  if (!plan) {
+    return (
+      <EmptyState
+        title="Sem plano individual registrado"
+        description="A coordenação pode criar o plano individual desta criança nas configurações da escola."
+        icon={<HeartHandshake className="size-6" aria-hidden />}
+      />
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <div className="card-calm flex items-start gap-3 bg-surface p-4 text-sm">
+        <ShieldAlert className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+        <p className="text-muted-foreground">
+          Estes dados de apoio aparecem apenas para quem atende a criança. O documento é chamado{" "}
+          <strong className="text-foreground">{state.db.school.planName}</strong> nesta escola.
+        </p>
+      </div>
+
+      {plan.goals.map((g) => (
+        <section key={g.id} className="card-calm p-5">
+          <h2 className="text-base font-semibold">{g.title}</h2>
+
+          <h3 className="mt-4 text-sm font-semibold">Estratégias que funcionaram</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
+            {g.strategies.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+
+          <h3 className="mt-4 text-sm font-semibold">Evolução da meta</h3>
+          <ul className="mt-2 space-y-2">
+            {g.progress.map((p) => (
+              <li key={p.month} className="flex flex-wrap items-center gap-3 text-sm">
+                <span className="w-24 font-medium">{MONTH_LABEL[p.month]}</span>
+                <SituationBadge size="sm" situation={p.situation} />
+                <span className="min-w-[180px] flex-1 text-muted-foreground">{p.note}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function DocsTab({ studentId }: { studentId: string }) {
+  const state = useAppState();
+  const parecer = state.db.pareceres.find((p) => p.studentId === studentId);
+  const occurrences = state.db.occurrences.filter((o) => o.studentId === studentId);
+  const [text, setText] = useState(parecer?.text ?? "");
+  const user = currentUserName(state);
+
+  return (
+    <div className="space-y-5">
+      <section className="card-calm p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Parecer descritivo (rascunho)</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Montado a partir dos registros do período {parecer?.period}. Revise antes de assinar.
+            </p>
+          </div>
+          {parecer?.signedBy ? (
+            <Badge className="gap-1.5 bg-advanced-soft text-advanced-foreground">
+              <FileSignature className="size-3.5" aria-hidden />
+              Assinado por {parecer.signedBy}
+            </Badge>
+          ) : (
+            <Badge className="bg-attention-soft text-attention-foreground">Aguardando assinatura</Badge>
+          )}
+        </div>
+
+        <Textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={10}
+          className="mt-4 bg-surface"
+          aria-label="Texto do parecer descritivo"
+        />
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => {
+              saveParecer(studentId, text);
+              toast.success("Rascunho salvo");
+            }}
+          >
+            Salvar rascunho
+          </Button>
+          <Button
+            onClick={() => {
+              saveParecer(studentId, text);
+              signParecer(studentId, user);
+              toast.success(`Parecer assinado por ${user}`);
+            }}
+          >
+            <FileSignature className="size-4" aria-hidden />
+            Assinar
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (typeof window !== "undefined") window.print();
+            }}
+          >
+            <Printer className="size-4" aria-hidden />
+            Exportar em PDF
+          </Button>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-lg font-semibold">Ocorrências</h2>
+        {occurrences.length === 0 ? (
+          <EmptyState
+            title="Nenhuma ocorrência registrada"
+            description="Ocorrências são registradas pela professora ou pela coordenação quando algo precisa de formalização."
+          />
+        ) : (
+          <ul className="card-calm divide-y divide-border">
+            {occurrences.map((o) => (
+              <li key={o.id} className="p-4">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-semibold">{o.title}</span>
+                  <span className="text-xs text-muted-foreground">{formatDate(o.date)}</span>
+                </div>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  {sanitizeForFamily(state, o.description, studentId)}
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">Registrado por {o.registeredBy}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function FamilyTab({ studentId }: { studentId: string }) {
+  const state = useAppState();
+  const summaries = state.db.summaries
+    .filter((s) => s.studentId === studentId)
+    .sort((a, b) => b.month.localeCompare(a.month));
+
+  if (!summaries.length) {
+    return (
+      <EmptyState
+        title="Nada enviado à família ainda"
+        description="Os resumos aparecem aqui depois de aprovados pela coordenação."
+        icon={<Mail className="size-6" aria-hidden />}
+      />
+    );
+  }
+
+  return (
+    <ul className="space-y-4">
+      {summaries.map((s) => (
+        <li key={s.id} className="card-calm p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">Resumo de {MONTH_LABEL[s.month]}</h2>
+            {s.status === "aguardando" ? (
+              <Badge className="bg-attention-soft text-attention-foreground">
+                Aguardando aprovação da coordenação
+              </Badge>
+            ) : s.readAt ? (
+              <Badge className="gap-1.5 bg-advanced-soft text-advanced-foreground">
+                <MailOpen className="size-3.5" aria-hidden />
+                Lido em {formatDate(s.readAt)}
+              </Badge>
+            ) : (
+              <Badge className="gap-1.5 bg-steady-soft text-steady-foreground">
+                <Mail className="size-3.5" aria-hidden />
+                Enviado, ainda não aberto
+              </Badge>
+            )}
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {sanitizeForFamily(state, s.text, studentId)}
+          </p>
+          {s.familyReply && (
+            <div className="mt-3 rounded-xl border border-border bg-surface p-3 text-sm">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                <MessageSquare className="size-3.5" aria-hidden />
+                Resposta do formulário da família
+              </p>
+              <p className="mt-1">{s.familyReply}</p>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
