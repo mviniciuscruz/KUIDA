@@ -237,7 +237,10 @@ export function buildSeed(): DB {
     MONTHS.forEach((month, mi) => {
       if (month === "2026-10" && silentInOctober) return;
       const target = [0.66, 0.74, 0.82, 0.88][mi]! + classOffset;
-      if (rand() > target) return;
+      const mates = students.filter((o) => o.klassId === st.klassId);
+      const pos = mates.indexOf(st);
+      const frac = (((pos * 7 + mi * 3) % mates.length) + 0.5) / mates.length;
+      if (frac > target) return;
       const tracks: TrackId[] = ["aprendizagem", "emocional", "comportamental", "social"];
       if (rand() > 0.45) tracks.push("casa");
 
