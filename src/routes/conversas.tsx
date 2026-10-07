@@ -52,7 +52,7 @@ function ConversasPage() {
       </div>
 
       {convs.length === 0 || !selected ? (
-        <EmptyState icon={MessageCircle} title="Nenhuma conversa" description="As conversas com as famílias das suas turmas aparecem aqui." />
+        <EmptyState icon={<MessageCircle className="size-6" aria-hidden />} title="Nenhuma conversa" description="As conversas com as famílias das suas turmas aparecem aqui." />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
           <ul className="flex max-h-[600px] flex-col gap-1 overflow-y-auto rounded-xl border border-border bg-card p-2">

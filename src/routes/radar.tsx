@@ -39,7 +39,7 @@ function RadarPage() {
   if (!canSeeRetention(state)) {
     return (
       <EmptyState
-        icon={Lock}
+        icon={<Lock className="size-6" aria-hidden />}
         title="Área da direção e coordenação"
         description="O radar de rematrícula é visível apenas para Direção e Coordenação."
       />
@@ -72,7 +72,7 @@ function RadarPage() {
 
       {active.length === 0 ? (
         <EmptyState
-          icon={HeartHandshake}
+          icon={<HeartHandshake className="size-6" aria-hidden />}
           title="Nenhuma família em atenção"
           description="Quando surgirem sinais, eles aparecem aqui com a ação sugerida."
         />
