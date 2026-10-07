@@ -20,6 +20,7 @@ import { Route as TurmasRouteImport } from './routes/turmas'
 import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
 import { Route as AlunosIdRouteImport } from './routes/alunos.$id'
 import { Route as AvaliacoesIndexRouteImport } from './routes/avaliacoes.index'
+import { Route as AvaliacoesIdRouteImport } from './routes/avaliacoes.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const AvaliacoesIndexRoute = AvaliacoesIndexRouteImport.update({
   path: '/avaliacoes/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AvaliacoesIdRoute = AvaliacoesIdRouteImport.update({
+  id: '/avaliacoes/$id',
+  path: '/avaliacoes/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
+  '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
 }
@@ -100,6 +107,7 @@ export interface FileRoutesByTo {
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
+  '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/alunos': typeof AlunosIndexRoute
   '/avaliacoes': typeof AvaliacoesIndexRoute
 }
@@ -114,6 +122,7 @@ export interface FileRoutesById {
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
+  '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
 }
@@ -129,6 +138,7 @@ export interface FileRouteTypes {
     | '/registros'
     | '/turmas'
     | '/alunos/$id'
+    | '/avaliacoes/$id'
     | '/alunos/'
     | '/avaliacoes/'
   fileRoutesByTo: FileRoutesByTo
@@ -142,6 +152,7 @@ export interface FileRouteTypes {
     | '/registros'
     | '/turmas'
     | '/alunos/$id'
+    | '/avaliacoes/$id'
     | '/alunos'
     | '/avaliacoes'
   id:
@@ -155,6 +166,7 @@ export interface FileRouteTypes {
     | '/registros'
     | '/turmas'
     | '/alunos/$id'
+    | '/avaliacoes/$id'
     | '/alunos/'
     | '/avaliacoes/'
   fileRoutesById: FileRoutesById
@@ -169,6 +181,7 @@ export interface RootRouteChildren {
   RegistrosRoute: typeof RegistrosRoute
   TurmasRoute: typeof TurmasRoute
   AlunosIdRoute: typeof AlunosIdRoute
+  AvaliacoesIdRoute: typeof AvaliacoesIdRoute
   AlunosIndexRoute: typeof AlunosIndexRoute
   AvaliacoesIndexRoute: typeof AvaliacoesIndexRoute
 }
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AvaliacoesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/avaliacoes/$id': {
+      id: '/avaliacoes/$id'
+      path: '/avaliacoes/$id'
+      fullPath: '/avaliacoes/$id'
+      preLoaderRoute: typeof AvaliacoesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -265,6 +285,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegistrosRoute: RegistrosRoute,
   TurmasRoute: TurmasRoute,
   AlunosIdRoute: AlunosIdRoute,
+  AvaliacoesIdRoute: AvaliacoesIdRoute,
   AlunosIndexRoute: AlunosIndexRoute,
   AvaliacoesIndexRoute: AvaliacoesIndexRoute,
 }
