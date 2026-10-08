@@ -11,6 +11,7 @@ import { updateFamilySettings, importStudentsCsv, resetDemo, updateSchool, useAp
 import { ROLE_LABEL, type School } from "@/data/types";
 
 export const Route = createFileRoute("/configuracoes")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

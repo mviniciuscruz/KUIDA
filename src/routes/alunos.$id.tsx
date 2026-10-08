@@ -33,6 +33,7 @@ import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { MONTHS, MONTH_LABEL, TRACKS, type TrackId } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

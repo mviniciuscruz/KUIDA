@@ -28,6 +28,7 @@ import { canSeeRetention, coverage, overview, useAppState, visibleClasses } from
 import { MONTHS, MONTH_LABEL } from "@/data/types";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

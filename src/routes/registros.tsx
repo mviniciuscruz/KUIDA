@@ -19,6 +19,7 @@ import {
 import { TRACKS } from "@/data/types";
 
 export const Route = createFileRoute("/registros")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
