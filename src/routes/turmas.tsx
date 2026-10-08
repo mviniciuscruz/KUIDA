@@ -10,13 +10,15 @@ import { MONTHS, MONTH_LABEL } from "@/data/types";
 export const Route = createFileRoute("/turmas")({
   head: () => ({
     meta: [
-      { title: "Turmas — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Turmas — Kuida" },
       {
         name: "description",
         content:
           "Lista de turmas da escola com professora responsável, número de alunos, cobertura de registros e evolução mês a mês.",
       },
-      { property: "og:title", content: "Turmas — Trilha" },
+      { property: "og:title", content: "Turmas — Kuida" },
       {
         property: "og:description",
         content: "Professora, alunos, cobertura de registros e evolução mensal de cada turma.",

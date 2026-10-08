@@ -27,9 +27,11 @@ import { ASSESSMENT_STATUS_LABEL, DOMAINS, ROLE_LABEL, type Domain, type Instrum
 export const Route = createFileRoute("/avaliacoes/")({
   head: () => ({
     meta: [
-      { title: "Avaliações — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Avaliações — Kuida" },
       { name: "description", content: "Caderno de avaliação da psicóloga escolar, com sigilo e autorização da família." },
-      { property: "og:title", content: "Avaliações — Trilha" },
+      { property: "og:title", content: "Avaliações — Kuida" },
       { property: "og:description", content: "Organização das avaliações psicológicas escolares, sem conteúdo de testes." },
     ],
   }),

@@ -34,9 +34,11 @@ import {
 export const Route = createFileRoute("/avaliacoes/$id")({
   head: () => ({
     meta: [
-      { title: "Avaliação — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Avaliação — Kuida" },
       { name: "description", content: "Avaliação psicológica escolar — conteúdo sigiloso." },
-      { property: "og:title", content: "Avaliação — Trilha" },
+      { property: "og:title", content: "Avaliação — Kuida" },
       { property: "og:description", content: "Caderno de avaliação da psicóloga escolar." },
       { name: "robots", content: "noindex" },
     ],

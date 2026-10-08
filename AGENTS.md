@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Render product logos through the reusable KuidaLogo component with theme-aware default and explicit background variants; keep brand tokens isolated from the app palette.
+- Preserve existing demo storage keys during branding changes so saved prototype data is not reset.

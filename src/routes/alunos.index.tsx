@@ -21,13 +21,15 @@ export const Route = createFileRoute("/alunos/")({
   }),
   head: () => ({
     meta: [
-      { title: "Alunos — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Alunos — Kuida" },
       {
         name: "description",
         content:
           "Busque alunos por nome e veja a situação do mês em cada trilha: aprendizagem, emocional, comportamental, social e casa.",
       },
-      { property: "og:title", content: "Alunos — Trilha" },
+      { property: "og:title", content: "Alunos — Kuida" },
       {
         property: "og:description",
         content: "Situação do mês de cada aluno nas cinco trilhas de acompanhamento.",

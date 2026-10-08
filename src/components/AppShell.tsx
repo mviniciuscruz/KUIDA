@@ -9,10 +9,10 @@ import {
   Radar,
   MessageCircle,
   Settings,
-  Sprout,
   ClipboardList,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { KuidaLogo } from "@/components/KuidaLogo";
 import { ROLE_LABEL, type Role } from "@/data/types";
 import { canSeeRetention, currentUserName, overview, setRole, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
@@ -58,17 +58,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex pt-8">
         {/* Navegação lateral (computador) */}
         <aside className="sticky top-8 hidden h-[calc(100vh-2rem)] w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 lg:flex">
-          <Link to="/" className="focus-calm mb-6 flex items-center gap-2.5 px-2">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Sprout className="size-5" aria-hidden />
-            </span>
-            <span>
-              <span className="block font-display text-lg font-semibold leading-none text-sidebar-foreground">
-                Trilha
-              </span>
-              <span className="text-xs text-muted-foreground">{state.db.school.name}</span>
-            </span>
-          </Link>
+          <div className="mb-6 px-2">
+            <Link to="/" className="focus-calm inline-flex">
+              <KuidaLogo size="lg" />
+            </Link>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              acolhe o aluno, ajuda a professora, aproxima a família
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">{state.db.school.name}</p>
+          </div>
 
           <nav className="flex flex-1 flex-col gap-1" aria-label="Navegação principal">
             {items.map((n) => {
@@ -105,10 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-8 z-40 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:px-8">
             <Link to="/" className="focus-calm flex items-center gap-2 lg:hidden">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                <Sprout className="size-4" aria-hidden />
-              </span>
-              <span className="font-display text-base font-semibold">Trilha</span>
+              <KuidaLogo size="sm" />
             </Link>
 
             <div className="ml-auto flex items-center gap-3">

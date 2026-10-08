@@ -12,13 +12,15 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/conversas")({
   head: () => ({
     meta: [
-      { title: "Conversas com famílias — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Conversas com famílias — Kuida" },
       {
         name: "description",
         content:
           "Simulação do assistente virtual no WhatsApp: responde só com conteúdo aprovado e encaminha para a coordenação.",
       },
-      { property: "og:title", content: "Conversas com famílias — Trilha" },
+      { property: "og:title", content: "Conversas com famílias — Kuida" },
       {
         property: "og:description",
         content: "O assistente se identifica, usa apenas conteúdo aprovado e chama uma pessoa quando precisa.",
