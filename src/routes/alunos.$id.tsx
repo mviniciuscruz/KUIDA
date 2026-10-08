@@ -34,13 +34,15 @@ import { MONTHS, MONTH_LABEL, TRACKS, type TrackId } from "@/data/types";
 export const Route = createFileRoute("/alunos/$id")({
   head: () => ({
     meta: [
-      { title: "Página do aluno — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Página do aluno — Kuida" },
       {
         name: "description",
         content:
           "Linha do tempo mensal nas cinco trilhas, plano de apoio, parecer descritivo e comunicação com a família.",
       },
-      { property: "og:title", content: "Página do aluno — Trilha" },
+      { property: "og:title", content: "Página do aluno — Kuida" },
       {
         property: "og:description",
         content: "Trilhas mensais, fatos datados, documentos e histórico com a família.",

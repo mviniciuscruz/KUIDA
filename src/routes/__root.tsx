@@ -80,13 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Trilha — a memória da escola sobre cada aluno" },
+      { title: "Kuida — a memória da escola sobre cada aluno" },
       {
         name: "description",
         content:
           "Plataforma para escolas de educação infantil e fundamental: registros da professora organizados por aluno, aprovação da coordenação e documentos prontos.",
       },
-      { property: "og:title", content: "Trilha — a memória da escola sobre cada aluno" },
+      { property: "og:title", content: "Kuida — a memória da escola sobre cada aluno" },
       {
         property: "og:description",
         content:
@@ -101,9 +101,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Nunito+Sans:wght@400;500;600;700&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,

@@ -13,13 +13,15 @@ import { ROLE_LABEL, type School } from "@/data/types";
 export const Route = createFileRoute("/configuracoes")({
   head: () => ({
     meta: [
-      { title: "Configurações — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Configurações — Kuida" },
       {
         name: "description",
         content: "Dados da escola, turmas, importação de alunos, horário de mensagens, plano individual e perfis de acesso.",
       },
-      { property: "og:title", content: "Configurações — Trilha" },
-      { property: "og:description", content: "Ajuste o Trilha ao jeito da sua escola." },
+      { property: "og:title", content: "Configurações — Kuida" },
+      { property: "og:description", content: "Ajuste o Kuida ao jeito da sua escola." },
     ],
   }),
   component: ConfigPage,
@@ -57,7 +59,7 @@ function ConfigPage() {
 
   return (
     <div>
-      <PageHeader title="Configurações" description="Ajuste o Trilha ao jeito da sua escola." />
+      <PageHeader title="Configurações" description="Ajuste o Kuida ao jeito da sua escola." />
       {!editable && (
         <p className="mb-4 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
           Apenas Direção e Coordenação podem alterar as configurações.

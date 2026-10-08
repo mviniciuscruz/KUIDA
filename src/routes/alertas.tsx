@@ -13,13 +13,15 @@ import type { AlertRule } from "@/data/types";
 export const Route = createFileRoute("/alertas")({
   head: () => ({
     meta: [
-      { title: "Alertas — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Alertas — Kuida" },
       {
         name: "description",
         content:
           "Alertas gerados por regras simples e visíveis: choro na chegada, ausência de registros e famílias que não abrem os resumos.",
       },
-      { property: "og:title", content: "Alertas — Trilha" },
+      { property: "og:title", content: "Alertas — Kuida" },
       {
         property: "og:description",
         content: "Cada alerta explica o motivo e só é encerrado com uma providência registrada.",

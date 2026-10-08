@@ -11,13 +11,15 @@ import type { RetentionItem } from "@/data/types";
 export const Route = createFileRoute("/radar")({
   head: () => ({
     meta: [
-      { title: "Radar de rematrícula — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Radar de rematrícula — Kuida" },
       {
         name: "description",
         content:
           "Famílias que merecem atenção, com os sinais observados e a ação sugerida. Sem dados financeiros e sem ranking de crianças.",
       },
-      { property: "og:title", content: "Radar de rematrícula — Trilha" },
+      { property: "og:title", content: "Radar de rematrícula — Kuida" },
       {
         property: "og:description",
         content: "Sinais pedagógicos e de relacionamento que ajudam a direção a cuidar das famílias.",

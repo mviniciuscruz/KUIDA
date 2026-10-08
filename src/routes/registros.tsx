@@ -34,13 +34,15 @@ import { TRACKS, type TrackId } from "@/data/types";
 export const Route = createFileRoute("/registros")({
   head: () => ({
     meta: [
-      { title: "Registros — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Registros — Kuida" },
       {
         name: "description",
         content:
           "Caixa de entrada dos relatos das professoras: o texto do áudio é dividido em um registro por aluno, com trilha sugerida e confirmação antes de salvar.",
       },
-      { property: "og:title", content: "Registros — Trilha" },
+      { property: "og:title", content: "Registros — Kuida" },
       {
         property: "og:description",
         content: "Relatos das professoras organizados por aluno, com confirmação humana.",

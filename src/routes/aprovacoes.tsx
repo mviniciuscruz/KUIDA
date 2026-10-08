@@ -20,13 +20,15 @@ import { MONTH_LABEL } from "@/data/types";
 export const Route = createFileRoute("/aprovacoes")({
   head: () => ({
     meta: [
-      { title: "Aprovações — Trilha" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Aprovações — Kuida" },
       {
         name: "description",
         content:
           "Fila de resumos mensais para as famílias: aprovar, editar ou rejeitar, individualmente ou em lote. Nada vai para a família sem aprovação.",
       },
-      { property: "og:title", content: "Aprovações — Trilha" },
+      { property: "og:title", content: "Aprovações — Kuida" },
       {
         property: "og:description",
         content: "Revise e aprove os resumos antes de qualquer envio às famílias.",
