@@ -292,7 +292,7 @@ export function buildFamilyForm(students: Student[], classes: Klass[]): FamilyFo
     // perfil: 0 estável, 1 melhorou, 2 tarefa mais difícil por dois meses
     const profile = si % 9 === 4 ? 2 : si % 4 === 1 ? 1 : 0;
     MONTHS.forEach((m, mi) => {
-      const forced = profile === 2 && mi >= 1; // garante a sequência dos dois meses
+      const forced = (profile === 2 && mi >= 1) || (mi === 3 && (si % 15 === 7 || si % 23 === 11)); // garante a sequência dos dois meses
       if (!forced && r() > rate(ki, mi)) return;
       const base = profile === 0 ? (si % 3 === 0 ? 1 : 0) : profile === 1 ? Math.max(0, 2 - mi) : mi >= 2 ? mi - 1 : 0;
       const tarefaIdx = profile === 2 ? Math.min(2, Math.max(0, mi - 1)) : base;
