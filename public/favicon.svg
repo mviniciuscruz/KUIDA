@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Kuida">
+  <circle cx="60" cy="40" r="22" fill="#F2B33D"/>
+  <path d="M80 34 L94 40 L80 46 Z" fill="#E08A1E"/>
+  <circle cx="68" cy="35" r="3" fill="#12332B"/>
+  <path d="M12 54 A48 48 0 0 0 108 54 Z" fill="#1B5E4B"/>
+  <path d="M30 72 Q60 86 90 72" fill="none" stroke="#F4F7F3" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+  <path d="M42 87 Q60 94 78 87" fill="none" stroke="#F4F7F3" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
+</svg>
