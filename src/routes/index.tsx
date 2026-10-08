@@ -10,8 +10,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users } from "lucide-react";
+import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/EmptyState";
 import {
   Select,
@@ -52,38 +54,6 @@ const CHART_COLORS = [
   "var(--color-chart-5)",
   "var(--color-chart-6)",
 ];
-
-function Kpi({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  to,
-}: {
-  icon: typeof Users;
-  label: string;
-  value: string;
-  hint: string;
-  to?: string;
-}) {
-  const body = (
-    <div className="card-calm h-full p-5">
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <Icon className="size-4" aria-hidden />
-        <span className="text-sm font-medium">{label}</span>
-      </div>
-      <p className="mt-3 font-display text-3xl font-semibold">{value}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-    </div>
-  );
-  return to ? (
-    <Link to={to} className="focus-calm block">
-      {body}
-    </Link>
-  ) : (
-    body
-  );
-}
 
 function Index() {
   const state = useAppState();
@@ -126,54 +96,42 @@ function Index() {
         description={`Como está o acompanhamento das crianças em ${MONTH_LABEL["2026-10"]} de 2026.`}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <Kpi
-          icon={Users}
-          label="Alunos acompanhados no mês"
-          value={`${ov.followed} de ${ov.total}`}
-          hint="Alunos com pelo menos um registro em outubro"
-          to="/alunos"
-        />
-        <Kpi
-          icon={NotebookPen}
-          label="Cobertura de registros"
-          value={`${ov.avgCoverage}%`}
-          hint="Média das turmas visíveis para o seu perfil"
-          to="/turmas"
-        />
-        <Kpi
-          icon={Bell}
-          label="Alertas abertos"
-          value={String(ov.openAlerts)}
-          hint="Cada alerta mostra o motivo e espera uma providência"
-          to="/alertas"
-        />
-        <Kpi
-          icon={CheckCheck}
-          label="Resumos aguardando aprovação"
-          value={String(ov.pending)}
-          hint="Nada vai para a família sem aprovação"
-          to="/aprovacoes"
-        />
-        {ov.familiesAttention !== null ? (
-          <Kpi
-            icon={HeartHandshake}
-            label="Famílias em atenção"
-            value={String(ov.familiesAttention)}
-            hint="Sinais de distanciamento, sem nenhum dado financeiro"
-            to="/radar"
-          />
-        ) : (
-          <div className="card-calm p-5 text-sm text-muted-foreground">
-            O radar de famílias em atenção fica disponível para Direção e Coordenação.
-          </div>
-        )}
-      </div>
+      <section aria-label="Ações do dia" className="grid grid-cols-2 gap-3 lg:gap-5">
+        <Button asChild variant="priorityHoney" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg p-4 text-left lg:p-6">
+          <Link to="/alertas">
+            <span className="flex items-center justify-between"><Bell className="size-5" aria-hidden /><ArrowUpRight className="size-4" aria-hidden /></span>
+            <span><span className="block font-display text-4xl font-semibold">{ov.openAlerts}</span><span className="mt-1 block text-sm font-semibold">Alertas abertos</span></span>
+            <span className="text-sm font-semibold underline underline-offset-4">Ver alertas</span>
+          </Link>
+        </Button>
+        <Button asChild variant="priorityPeach" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg p-4 text-left lg:p-6">
+          <Link to="/aprovacoes">
+            <span className="flex items-center justify-between"><CheckCheck className="size-5" aria-hidden /><ArrowUpRight className="size-4" aria-hidden /></span>
+            <span><span className="block font-display text-4xl font-semibold">{ov.pending}</span><span className="mt-1 block text-sm font-semibold">Resumos para aprovar</span></span>
+            <span className="text-sm font-semibold underline underline-offset-4">Revisar resumos</span>
+          </Link>
+        </Button>
+      </section>
 
-      <section className="card-calm mt-6 p-5">
+      <section aria-label="Acompanhamento do mês" className="mt-6 bg-gradient-calm px-5 py-6 lg:px-6">
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-center">
+          <div>
+            <Button asChild variant="link" className="h-auto justify-start p-0 text-base"><Link to="/alunos"><Users className="size-4" aria-hidden />Alunos acompanhados<ArrowUpRight className="size-4" aria-hidden /></Link></Button>
+            <p className="mt-3 font-display text-5xl font-semibold text-mint-foreground">{ov.followed}<span className="ml-2 text-2xl text-muted-foreground">de {ov.total}</span></p>
+            <Progress value={ov.total ? ov.followed / ov.total * 100 : 0} className="mt-4 h-2.5" aria-label="Alunos com registro no mês" />
+            <p className="mt-3 text-sm text-muted-foreground">Com pelo menos um registro em outubro.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-4 border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            <div><NotebookPen className="size-4 text-primary" aria-hidden /><p className="mt-2 font-display text-3xl font-semibold">{ov.avgCoverage}%</p><Button asChild variant="link" className="h-auto justify-start whitespace-normal p-0 text-left"><Link to="/turmas">Cobertura de registros</Link></Button></div>
+            {ov.familiesAttention !== null ? <div><HeartHandshake className="size-4 text-primary" aria-hidden /><p className="mt-2 font-display text-3xl font-semibold">{ov.familiesAttention}</p><Button asChild variant="link" className="h-auto justify-start whitespace-normal p-0 text-left"><Link to="/radar">Famílias em atenção</Link></Button></div> : <div><Users className="size-4 text-primary" aria-hidden /><p className="mt-2 font-display text-3xl font-semibold">{classes.length}</p><p className="text-sm">Turmas acompanhadas</p></div>}
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-8 border-t border-border pt-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Cobertura de registros mês a mês, por turma</h2>
+            <h2 className="text-lg font-semibold">Cobertura mês a mês</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Percentual de alunos da turma com registro no mês. Comparamos turmas, nunca crianças
               entre si.
@@ -241,7 +199,7 @@ function Index() {
                   contentStyle={{
                     background: "var(--color-card)",
                     border: "1px solid var(--color-border)",
-                    borderRadius: 12,
+                    borderRadius: 8,
                     fontSize: 12,
                   }}
                 />
@@ -252,6 +210,7 @@ function Index() {
                     dataKey={k.name}
                     fill={CHART_COLORS[i % CHART_COLORS.length]}
                     radius={[4, 4, 0, 0]}
+                    isAnimationActive={false}
                   />
                 ))}
               </BarChart>
@@ -261,11 +220,11 @@ function Index() {
       </section>
 
       <section className="mt-6 grid gap-4 lg:grid-cols-2">
-        <div className="card-calm p-5">
-          <h2 className="text-lg font-semibold">Turmas com esses filtros</h2>
+        <div className="border-t border-border pt-5">
+          <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Turmas</h2><Button asChild variant="link"><Link to="/turmas">Ver todas<ArrowUpRight className="size-4" aria-hidden /></Link></Button></div>
           <ul className="mt-3 divide-y divide-border">
             {filtered.map((k) => (
-              <li key={k.id} className="flex items-center justify-between py-2.5 text-sm">
+              <li key={k.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <span>
                   <span className="font-medium">{k.name}</span>{" "}
                   <span className="text-muted-foreground">
@@ -277,7 +236,7 @@ function Index() {
             ))}
           </ul>
         </div>
-        <div className="card-calm p-5">
+        <div className="border-t border-border pt-5">
           <h2 className="text-lg font-semibold">Como lemos esses números</h2>
           <ul className="mt-3 space-y-2.5 text-sm text-muted-foreground">
             <li>Crianças nunca são comparadas entre si — cada uma é comparada consigo mesma.</li>

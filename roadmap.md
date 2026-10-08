@@ -4,6 +4,6 @@
 - [x] Verify routes, desktop/mobile appearance, compilation signals and tests; report remaining old-name occurrences.
 
 # Easier Kuida experience
-- [ ] Choose logo-derived pastel palette, welcoming typography and simpler layout.
-- [ ] Present three visual directions based on the selected preferences.
-- [ ] Implement selected direction, preserving data, permissions and confidentiality; verify central flows and mobile appearance.
+- [x] Choose logo-derived pastel palette, welcoming typography and simpler layout.
+- [x] Present three visual directions based on the selected preferences.
+- [x] Implement selected direction, preserving data, permissions and confidentiality; verify central flows and mobile appearance.
