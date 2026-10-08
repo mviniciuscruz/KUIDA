@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "sdk_version": "3.0.5",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "kuida",
+      "version": "0.1.0",
+      "title": "KUIDA"
+    },
+    "tools": [
+      {
+        "name": "get_school_overview",
+        "title": "Visão geral da escola",
+        "description": "Mostra os dados fictícios da Escola Girassol: cidade, turmas, número de alunos e professoras.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_class_students",
+        "title": "Alunos da turma",
+        "description": "Lista os nomes dos alunos fictícios de uma turma (sem avaliações, apoio nem relatos).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "classId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Id da turma, obtido em get_school_overview."
+            }
+          },
+          "required": [
+            "classId"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_instruments",
+        "title": "Catálogo de instrumentos",
+        "description": "Lista apenas os nomes dos instrumentos do caderno da psicóloga, sem itens, correção ou resultados.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
