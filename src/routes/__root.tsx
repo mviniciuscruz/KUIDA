@@ -85,13 +85,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Plataforma para escolas de educação infantil e fundamental: registros da professora organizados por aluno, aprovação da coordenação e documentos prontos.",
+          "Kuida organiza os relatos da professora por aluno, divide em trilhas, passa pela aprovação da coordenação e gera documentos prontos para as famílias.",
       },
       { property: "og:title", content: "Kuida — a memória da escola sobre cada aluno" },
       {
         property: "og:description",
         content:
-          "Registros por aluno, trilhas de desenvolvimento, aprovações e documentos prontos para escolas pequenas.",
+          "Kuida organiza os relatos da professora por aluno, divide em trilhas, passa pela aprovação da coordenação e gera documentos prontos para as famílias.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
