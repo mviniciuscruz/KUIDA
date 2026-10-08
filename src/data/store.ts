@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
+import type { FamilyFormSettings, FamilyResponse, FamilyTemplate } from "./family-form";
+import { canEditTemplate, defaultTemplate } from "./family-form";
 import {
   MONTHS,
   type Alert_,
@@ -14,7 +16,7 @@ import {
   type TrackId,
 } from "./types";
 
-const STORAGE_KEY = "trilha-demo-v3";
+const STORAGE_KEY = "trilha-demo-v4";
 const ROLE_KEY = "trilha-role-v1";
 
 interface AppState {
@@ -32,7 +34,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length) return { db, role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db, role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -467,4 +469,51 @@ export function splitReport(s: AppState, klassId: string, text: string) {
     out.push({ student: st, text: body, track: suggestTrack(body) });
   });
   return out;
+}
+
+// ---------- Ficha da família ----------
+
+
+export function updateFamilyTemplate(mutate: (t: FamilyTemplate) => void) {
+  if (!canEditTemplate(state)) return false;
+  setDb((db) => {
+    mutate(db.familyForm.template);
+    db.familyForm.template.questions.forEach((q) => {
+      if (q.special === "evento") q.required = false;
+    });
+  });
+  return true;
+}
+
+export function restoreFamilyTemplate() {
+  if (!canEditTemplate(state)) return false;
+  setDb((db) => {
+    db.familyForm.template = defaultTemplate();
+  });
+  return true;
+}
+
+export function updateFamilySettings(patch: Partial<FamilyFormSettings>) {
+  if (!canEditTemplate(state)) return false;
+  setDb((db) => {
+    db.familyForm.settings = { ...db.familyForm.settings, ...patch };
+  });
+  return true;
+}
+
+/** Simula o envio da ficha pelo responsável (pré-visualização). Substitui a do mesmo mês. */
+export function submitFamilyResponse(resp: Omit<FamilyResponse, "id" | "submittedAt" | "questions" | "blocks">) {
+  setDb((db) => {
+    const t = db.familyForm.template;
+    db.familyForm.responses = db.familyForm.responses.filter(
+      (r) => !(r.studentId === resp.studentId && r.month === resp.month),
+    );
+    db.familyForm.responses.push({
+      ...resp,
+      id: `ff-${resp.studentId}-${resp.month}-${Date.now() % 100000}`,
+      submittedAt: today(),
+      questions: JSON.parse(JSON.stringify(t.questions.filter((q) => q.enabled))),
+      blocks: JSON.parse(JSON.stringify(t.blocks)),
+    });
+  });
 }

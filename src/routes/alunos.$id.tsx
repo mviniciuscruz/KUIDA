@@ -29,6 +29,7 @@ import {
   signParecer,
   useAppState,
 } from "@/data/store";
+import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { MONTHS, MONTH_LABEL, TRACKS, type TrackId } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/$id")({
@@ -112,6 +113,7 @@ function StudentPage() {
           {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
           <TabsTrigger value="familia">Família</TabsTrigger>
+          <TabsTrigger value="casa">Em casa</TabsTrigger>
         </TabsList>
 
         <TabsContent value="linha">
@@ -137,6 +139,10 @@ function StudentPage() {
 
         <TabsContent value="familia">
           <FamilyTab studentId={student.id} />
+        </TabsContent>
+
+        <TabsContent value="casa">
+          <FamilyHomeSection studentId={student.id} />
         </TabsContent>
       </Tabs>
 

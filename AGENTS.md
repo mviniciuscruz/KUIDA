@@ -13,3 +13,4 @@
 - Preserve existing demo storage keys during branding changes so saved prototype data is not reset.
 - Use the shared NewReportDialog for quick-entry shortcuts and the records page so confirmation and save behavior stay identical.
 - Keep mobile secondary pages in an accessible menu using the same permission-filtered navigation as desktop so no page is stranded.
+- Family form (Ficha da família) logic and seed live in src/data/family-form.ts as pure functions; each response snapshots its questions so template edits never rewrite past months.

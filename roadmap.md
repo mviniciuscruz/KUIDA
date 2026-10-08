@@ -7,3 +7,6 @@
 - [x] Choose logo-derived pastel palette, welcoming typography and simpler layout.
 - [x] Present three visual directions based on the selected preferences.
 - [x] Implement selected direction, preserving data, permissions and confidentiality; verify central flows and mobile appearance.
+# Role shortcuts and family form
+- [x] Overview shortcuts per role (Direção, Coordenação, Professora, Psicóloga).
+- [x] Ficha da família module: answers, template builder, family preview, student "Em casa", settings, confidentiality tests.

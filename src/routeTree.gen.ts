@@ -14,6 +14,7 @@ import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ConversasRouteImport } from './routes/conversas'
+import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as RegistrosRouteImport } from './routes/registros'
 import { Route as TurmasRouteImport } from './routes/turmas'
@@ -45,6 +46,11 @@ const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
 const ConversasRoute = ConversasRouteImport.update({
   id: '/conversas',
   path: '/conversas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FichaFamiliaRoute = FichaFamiliaRouteImport.update({
+  id: '/ficha-familia',
+  path: '/ficha-familia',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RadarRoute = RadarRouteImport.update({
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
+  '/ficha-familia': typeof FichaFamiliaRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
@@ -103,6 +110,7 @@ export interface FileRoutesByTo {
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
+  '/ficha-familia': typeof FichaFamiliaRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
@@ -118,6 +126,7 @@ export interface FileRoutesById {
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
+  '/ficha-familia': typeof FichaFamiliaRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/turmas': typeof TurmasRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
+    | '/ficha-familia'
     | '/radar'
     | '/registros'
     | '/turmas'
@@ -148,6 +158,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
+    | '/ficha-familia'
     | '/radar'
     | '/registros'
     | '/turmas'
@@ -162,6 +173,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
+    | '/ficha-familia'
     | '/radar'
     | '/registros'
     | '/turmas'
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   AprovacoesRoute: typeof AprovacoesRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ConversasRoute: typeof ConversasRoute
+  FichaFamiliaRoute: typeof FichaFamiliaRoute
   RadarRoute: typeof RadarRoute
   RegistrosRoute: typeof RegistrosRoute
   TurmasRoute: typeof TurmasRoute
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       path: '/conversas'
       fullPath: '/conversas'
       preLoaderRoute: typeof ConversasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ficha-familia': {
+      id: '/ficha-familia'
+      path: '/ficha-familia'
+      fullPath: '/ficha-familia'
+      preLoaderRoute: typeof FichaFamiliaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/radar': {
@@ -281,6 +301,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprovacoesRoute: AprovacoesRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   ConversasRoute: ConversasRoute,
+  FichaFamiliaRoute: FichaFamiliaRoute,
   RadarRoute: RadarRoute,
   RegistrosRoute: RegistrosRoute,
   TurmasRoute: TurmasRoute,

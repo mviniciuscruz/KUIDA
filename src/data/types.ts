@@ -1,3 +1,4 @@
+import type { FamilyFormData } from "./family-form";
 // Camada de dados — tipos. Trocar por Postgres depois sem mexer na UI.
 
 export type Role = "direcao" | "coordenacao" | "professora" | "psicologa";
@@ -171,6 +172,7 @@ export interface DB {
   instruments: Instrument[];
   assessments: Assessment[];
   accessLog: AccessLogEntry[];
+  familyForm: FamilyFormData;
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------

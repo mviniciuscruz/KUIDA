@@ -10,7 +10,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight } from "lucide-react";
+import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight, Mic, Radar, Settings, GraduationCap, ClipboardList, MessageCircle, NotebookTabs, FileSignature } from "lucide-react";
+import { NewReportDialog } from "@/components/NewReportDialog";
+import { ROLE_LABEL, type Role } from "@/data/types";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -95,6 +97,8 @@ function Index() {
         title="Visão geral"
         description={`Como está o acompanhamento das crianças em ${MONTH_LABEL["2026-10"]} de 2026.`}
       />
+
+      <RoleShortcuts role={state.role} counts={{ alerts: ov.openAlerts, pending: ov.pending, evaluations: state.db.assessments.filter((a) => a.status !== "concluida").length }} />
 
       <section aria-label="Ações do dia" className="grid grid-cols-2 gap-3 lg:gap-5">
         <Button asChild variant="priorityHoney" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg p-4 text-left lg:p-6">
@@ -251,5 +255,56 @@ function Index() {
         </div>
       </section>
     </div>
+  );
+}
+
+type Shortcut = { to: "/alertas" | "/aprovacoes" | "/radar" | "/turmas" | "/configuracoes" | "/avaliacoes" | "/conversas" | "/alunos" | "/ficha-familia" | "/registros"; label: string; hint: string; icon: typeof Bell; count?: number };
+
+function RoleShortcuts({ role, counts }: { role: Role; counts: { alerts: number; pending: number; evaluations: number } }) {
+  const map: Record<Role, Shortcut[]> = {
+    direcao: [
+      { to: "/radar", label: "Radar de rematrícula", hint: "Famílias em atenção e sinais", icon: Radar },
+      { to: "/turmas", label: "Cobertura das turmas", hint: "Evolução mês a mês", icon: GraduationCap },
+      { to: "/ficha-familia", label: "Ficha da família", hint: "Respostas do mês", icon: NotebookTabs },
+      { to: "/configuracoes", label: "Configurações", hint: "Escola, turmas e horários", icon: Settings },
+    ],
+    coordenacao: [
+      { to: "/aprovacoes", label: "Aprovar resumos", hint: "Nada vai à família sem você", icon: CheckCheck, count: counts.pending },
+      { to: "/alertas", label: "Tratar alertas", hint: "Registre a providência", icon: Bell, count: counts.alerts },
+      { to: "/avaliacoes", label: "Solicitar avaliação", hint: "Descreva fatos observados", icon: ClipboardList },
+      { to: "/conversas", label: "Conversas com famílias", hint: "Pedidos encaminhados", icon: MessageCircle },
+    ],
+    professora: [
+      { to: "/alunos", label: "Meus alunos", hint: "Linha do tempo e trilhas", icon: Users },
+      { to: "/turmas", label: "Minhas turmas", hint: "Cobertura do mês", icon: GraduationCap },
+      { to: "/registros", label: "Pareceres e registros", hint: "Relatos já salvos", icon: FileSignature },
+    ],
+    psicologa: [
+      { to: "/avaliacoes", label: "Caderno de avaliações", hint: "Pedidos e avaliações em curso", icon: ClipboardList, count: counts.evaluations },
+      { to: "/ficha-familia", label: "Ficha da família", hint: "Sinais para uma conversa", icon: NotebookTabs },
+      { to: "/alunos", label: "Recomendações", hint: "Abra o aluno, aba Apoio", icon: HeartHandshake },
+    ],
+  };
+  const tile = "focus-calm flex min-h-24 flex-col justify-between gap-2 rounded-lg border border-border bg-card p-4 text-left transition-colors hover:bg-surface";
+  return (
+    <section aria-label={`Atalhos de ${ROLE_LABEL[role]}`} className="mb-6">
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Atalhos de {ROLE_LABEL[role]}</h2>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {role === "professora" && (
+          <NewReportDialog trigger={
+            <button type="button" className={`${tile} border-primary bg-mint text-mint-foreground`}>
+              <Mic className="size-5" aria-hidden />
+              <span><span className="block font-semibold">Novo relato</span><span className="text-xs">Digite ou cole o áudio</span></span>
+            </button>
+          } />
+        )}
+        {map[role].map((s) => (
+          <Link key={s.label} to={s.to} className={tile}>
+            <span className="flex items-center justify-between"><s.icon className="size-5 text-primary" aria-hidden />{s.count ? <span className="rounded-full bg-honey px-2 text-xs font-semibold text-honey-foreground">{s.count}</span> : <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />}</span>
+            <span><span className="block font-semibold">{s.label}</span><span className="text-xs text-muted-foreground">{s.hint}</span></span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

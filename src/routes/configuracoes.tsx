@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { importStudentsCsv, resetDemo, updateSchool, useAppState } from "@/data/store";
+import { updateFamilySettings, importStudentsCsv, resetDemo, updateSchool, useAppState } from "@/data/store";
 import { ROLE_LABEL, type School } from "@/data/types";
 
 export const Route = createFileRoute("/configuracoes")({
@@ -51,6 +51,8 @@ function ConfigPage() {
   const [csv, setCsv] = useState("");
   const teacherName = (id?: string) => teachers.find((t) => t.id === id)?.name ?? "—";
   const editable = state.role !== "professora";
+  const canFamily = state.role === "direcao" || state.role === "coordenacao";
+  const fs = state.db.familyForm.settings;
 
   const save = (patch: Partial<School>) => {
     updateSchool(patch);
@@ -110,6 +112,31 @@ function ConfigPage() {
           >
             Salvar horário
           </Button>
+        </Section>
+
+        <Section title="Ficha da família" description="Quando e como o link da ficha mensal chega às famílias. Responder é sempre opcional.">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <Label htmlFor="ff-dia">Dia do envio</Label>
+              <Input id="ff-dia" type="number" min={1} max={28} value={fs.sendDay} disabled={!canFamily}
+                onChange={(e) => { const n = Math.min(28, Math.max(1, Number(e.target.value) || 1)); updateFamilySettings({ sendDay: n }); }} />
+            </div>
+            <div>
+              <Label>Canal</Label>
+              <Select value={fs.channel} disabled>
+                <SelectTrigger aria-label="Canal"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="whatsapp">WhatsApp (simulado)</SelectItem></SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Lembretes</Label>
+              <Select value={String(fs.reminders)} disabled={!canFamily} onValueChange={(v) => { updateFamilySettings({ reminders: Number(v) as 0 | 1 | 2 }); toast.success("Configurações salvas"); }}>
+                <SelectTrigger aria-label="Quantidade de lembretes"><SelectValue /></SelectTrigger>
+                <SelectContent>{[0, 1, 2].map((n) => <SelectItem key={n} value={String(n)}>{n === 0 ? "Nenhum" : n === 1 ? "1 lembrete" : "2 lembretes"}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </div>
+          {!canFamily && <p className="mt-3 text-sm text-muted-foreground">Só Direção e Coordenação alteram este bloco.</p>}
         </Section>
 
         <Section title="Plano individual" description="Nome usado nos documentos dos alunos com apoio.">
