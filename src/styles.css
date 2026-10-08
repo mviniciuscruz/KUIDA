@@ -6,7 +6,7 @@
 
 /*
  * Kuida — design system.
- * Paleta calma e acolhedora: areia clara, verde-musgo profundo e terracota suave.
+ * Paleta calma e acolhedora: verde da marca, menta pastel e pêssego.
  * Situações (Avançou / Estável / Atenção) têm tokens próprios e nunca aparecem
  * sem texto ou ícone acompanhando.
  */
@@ -20,9 +20,9 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  --font-sans: "Nunito Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", "Nunito Sans", Georgia, serif;
-  --font-brand: "Fredoka", "Nunito Sans", ui-sans-serif, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", "Figtree", ui-sans-serif, sans-serif;
+  --font-brand: "Fredoka", "Figtree", ui-sans-serif, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -45,6 +45,13 @@
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
 
+  --color-honey: var(--honey);
+  --color-honey-foreground: var(--honey-foreground);
+  --color-peach: var(--peach);
+  --color-peach-foreground: var(--peach-foreground);
+  --color-mint: var(--mint);
+  --color-mint-foreground: var(--mint-foreground);
+  --color-overlay: var(--overlay);
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
 
@@ -84,35 +91,45 @@
   --kuida-ink: #12332B;
   --kuida-green: #1B5E4B;
   --kuida-light: #F4F7F3;
-  --radius: 0.875rem;
+  --radius: 0.5rem;
+  --honey: #F2B33D;
+  --honey-foreground: #12332B;
+  --peach: #FBE6D4;
+  --peach-foreground: #12332B;
+  --mint: #E3F0E9;
+  --mint-foreground: #1B5E4B;
+  --overlay: oklch(0.15 0.02 160 / 55%);
+  --gradient-calm: linear-gradient(115deg, var(--mint), var(--card) 65%, var(--peach));
+  --gradient-honey: linear-gradient(135deg, var(--honey), color-mix(in srgb, var(--honey) 65%, var(--peach)));
+  --gradient-peach: linear-gradient(135deg, var(--peach), color-mix(in srgb, var(--peach) 70%, var(--card)));
 
-  --background: oklch(0.985 0.009 95);
-  --foreground: oklch(0.26 0.025 150);
+  --background: #F8FAF9;
+  --foreground: #12332B;
 
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.26 0.025 150);
+  --card-foreground: #12332B;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.26 0.025 150);
+  --popover-foreground: #12332B;
 
-  --surface: oklch(0.965 0.014 95);
+  --surface: #E3F0E9;
   --surface-foreground: oklch(0.32 0.025 150);
 
-  --primary: oklch(0.44 0.062 165);
+  --primary: #1B5E4B;
   --primary-foreground: oklch(0.98 0.012 95);
 
-  --secondary: oklch(0.94 0.018 95);
+  --secondary: #E3F0E9;
   --secondary-foreground: oklch(0.32 0.03 160);
 
   --muted: oklch(0.95 0.012 95);
   --muted-foreground: oklch(0.52 0.02 150);
 
-  --accent: oklch(0.92 0.038 60);
+  --accent: #FBE6D4;
   --accent-foreground: oklch(0.34 0.055 45);
 
   --destructive: oklch(0.52 0.16 25);
   --destructive-foreground: oklch(0.98 0.012 95);
 
-  --border: oklch(0.9 0.015 95);
+  --border: oklch(0.92 0.015 160);
   --input: oklch(0.9 0.015 95);
   --ring: oklch(0.44 0.062 165);
 
@@ -135,17 +152,21 @@
   --chart-5: oklch(0.63 0.1 200);
   --chart-6: oklch(0.55 0.11 95);
 
-  --sidebar: oklch(0.975 0.013 95);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.3 0.025 150);
   --sidebar-primary: oklch(0.44 0.062 165);
   --sidebar-primary-foreground: oklch(0.98 0.012 95);
-  --sidebar-accent: oklch(0.93 0.025 120);
+  --sidebar-accent: #E3F0E9;
   --sidebar-accent-foreground: oklch(0.3 0.045 160);
   --sidebar-border: oklch(0.91 0.015 95);
   --sidebar-ring: oklch(0.44 0.062 165);
 }
 
 .dark {
+  --mint: oklch(0.32 0.04 160);
+  --mint-foreground: oklch(0.94 0.02 160);
+  --peach: oklch(0.36 0.04 60);
+  --peach-foreground: oklch(0.96 0.02 60);
   --background: oklch(0.22 0.02 160);
   --foreground: oklch(0.96 0.01 95);
   --card: oklch(0.27 0.022 160);
@@ -203,7 +224,7 @@
   h3 {
     font-family: var(--font-display);
     font-weight: 600;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
 }
 
@@ -256,3 +277,10 @@
 .kuida-logo--sm { --kuida-logo-size: 2rem; --kuida-logo-text-size: 1.5rem; }
 .kuida-logo--md { --kuida-logo-size: 2.5rem; --kuida-logo-text-size: 1.875rem; }
 .kuida-logo--lg { --kuida-logo-size: 3rem; --kuida-logo-text-size: 2.25rem; }
+
+@utility bg-gradient-calm { background-image: var(--gradient-calm); }
+@utility bg-gradient-honey { background-image: var(--gradient-honey); }
+@utility bg-gradient-peach { background-image: var(--gradient-peach); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
