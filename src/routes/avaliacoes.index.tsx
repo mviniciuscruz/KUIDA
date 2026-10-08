@@ -25,6 +25,7 @@ import {
 import { ASSESSMENT_STATUS_LABEL, DOMAINS, ROLE_LABEL, type Domain, type Instrument } from "@/data/types";
 
 export const Route = createFileRoute("/avaliacoes/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

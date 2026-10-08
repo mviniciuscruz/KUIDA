@@ -18,6 +18,7 @@ import {
 import { MONTH_LABEL } from "@/data/types";
 
 export const Route = createFileRoute("/aprovacoes")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

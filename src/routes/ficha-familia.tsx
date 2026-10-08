@@ -29,6 +29,7 @@ import {
 import { MONTHS, MONTH_LABEL } from "@/data/types";
 
 export const Route = createFileRoute("/ficha-familia")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Ficha da família — Kuida" },

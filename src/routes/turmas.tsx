@@ -8,6 +8,7 @@ import { coverage, useAppState, visibleClasses } from "@/data/store";
 import { MONTHS, MONTH_LABEL } from "@/data/types";
 
 export const Route = createFileRoute("/turmas")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

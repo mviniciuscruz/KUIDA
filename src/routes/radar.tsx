@@ -9,6 +9,7 @@ import { canSeeRetention, setRetentionStatus, useAppState, visibleStudents } fro
 import type { RetentionItem } from "@/data/types";
 
 export const Route = createFileRoute("/radar")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

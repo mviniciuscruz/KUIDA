@@ -32,6 +32,7 @@ import {
 } from "@/data/types";
 
 export const Route = createFileRoute("/avaliacoes/$id")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

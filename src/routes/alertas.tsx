@@ -11,6 +11,7 @@ import { closeAlert, currentUserName, useAppState, visibleStudents } from "@/dat
 import type { AlertRule } from "@/data/types";
 
 export const Route = createFileRoute("/alertas")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },

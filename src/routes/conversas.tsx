@@ -10,6 +10,7 @@ import { escalateConversation, useAppState, visibleStudents } from "@/data/store
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/conversas")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
