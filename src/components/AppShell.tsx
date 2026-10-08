@@ -12,6 +12,7 @@ import {
   ClipboardList,
   Menu,
   Plus,
+  NotebookTabs,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
@@ -36,6 +37,7 @@ const NAV = [
   { to: "/registros", label: "Registros", icon: Mic, mobile: true },
   { to: "/aprovacoes", label: "Aprovações", icon: CheckCheck, mobile: false },
   { to: "/alertas", label: "Alertas", icon: Bell, mobile: true },
+  { to: "/ficha-familia", label: "Ficha da família", icon: NotebookTabs, mobile: false },
   { to: "/avaliacoes", label: "Avaliações", icon: ClipboardList, mobile: false },
   { to: "/radar", label: "Radar de rematrícula", icon: Radar, mobile: false, retentionOnly: true },
   { to: "/conversas", label: "Conversas", icon: MessageCircle, mobile: false },
