@@ -176,6 +176,9 @@
   --surface: oklch(0.25 0.02 160);
   --surface-foreground: oklch(0.94 0.01 95);
   --primary: oklch(0.78 0.07 160);
+  --color-primary: var(--primary);
+  --color-peach-foreground: var(--peach-foreground);
+  --color-mint-foreground: var(--mint-foreground);
   --primary-foreground: oklch(0.22 0.03 160);
   --secondary: oklch(0.31 0.022 160);
   --secondary-foreground: oklch(0.95 0.01 95);

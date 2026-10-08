@@ -97,14 +97,14 @@ function Index() {
       />
 
       <section aria-label="Ações do dia" className="grid grid-cols-2 gap-3 lg:gap-5">
-        <Button asChild variant="ghost" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg bg-gradient-honey p-4 text-left text-honey-foreground hover:bg-honey lg:p-6">
+        <Button asChild variant="priorityHoney" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg p-4 text-left lg:p-6">
           <Link to="/alertas">
             <span className="flex items-center justify-between"><Bell className="size-5" aria-hidden /><ArrowUpRight className="size-4" aria-hidden /></span>
             <span><span className="block font-display text-4xl font-semibold">{ov.openAlerts}</span><span className="mt-1 block text-sm font-semibold">Alertas abertos</span></span>
             <span className="text-sm font-semibold underline underline-offset-4">Ver alertas</span>
           </Link>
         </Button>
-        <Button asChild variant="ghost" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg bg-gradient-peach p-4 text-left text-peach-foreground hover:bg-peach lg:p-6">
+        <Button asChild variant="priorityPeach" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg p-4 text-left lg:p-6">
           <Link to="/aprovacoes">
             <span className="flex items-center justify-between"><CheckCheck className="size-5" aria-hidden /><ArrowUpRight className="size-4" aria-hidden /></span>
             <span><span className="block font-display text-4xl font-semibold">{ov.pending}</span><span className="mt-1 block text-sm font-semibold">Resumos para aprovar</span></span>
