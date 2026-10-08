@@ -15,10 +15,12 @@ import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ConversasRouteImport } from './routes/conversas'
 import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as RegistrosRouteImport } from './routes/registros'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TurmasRouteImport } from './routes/turmas'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
 import { Route as AlunosIdRouteImport } from './routes/alunos.$id'
 import { Route as AvaliacoesIndexRouteImport } from './routes/avaliacoes.index'
@@ -54,6 +56,11 @@ const FichaFamiliaRoute = FichaFamiliaRouteImport.update({
   path: '/ficha-familia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RadarRoute = RadarRouteImport.update({
   id: '/radar',
   path: '/radar',
@@ -74,6 +81,12 @@ const TurmasRoute = TurmasRouteImport.update({
   path: '/turmas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AlunosIndexRoute = AlunosIndexRouteImport.update({
   id: '/alunos/',
   path: '/alunos/',
@@ -102,10 +115,12 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/turmas': typeof TurmasRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/alunos/': typeof AlunosIndexRoute
@@ -118,10 +133,12 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/turmas': typeof TurmasRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/alunos': typeof AlunosIndexRoute
@@ -135,10 +152,12 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/turmas': typeof TurmasRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/alunos/': typeof AlunosIndexRoute
@@ -153,10 +172,12 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/ficha-familia'
+    | '/mcp'
     | '/radar'
     | '/registros'
     | '/sitemap.xml'
     | '/turmas'
+    | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
     | '/alunos/'
@@ -169,10 +190,12 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/ficha-familia'
+    | '/mcp'
     | '/radar'
     | '/registros'
     | '/sitemap.xml'
     | '/turmas'
+    | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
     | '/alunos'
@@ -185,10 +208,12 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/ficha-familia'
+    | '/mcp'
     | '/radar'
     | '/registros'
     | '/sitemap.xml'
     | '/turmas'
+    | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
     | '/alunos/'
@@ -202,10 +227,12 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ConversasRoute: typeof ConversasRoute
   FichaFamiliaRoute: typeof FichaFamiliaRoute
+  McpRoute: typeof McpRoute
   RadarRoute: typeof RadarRoute
   RegistrosRoute: typeof RegistrosRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TurmasRoute: typeof TurmasRoute
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AlunosIdRoute: typeof AlunosIdRoute
   AvaliacoesIdRoute: typeof AvaliacoesIdRoute
   AlunosIndexRoute: typeof AlunosIndexRoute
@@ -256,6 +283,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FichaFamiliaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/radar': {
       id: '/radar'
       path: '/radar'
@@ -282,6 +316,13 @@ declare module '@tanstack/react-router' {
       path: '/turmas'
       fullPath: '/turmas'
       preLoaderRoute: typeof TurmasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alunos/': {
@@ -322,10 +363,13 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   ConversasRoute: ConversasRoute,
   FichaFamiliaRoute: FichaFamiliaRoute,
+  McpRoute: McpRoute,
   RadarRoute: RadarRoute,
   RegistrosRoute: RegistrosRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TurmasRoute: TurmasRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AlunosIdRoute: AlunosIdRoute,
   AvaliacoesIdRoute: AvaliacoesIdRoute,
   AlunosIndexRoute: AlunosIndexRoute,
