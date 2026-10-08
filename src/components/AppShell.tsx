@@ -10,9 +10,14 @@ import {
   MessageCircle,
   Settings,
   ClipboardList,
+  Menu,
+  Plus,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
+import { NewReportDialog } from "@/components/NewReportDialog";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
 import { ROLE_LABEL, type Role } from "@/data/types";
 import { canSeeRetention, currentUserName, overview, setRole, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
@@ -39,6 +44,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const state = useAppState();
+  const [menuOpen, setMenuOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const ov = overview(state);
 
@@ -68,6 +74,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <p className="mt-2 text-xs text-muted-foreground">{state.db.school.name}</p>
           </div>
 
+          <NewReportDialog trigger={<Button className="mb-5 w-full"><Plus className="size-4" aria-hidden />Novo relato</Button>} />
           <nav className="flex flex-1 flex-col gap-1" aria-label="Navegação principal">
             {items.map((n) => {
               const count = badgeFor(n.to);
@@ -76,7 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={n.to}
                   to={n.to}
                   className={cn(
-                    "focus-calm flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                     "focus-calm flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                     isActive(n.to)
                       ? "bg-sidebar-accent text-sidebar-accent-foreground"
                       : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
@@ -101,7 +108,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-8 z-40 flex items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:px-8">
+          <header className="sticky top-8 z-40 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:px-8">
             <Link to="/" className="focus-calm flex items-center gap-2 lg:hidden">
               <KuidaLogo size="sm" />
             </Link>
@@ -129,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className="min-w-0 flex-1 px-4 pb-28 pt-6 lg:px-8 lg:pb-12">{children}</main>
+          <main className="min-w-0 flex-1 px-5 pb-28 pt-6 lg:px-8 lg:pb-12"><div className="mx-auto max-w-7xl">{children}</div></main>
         </div>
       </div>
 
@@ -139,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Navegação principal"
       >
         {items
-          .filter((n) => n.mobile)
+          .filter((n) => n.to === "/" || n.to === "/alunos")
           .map((n) => (
             <Link
               key={n.to}
@@ -150,19 +157,33 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             >
               <n.icon className="size-5" aria-hidden />
-              {n.label}
+              {n.to === "/" ? "Início" : n.label}
             </Link>
           ))}
+        <div className="flex flex-1 justify-center">
+          <NewReportDialog trigger={<Button size="icon" className="-mt-4 size-12 rounded-full shadow-raised" aria-label="Novo relato" title="Novo relato"><Plus className="size-6" aria-hidden /></Button>} />
+        </div>
         <Link
-          to="/configuracoes"
+          to="/registros"
           className={cn(
             "focus-calm flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium",
-            isActive("/configuracoes") ? "text-primary" : "text-muted-foreground",
+            isActive("/registros") ? "text-primary" : "text-muted-foreground",
           )}
         >
-          <Settings className="size-5" aria-hidden />
-          Ajustes
+          <Mic className="size-5" aria-hidden />
+          Registros
         </Link>
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" className="h-auto flex-1 flex-col gap-1 rounded-none py-2.5 text-[11px] text-muted-foreground"><Menu className="size-5" aria-hidden />Mais</Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-lg">
+            <SheetHeader><SheetTitle>Menu da escola</SheetTitle><SheetDescription>{state.db.school.name}</SheetDescription></SheetHeader>
+            <nav className="mt-4 grid grid-cols-2 gap-2" aria-label="Todas as páginas">
+              {items.map((n) => <Button asChild variant={isActive(n.to) ? "secondary" : "ghost"} className="h-auto min-h-12 justify-start whitespace-normal text-left" key={n.to}><Link to={n.to} onClick={() => setMenuOpen(false)}><n.icon className="size-4 shrink-0" aria-hidden /><span>{n.label}</span>{badgeFor(n.to) > 0 && <span className="ml-auto text-attention-foreground">{badgeFor(n.to)}</span>}</Link></Button>)}
+            </nav>
+          </SheetContent>
+        </Sheet>
       </nav>
     </div>
   );
@@ -180,7 +201,7 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold lg:text-3xl">{title}</h1>
+        <h1 className="text-3xl font-semibold text-primary">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
       </div>
       {action}

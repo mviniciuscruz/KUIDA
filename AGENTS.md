@@ -11,3 +11,5 @@
 
 - Render product logos through the reusable KuidaLogo component with theme-aware default and explicit background variants; keep brand tokens isolated from the app palette.
 - Preserve existing demo storage keys during branding changes so saved prototype data is not reset.
+- Use the shared NewReportDialog for quick-entry shortcuts and the records page so confirmation and save behavior stay identical.
+- Keep mobile secondary pages in an accessible menu using the same permission-filtered navigation as desktop so no page is stranded.
