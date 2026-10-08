@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
+import type { FamilyFormSettings, FamilyResponse, FamilyTemplate } from "./family-form";
+import { canEditTemplate, defaultTemplate } from "./family-form";
 import {
   MONTHS,
   type Alert_,
@@ -471,8 +473,6 @@ export function splitReport(s: AppState, klassId: string, text: string) {
 
 // ---------- Ficha da família ----------
 
-import type { FamilyFormSettings, FamilyResponse, FamilyTemplate } from "./family-form";
-import { canEditTemplate, defaultTemplate } from "./family-form";
 
 export function updateFamilyTemplate(mutate: (t: FamilyTemplate) => void) {
   if (!canEditTemplate(state)) return false;
