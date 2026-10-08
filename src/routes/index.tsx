@@ -33,16 +33,17 @@ export const Route = createFileRoute("/")({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Visão geral — Kuida" },
+      { title: "Kuida — a memória da escola sobre cada aluno" },
       {
         name: "description",
         content:
-          "Indicadores da escola: alunos acompanhados no mês, cobertura de registros por turma, alertas abertos e resumos aguardando aprovação.",
+          "Kuida organiza os relatos da professora por aluno, divide em trilhas, passa pela aprovação da coordenação e gera documentos prontos para as famílias.",
       },
-      { property: "og:title", content: "Visão geral — Kuida" },
+      { property: "og:title", content: "Kuida — a memória da escola sobre cada aluno" },
       {
         property: "og:description",
-        content: "Acompanhe cobertura de registros, alertas e aprovações da sua escola.",
+        content:
+          "Kuida organiza os relatos da professora por aluno, divide em trilhas, passa pela aprovação da coordenação e gera documentos prontos para as famílias.",
       },
     ],
   }),
