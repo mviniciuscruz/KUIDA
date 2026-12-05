@@ -41,6 +41,8 @@ export interface Student {
   guardianName: string;
   support: boolean;
   birthDate: string;
+  /** apelido usado na escola, quando houver */
+  nickname?: string;
 }
 
 export interface Record_ {
@@ -173,6 +175,9 @@ export interface DB {
   assessments: Assessment[];
   accessLog: AccessLogEntry[];
   familyForm: FamilyFormData;
+  questionSettings: QuestionSettings;
+  schoolQuestions: SchoolQuestion[];
+  audioSubmissions: AudioSubmission[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -309,3 +314,81 @@ export const ROLE_LABEL: Record<Role, string> = {
   professora: "Professora",
   psicologa: "Psicóloga escolar",
 };
+
+// ---------- Perguntas de recorrência e Rodada de áudios ----------
+
+/** De quanto em quanto tempo cada criança precisa ser comentada pela professora. */
+export type RecurrenceCycle = "diario" | "semanal" | "quinzenal" | "mensal";
+
+export const CYCLE_LABEL: Record<RecurrenceCycle, string> = {
+  diario: "Diário",
+  semanal: "Semanal",
+  quinzenal: "Quinzenal",
+  mensal: "Mensal",
+};
+
+/** Banco real: colunas `ciclo` e `perguntas_por_aluno` da tabela `escolas`. */
+export interface QuestionSettings {
+  cycle: RecurrenceCycle;
+  /** quantas perguntas aparecem por aluno a cada áudio (1 a 5) */
+  perStudent: number;
+}
+
+/** Trilhas que a professora responde. "Casa" fica de fora: quem responde é a família. */
+export type QuestionTrack = Exclude<TrackId, "casa">;
+
+/** Banco real: tabela `perguntas_escola` (escola_id, texto, trilha, ativa, ordem, sugestao_id). */
+export interface SchoolQuestion {
+  id: string;
+  text: string;
+  track: QuestionTrack;
+  active: boolean;
+  order: number;
+  suggestionId?: string;
+}
+
+/** Banco real: tabela `perguntas_sugeridas` (catálogo do Kuida, igual para todas as escolas). */
+export interface SuggestedQuestion {
+  id: string;
+  track: QuestionTrack;
+  text: string;
+  /** já vem adicionada quando a escola começa */
+  isDefault?: boolean;
+}
+
+export const SUGGESTED_QUESTIONS: SuggestedQuestion[] = [
+  { id: "sug-apr-1", track: "aprendizagem", isDefault: true, text: "Como a criança resolveu um desafio ou uma atividade hoje?" },
+  { id: "sug-apr-2", track: "aprendizagem", text: "O que a criança contou, perguntou ou explicou durante a atividade?" },
+  { id: "sug-apr-3", track: "aprendizagem", text: "Que palavra nova ou jeito novo de se expressar você percebeu?" },
+  { id: "sug-apr-4", track: "aprendizagem", text: "Que situação envolveu contar, comparar, separar ou organizar coisas?" },
+  { id: "sug-apr-5", track: "aprendizagem", text: "Como foi o uso de lápis, tesoura, massinha ou peças de encaixe?" },
+  { id: "sug-apr-6", track: "aprendizagem", text: "Que pergunta ou ideia ela trouxe sobre algo novo?" },
+  { id: "sug-emo-1", track: "emocional", isDefault: true, text: "Como a criança mostrou o que estava sentindo hoje? O que ela fez ou disse?" },
+  { id: "sug-emo-2", track: "emocional", text: "Como ela reagiu quando algo não saiu como queria?" },
+  { id: "sug-emo-3", track: "emocional", text: "Como foram a chegada e a despedida hoje?" },
+  { id: "sug-com-1", track: "comportamental", text: "Como foi a autonomia na rotina: lanche, materiais, organização, banheiro?" },
+  { id: "sug-com-2", track: "comportamental", text: "Como a criança lidou com a troca de uma atividade para outra?" },
+  { id: "sug-com-3", track: "comportamental", text: "Como ela acompanhou os combinados da turma hoje?" },
+  { id: "sug-com-4", track: "comportamental", text: "O que ela já faz sozinha e antes pedia ajuda?" },
+  { id: "sug-soc-1", track: "social", isDefault: true, text: "Como foi a interação com os colegas hoje? Descreva um momento." },
+  { id: "sug-soc-2", track: "social", text: "Em que momento ela ajudou, dividiu ou cooperou com alguém?" },
+  { id: "sug-soc-3", track: "social", text: "Como foi a brincadeira no pátio ou no parque hoje?" },
+];
+
+/**
+ * Envio da rodada. Banco real: tabela `mensagens` com canal "app"
+ * (aluno_id, turma_id, professora_id, enviada_em, tipo, duracao_seg, texto, status).
+ * O arquivo de áudio não é guardado na demonstração.
+ */
+export interface AudioSubmission {
+  id: string;
+  studentId: string;
+  klassId: string;
+  teacherId: string;
+  /** data e hora do envio, ISO */
+  at: string;
+  kind: "audio" | "texto";
+  durationSec?: number;
+  text?: string;
+  status: "recebida";
+}

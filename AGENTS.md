@@ -15,3 +15,6 @@
 - Keep mobile secondary pages in an accessible menu using the same permission-filtered navigation as desktop so no page is stranded.
 - Family form (Ficha da família) logic and seed live in src/data/family-form.ts as pure functions; each response snapshots its questions so template edits never rewrite past months.
 - Every route declares staticData.sitemap; detail pages with $id stay out of the sitemap because they show individual student data.
+- Round (Rodada) and recurrence-question rules live in src/data/rounds.ts as pure functions taking the DB and a date; store.ts only wraps them (getRoundStudents, getQuestionsForStudent) and each documents its future SQL equivalent, so the swap to Postgres does not touch the UI.
+- New DB fields get defaults through a `with…Defaults` migration on load instead of bumping the storage key, so saved demo data survives.
+- Recorded audio stays as an in-memory blob URL inside AudioRecorder; only the AudioSubmission metadata is persisted.

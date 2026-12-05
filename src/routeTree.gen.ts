@@ -18,6 +18,7 @@ import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as RegistrosRouteImport } from './routes/registros'
+import { Route as RodadaRouteImport } from './routes/rodada'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TurmasRouteImport } from './routes/turmas'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
@@ -71,6 +72,11 @@ const RegistrosRoute = RegistrosRouteImport.update({
   path: '/registros',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RodadaRoute = RodadaRouteImport.update({
+  id: '/rodada',
+  path: '/rodada',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
+  '/rodada': typeof RodadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/turmas': typeof TurmasRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
+  '/rodada': typeof RodadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/turmas': typeof TurmasRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
+  '/rodada': typeof RodadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/turmas': typeof TurmasRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/radar'
     | '/registros'
+    | '/rodada'
     | '/sitemap.xml'
     | '/turmas'
     | '/.well-known/oauth-protected-resource'
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/radar'
     | '/registros'
+    | '/rodada'
     | '/sitemap.xml'
     | '/turmas'
     | '/.well-known/oauth-protected-resource'
@@ -211,6 +222,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/radar'
     | '/registros'
+    | '/rodada'
     | '/sitemap.xml'
     | '/turmas'
     | '/.well-known/oauth-protected-resource'
@@ -230,6 +242,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   RadarRoute: typeof RadarRoute
   RegistrosRoute: typeof RegistrosRoute
+  RodadaRoute: typeof RodadaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TurmasRoute: typeof TurmasRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegistrosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rodada': {
+      id: '/rodada'
+      path: '/rodada'
+      fullPath: '/rodada'
+      preLoaderRoute: typeof RodadaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -366,6 +386,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   RadarRoute: RadarRoute,
   RegistrosRoute: RegistrosRoute,
+  RodadaRoute: RodadaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TurmasRoute: TurmasRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:

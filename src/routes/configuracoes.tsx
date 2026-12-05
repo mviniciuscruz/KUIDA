@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
+import { RecurrenceQuestions } from "@/components/round/RecurrenceQuestions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -139,6 +140,8 @@ function ConfigPage() {
           </div>
           {!canFamily && <p className="mt-3 text-sm text-muted-foreground">Só Direção e Coordenação alteram este bloco.</p>}
         </Section>
+
+        <RecurrenceQuestions />
 
         <Section title="Plano individual" description="Nome usado nos documentos dos alunos com apoio.">
           <Select value={form.planName} disabled={!editable} onValueChange={(v) => { setForm({ ...form, planName: v as School["planName"] }); save({ planName: v as School["planName"] }); }}>

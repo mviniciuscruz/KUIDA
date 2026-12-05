@@ -1,3 +1,4 @@
+import { defaultQuestionSettings, defaultSchoolQuestions } from "./rounds";
 import {
   MONTHS,
   type Alert_,
@@ -530,6 +531,9 @@ export function buildSeed(): DB {
     instruments: SEED_INSTRUMENTS.map((i) => ({ ...i })),
     assessments: buildAssessments(students),
     familyForm: buildFamilyForm(students, classes),
+    questionSettings: defaultQuestionSettings(),
+    schoolQuestions: defaultSchoolQuestions(),
+    audioSubmissions: [],
     accessLog: [
       { id: "log-1", at: "2026-10-03 09:12", by: PSYCHOLOGIST.name, role: "psicologa", what: "Abriu a avaliação av-3" },
       { id: "log-2", at: "2026-10-06 14:30", by: "Marta Figueiredo", role: "coordenacao", what: "Solicitou a avaliação av-1" },

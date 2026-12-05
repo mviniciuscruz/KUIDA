@@ -3,7 +3,20 @@ import { buildSeed } from "./seed";
 import type { FamilyFormSettings, FamilyResponse, FamilyTemplate } from "./family-form";
 import { canEditTemplate, defaultTemplate } from "./family-form";
 import {
+  canEditQuestions,
+  clampPerStudent,
+  isQuestionTrack,
+  questionsForStudent,
+  roundStudents,
+  validateQuestionText,
+  withRoundDefaults,
+} from "./rounds";
+import {
+  CYCLE_LABEL,
   MONTHS,
+  type AudioSubmission,
+  type QuestionSettings,
+  type QuestionTrack,
   type Alert_,
   type Assessment,
   type Instrument,
@@ -34,7 +47,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db, role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db: withRoundDefaults(db), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -516,4 +529,169 @@ export function submitFamilyResponse(resp: Omit<FamilyResponse, "id" | "submitte
       blocks: JSON.parse(JSON.stringify(t.blocks)),
     });
   });
+}
+
+// ---------- Perguntas de recorrência e Rodada de áudios ----------
+
+function pushLog(db: DB, what: string) {
+  db.accessLog.unshift({
+    id: `log-${Date.now()}-${db.accessLog.length}`,
+    at: now(),
+    by: currentUserName(state),
+    role: state.role,
+    what,
+  });
+}
+
+function reorder(db: DB) {
+  db.schoolQuestions.sort((a, b) => a.order - b.order).forEach((q, i) => (q.order = i + 1));
+}
+
+type QuestionResult = { ok: true } | { ok: false; error: string };
+const NO_PERMISSION: QuestionResult = { ok: false, error: "Só Direção e Coordenação alteram as perguntas." };
+
+/** Banco real: UPDATE em `escolas` (ciclo, perguntas_por_aluno). */
+export function updateQuestionSettings(patch: Partial<QuestionSettings>): QuestionResult {
+  if (!canEditQuestions(state)) return NO_PERMISSION;
+  setDb((db) => {
+    if (patch.cycle && patch.cycle !== db.questionSettings.cycle) {
+      db.questionSettings.cycle = patch.cycle;
+      pushLog(db, `Alterou o ciclo de recorrência para ${CYCLE_LABEL[patch.cycle]}`);
+    }
+    if (patch.perStudent !== undefined) {
+      const n = clampPerStudent(patch.perStudent);
+      if (n !== db.questionSettings.perStudent) {
+        db.questionSettings.perStudent = n;
+        pushLog(db, `Alterou as perguntas por aluno para ${n}`);
+      }
+    }
+  });
+  return { ok: true };
+}
+
+/** Banco real: INSERT em `perguntas_escola` (sugestao_id aponta para `perguntas_sugeridas`). */
+export function addSchoolQuestion(text: string, track: QuestionTrack, suggestionId?: string): QuestionResult {
+  if (!canEditQuestions(state)) return NO_PERMISSION;
+  if (!isQuestionTrack(track)) return { ok: false, error: "Escolha uma trilha respondida pela professora." };
+  const error = validateQuestionText(text);
+  if (error) return { ok: false, error };
+  if (suggestionId && state.db.schoolQuestions.some((q) => q.suggestionId === suggestionId)) {
+    return { ok: false, error: "Esta sugestão já foi adicionada." };
+  }
+  setDb((db) => {
+    const order = db.schoolQuestions.reduce((m, q) => Math.max(m, q.order), 0) + 1;
+    db.schoolQuestions.push({
+      id: `perg-${Date.now()}-${order}`,
+      text: text.trim(),
+      track,
+      active: true,
+      order,
+      ...(suggestionId ? { suggestionId } : {}),
+    });
+    pushLog(db, `Adicionou a pergunta de recorrência: “${text.trim()}”`);
+  });
+  return { ok: true };
+}
+
+/** Banco real: UPDATE em `perguntas_escola`. */
+export function editSchoolQuestion(id: string, text: string, track: QuestionTrack): QuestionResult {
+  if (!canEditQuestions(state)) return NO_PERMISSION;
+  if (!isQuestionTrack(track)) return { ok: false, error: "Escolha uma trilha respondida pela professora." };
+  const error = validateQuestionText(text);
+  if (error) return { ok: false, error };
+  setDb((db) => {
+    const q = db.schoolQuestions.find((x) => x.id === id);
+    if (!q) return;
+    if (q.text !== text.trim()) delete q.suggestionId;
+    q.text = text.trim();
+    q.track = track;
+    pushLog(db, `Editou a pergunta de recorrência: “${q.text}”`);
+  });
+  return { ok: true };
+}
+
+export function toggleSchoolQuestion(id: string, active: boolean): QuestionResult {
+  if (!canEditQuestions(state)) return NO_PERMISSION;
+  setDb((db) => {
+    const q = db.schoolQuestions.find((x) => x.id === id);
+    if (!q) return;
+    q.active = active;
+    pushLog(db, `${active ? "Ativou" : "Desativou"} a pergunta de recorrência: “${q.text}”`);
+  });
+  return { ok: true };
+}
+
+export function moveSchoolQuestion(id: string, dir: -1 | 1): QuestionResult {
+  if (!canEditQuestions(state)) return NO_PERMISSION;
+  setDb((db) => {
+    reorder(db);
+    const i = db.schoolQuestions.findIndex((x) => x.id === id);
+    const a = db.schoolQuestions[i];
+    const b = db.schoolQuestions[i + dir];
+    if (!a || !b) return;
+    [a.order, b.order] = [b.order, a.order];
+    reorder(db);
+    pushLog(db, `Reordenou a pergunta de recorrência: “${a.text}”`);
+  });
+  return { ok: true };
+}
+
+/** Banco real: DELETE em `perguntas_escola`. */
+export function removeSchoolQuestion(id: string): QuestionResult {
+  if (!canEditQuestions(state)) return NO_PERMISSION;
+  setDb((db) => {
+    const q = db.schoolQuestions.find((x) => x.id === id);
+    if (!q) return;
+    db.schoolQuestions = db.schoolQuestions.filter((x) => x.id !== id);
+    reorder(db);
+    pushLog(db, `Excluiu a pergunta de recorrência: “${q.text}”`);
+  });
+  return { ok: true };
+}
+
+/**
+ * Alunos da rodada: pendentes e já comentados pela professora no ciclo atual.
+ * Banco real: função `alunos_da_rodada(turma)` — a professora vem da sessão.
+ */
+export function getRoundStudents(klassId: string, teacherId: string, s: AppState = state, at: Date = new Date()) {
+  return roundStudents(s.db, klassId, teacherId, at);
+}
+
+/**
+ * Perguntas da vez para um aluno (rodízio).
+ * Banco real: função `perguntas_da_vez(aluno)`, lendo `perguntas_escola` e `mensagens`.
+ */
+export function getQuestionsForStudent(studentId: string, s: AppState = state) {
+  return questionsForStudent(s.db, studentId);
+}
+
+/**
+ * Envio da rodada pela professora logada. O áudio não é guardado: só os dados do envio.
+ * Banco real: INSERT em `mensagens` com canal "app".
+ */
+export function submitRound(
+  input: Pick<AudioSubmission, "studentId" | "klassId" | "kind"> & { durationSec?: number; text?: string },
+): AudioSubmission | null {
+  if (state.role !== "professora") return null;
+  const teacherId = state.currentTeacherId;
+  const klass = state.db.classes.find((k) => k.id === input.klassId);
+  const student = state.db.students.find((x) => x.id === input.studentId && x.klassId === input.klassId);
+  if (!klass || !student) return null;
+  if (klass.teacherId !== teacherId && klass.assistantTeacherId !== teacherId) return null;
+  const sub: AudioSubmission = {
+    id: `env-${Date.now()}-${state.db.audioSubmissions.length + 1}`,
+    studentId: student.id,
+    klassId: klass.id,
+    teacherId,
+    at: new Date().toISOString(),
+    kind: input.kind,
+    ...(input.durationSec !== undefined ? { durationSec: Math.round(input.durationSec) } : {}),
+    ...(input.text ? { text: input.text.trim() } : {}),
+    status: "recebida",
+  };
+  setDb((db) => {
+    db.audioSubmissions.push(sub);
+    pushLog(db, `Enviou ${sub.kind === "audio" ? "áudio" : "relato escrito"} da rodada sobre ${student.name}`);
+  });
+  return sub;
 }

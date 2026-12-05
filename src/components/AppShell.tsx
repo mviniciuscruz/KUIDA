@@ -13,6 +13,7 @@ import {
   Menu,
   Plus,
   NotebookTabs,
+  AudioLines,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
@@ -35,6 +36,7 @@ const NAV = [
   { to: "/turmas", label: "Turmas", icon: GraduationCap, mobile: false },
   { to: "/alunos", label: "Alunos", icon: Users, mobile: true },
   { to: "/registros", label: "Registros", icon: Mic, mobile: true },
+  { to: "/rodada", label: "Rodada de áudios", icon: AudioLines, mobile: true, roundRoles: true },
   { to: "/aprovacoes", label: "Aprovações", icon: CheckCheck, mobile: false },
   { to: "/alertas", label: "Alertas", icon: Bell, mobile: true },
   { to: "/ficha-familia", label: "Ficha da família", icon: NotebookTabs, mobile: false },
@@ -50,7 +52,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const ov = overview(state);
 
-  const items = NAV.filter((n) => !("retentionOnly" in n && n.retentionOnly) || canSeeRetention(state));
+  const items = NAV.filter(
+    (n) =>
+      (!("retentionOnly" in n && n.retentionOnly) || canSeeRetention(state)) &&
+      (!("roundRoles" in n && n.roundRoles) || state.role !== "psicologa"),
+  );
+  /** A rodada é a tarefa principal da professora: fica em destaque para ela. */
+  const featured = (to: string) => to === "/rodada" && state.role === "professora";
+  const mobileThird = featured("/rodada")
+    ? ({ to: "/rodada", label: "Rodada", icon: AudioLines } as const)
+    : ({ to: "/registros", label: "Registros", icon: Mic } as const);
 
   const badgeFor = (to: string) =>
     to === "/alertas" ? ov.openAlerts : to === "/aprovacoes" ? ov.pending : 0;
@@ -89,10 +100,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                     isActive(n.to)
                       ? "bg-sidebar-accent text-sidebar-accent-foreground"
                       : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
+                    featured(n.to) && "bg-gradient-calm font-semibold text-primary ring-1 ring-primary/25",
                   )}
                 >
                   <n.icon className="size-4 shrink-0" aria-hidden />
                   <span className="flex-1">{n.label}</span>
+                  {featured(n.to) && (
+                    <span className="rounded-full bg-honey px-1.5 py-0.5 text-[11px] font-semibold text-honey-foreground">
+                      Sua vez
+                    </span>
+                  )}
                   {count > 0 && (
                     <span className="rounded-full bg-attention-soft px-1.5 py-0.5 text-[11px] font-semibold text-attention-foreground">
                       {count}
@@ -166,14 +183,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NewReportDialog trigger={<Button size="icon" className="-mt-4 size-12 rounded-full shadow-raised" aria-label="Novo relato" title="Novo relato"><Plus className="size-6" aria-hidden /></Button>} />
         </div>
         <Link
-          to="/registros"
+          to={mobileThird.to}
           className={cn(
             "focus-calm flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium",
-            isActive("/registros") ? "text-primary" : "text-muted-foreground",
+            isActive(mobileThird.to) ? "text-primary" : "text-muted-foreground",
           )}
         >
-          <Mic className="size-5" aria-hidden />
-          Registros
+          <mobileThird.icon className="size-5" aria-hidden />
+          {mobileThird.label}
         </Link>
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
@@ -182,7 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-lg">
             <SheetHeader><SheetTitle>Menu da escola</SheetTitle><SheetDescription>{state.db.school.name}</SheetDescription></SheetHeader>
             <nav className="mt-4 grid grid-cols-2 gap-2" aria-label="Todas as páginas">
-              {items.map((n) => <Button asChild variant={isActive(n.to) ? "secondary" : "ghost"} className="h-auto min-h-12 justify-start whitespace-normal text-left" key={n.to}><Link to={n.to} onClick={() => setMenuOpen(false)}><n.icon className="size-4 shrink-0" aria-hidden /><span>{n.label}</span>{badgeFor(n.to) > 0 && <span className="ml-auto text-attention-foreground">{badgeFor(n.to)}</span>}</Link></Button>)}
+              {items.map((n) => <Button asChild variant={isActive(n.to) ? "secondary" : "ghost"} className={cn("h-auto min-h-12 justify-start whitespace-normal text-left", featured(n.to) && "bg-gradient-calm font-semibold text-primary ring-1 ring-primary/25")} key={n.to}><Link to={n.to} onClick={() => setMenuOpen(false)}><n.icon className="size-4 shrink-0" aria-hidden /><span>{n.label}</span>{badgeFor(n.to) > 0 && <span className="ml-auto text-attention-foreground">{badgeFor(n.to)}</span>}</Link></Button>)}
             </nav>
           </SheetContent>
         </Sheet>

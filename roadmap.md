@@ -10,3 +10,7 @@
 # Role shortcuts and family form
 - [x] Overview shortcuts per role (Direção, Coordenação, Professora, Psicóloga).
 - [x] Ficha da família module: answers, template builder, family preview, student "Em casa", settings, confidentiality tests.
+# Recurrence questions and audio round
+- [x] Configurações → "Perguntas de recorrência" (cycle, per-student count, school questions, Kuida suggestions, validation, preview).
+- [x] /rodada screen for the teacher's phone (pending list, recorder, text fallback, next student, done list, celebration).
+- [x] Data layer, access log entries, restore demo data, rule tests.
