@@ -14,3 +14,6 @@
 - [x] Configurações → "Perguntas de recorrência" (cycle, per-student count, school questions, Kuida suggestions, validation, preview).
 - [x] /rodada screen for the teacher's phone (pending list, recorder, text fallback, next student, done list, celebration).
 - [x] Data layer, access log entries, restore demo data, rule tests.
+# Family meetings
+- [x] Data layer, seed with 3 meetings, rules and tests (consent, recording, copy, minutes, signature, visibility).
+- [x] /reunioes list and scheduling dialog, /reunioes/$id step screen, /reunioes/$id/ata printable page, signature contract.

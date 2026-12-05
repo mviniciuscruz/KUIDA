@@ -12,6 +12,25 @@ import {
   withRoundDefaults,
 } from "./rounds";
 import {
+  answerConsent,
+  approveMinutes,
+  editMinutesText,
+  generateMinutes,
+  recordSignEvent,
+  registerRecording,
+  requestAdjustment,
+  requestConsent,
+  resolveAlerts,
+  scheduleMeeting as scheduleMeetingRule,
+  sendForSignature,
+  sendRecordingCopy,
+  submitWrittenSummary,
+  visibleMeetings,
+  withMeetingDefaults,
+  type Actor,
+  type ScheduleInput,
+} from "./meetings";
+import {
   CYCLE_LABEL,
   MONTHS,
   type AudioSubmission,
@@ -47,7 +66,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db: withRoundDefaults(db), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db: withMeetingDefaults(withRoundDefaults(db)), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -694,4 +713,155 @@ export function submitRound(
     pushLog(db, `Enviou ${sub.kind === "audio" ? "áudio" : "relato escrito"} da rodada sobre ${student.name}`);
   });
   return sub;
+}
+
+// ---------- Reuniões com a família ----------
+// As regras ficam em src/data/meetings.ts (funções puras, iguais às do banco real).
+// Aqui só entram quem está logado, a data de agora e o histórico de acesso.
+// Toda função lança um erro em português quando a regra não deixa.
+
+/** Quem está logado na simulação. Banco real: a sessão (auth.uid() e o papel). */
+export function currentActor(s: AppState = state): Actor {
+  const userId =
+    s.role === "professora"
+      ? s.currentTeacherId
+      : s.role === "psicologa"
+        ? s.db.psychologist.id
+        : (s.db.teachers.find((t) => t.role === s.role)?.id ?? "");
+  return { role: s.role, userId };
+}
+
+function meetingAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = currentActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, new Date());
+  });
+  return out;
+}
+
+function meetingLabel(db: DB, meetingId: string) {
+  const m = db.meetings.find((x) => x.id === meetingId);
+  const student = db.students.find((x) => x.id === m?.studentId);
+  return `a reunião com a família de ${student?.name ?? "um aluno"}`;
+}
+
+/** Banco real: SELECT em `reunioes` — a política de acesso (RLS) já filtra quem vê. */
+export function getVisibleMeetings(s: AppState = state) {
+  return visibleMeetings(s.db, currentActor(s));
+}
+
+/** Devolve undefined quando a reunião não existe ou quem está logado não pode vê-la. */
+export function getMeeting(id: string, s: AppState = state) {
+  return getVisibleMeetings(s).find((m) => m.id === id);
+}
+
+/**
+ * Agenda em nome de quem está logado e já pede o consentimento aos responsáveis.
+ * Banco real: `agendar_reuniao(...)` + `pedir_consentimento(reuniao)`; INSERT em `reuniao_envios`.
+ */
+export function scheduleMeeting(input: ScheduleInput): string {
+  return meetingAction((db, actor, at) => {
+    const m = scheduleMeetingRule(db, actor, input);
+    requestConsent(db, actor, m.id, at);
+    pushLog(db, `Agendou ${meetingLabel(db, m.id)} e pediu o consentimento para gravar`);
+    return m.id;
+  });
+}
+
+/** Demonstração: faz o papel do responsável. Banco real: `responder_consentimento(participante, aceita)`. */
+export function simulateConsent(meetingId: string, participantId: string, accept: boolean) {
+  meetingAction((db, _actor, at) => {
+    answerConsent(db, meetingId, participantId, accept, at);
+    pushLog(db, `Simulou a resposta de um responsável (${accept ? "aceitou" : "não aceitou"} gravar) para ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/**
+ * Gravação enviada pelo app; em seguida a ata v1 é criada (simulação da IA).
+ * Banco real: INSERT em `reuniao_gravacoes`; o n8n cria a linha em `reuniao_atas`.
+ */
+export function sendMeetingRecording(meetingId: string, input: { kind: "reuniao" | "resumo_falado"; durationSec: number }) {
+  meetingAction((db, actor, at) => {
+    registerRecording(db, actor, meetingId, input, at);
+    generateMinutes(db, meetingId);
+    pushLog(db, `Enviou ${input.kind === "reuniao" ? "a gravação" : "o resumo falado"} de ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/** Resumo escrito, quando não há microfone. Não cria gravação. */
+export function sendMeetingWrittenSummary(meetingId: string, text: string) {
+  meetingAction((db, actor) => {
+    submitWrittenSummary(db, actor, meetingId, text);
+    generateMinutes(db, meetingId, text);
+    pushLog(db, `Enviou o resumo escrito de ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/** Demonstração: a plataforma (Teams ou Meet) avisa que a reunião gravada terminou. */
+export function simulateOnlineEnd(meetingId: string) {
+  meetingAction((db, actor, at) => {
+    registerRecording(db, actor, meetingId, { kind: "reuniao", durationSec: 1500 }, at);
+    generateMinutes(db, meetingId);
+    pushLog(db, `Simulou o fim de ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/** Banco real: `enviar_copia_gravacao(participante)`; INSERT em `reuniao_envios`. */
+export function sendMeetingRecordingCopy(meetingId: string, participantId: string) {
+  meetingAction((db, actor, at) => {
+    sendRecordingCopy(db, actor, meetingId, participantId, at);
+    pushLog(db, `Enviou a cópia da gravação de ${meetingLabel(db, meetingId)} a um responsável`);
+  });
+}
+
+/** Banco real: UPDATE em `reuniao_atas` (só em revisão). */
+export function editMeetingMinutes(meetingId: string, text: string) {
+  meetingAction((db, actor) => {
+    editMinutesText(db, actor, meetingId, text);
+    pushLog(db, `Editou o texto da ata de ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/** Banco real: `resolver_alertas_ata(ata, nota)`. */
+export function resolveMeetingAlerts(meetingId: string, note: string) {
+  meetingAction((db, actor) => {
+    resolveAlerts(db, actor, meetingId, note);
+    pushLog(db, `Resolveu os alertas da ata de ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/** Banco real: `pedir_ajuste_ata(ata)` — cria a versão seguinte. */
+export function requestMeetingAdjustment(meetingId: string) {
+  meetingAction((db, actor) => {
+    const next = requestAdjustment(db, actor, meetingId);
+    pushLog(db, `Pediu ajuste na ata de ${meetingLabel(db, meetingId)} (versão ${next.version})`);
+  });
+}
+
+/** Banco real: `aprovar_ata(ata)`. */
+export function approveMeetingMinutes(meetingId: string) {
+  meetingAction((db, actor, at) => {
+    approveMinutes(db, actor, meetingId, at);
+    pushLog(db, `Aprovou a ata de ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/**
+ * Demonstração: só muda a situação e gera links fictícios.
+ * Banco real: o n8n chama a plataforma de assinatura (ver src/integrations/assinatura.ts).
+ */
+export function sendMeetingForSignature(meetingId: string) {
+  meetingAction((db, actor, at) => {
+    sendForSignature(db, actor, meetingId, at);
+    pushLog(db, `Enviou para assinatura a ata de ${meetingLabel(db, meetingId)}`);
+  });
+}
+
+/** Demonstração: faz o papel do aviso da plataforma de assinatura. */
+export function simulateSignature(meetingId: string, participantId: string, event: "visualizou" | "assinou" | "recusou") {
+  meetingAction((db, _actor, at) => {
+    recordSignEvent(db, meetingId, participantId, event, at);
+    pushLog(db, `Simulou a assinatura (${event}) na ata de ${meetingLabel(db, meetingId)}`);
+  });
 }

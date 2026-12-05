@@ -178,6 +178,11 @@ export interface DB {
   questionSettings: QuestionSettings;
   schoolQuestions: SchoolQuestion[];
   audioSubmissions: AudioSubmission[];
+  meetings: Meeting[];
+  meetingParticipants: MeetingParticipant[];
+  meetingRecordings: MeetingRecording[];
+  meetingMinutes: MeetingMinutes[];
+  meetingDeliveries: MeetingDelivery[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -391,4 +396,155 @@ export interface AudioSubmission {
   durationSec?: number;
   text?: string;
   status: "recebida";
+}
+
+// ---------- Reuniões com a família ----------
+// Datas e horas deste módulo são ISO locais sem fuso ("2026-12-10T17:30").
+
+export type MeetingMode = "presencial" | "teams" | "meet";
+
+export type MeetingStatus =
+  | "agendada"
+  | "aguardando_consentimento"
+  | "pronta"
+  | "processando"
+  | "ata_em_revisao"
+  | "ata_aprovada"
+  | "em_assinatura"
+  | "assinada"
+  | "cancelada";
+
+export const MEETING_STATUS_LABEL: Record<MeetingStatus, string> = {
+  agendada: "Agendada",
+  aguardando_consentimento: "Aguardando o sim dos responsáveis",
+  pronta: "Pronta para acontecer",
+  processando: "Preparando a ata",
+  ata_em_revisao: "Ata em revisão",
+  ata_aprovada: "Ata aprovada",
+  em_assinatura: "Em assinatura",
+  assinada: "Assinada",
+  cancelada: "Cancelada",
+};
+
+export const MEETING_MODE_LABEL: Record<MeetingMode, string> = {
+  presencial: "Presencial",
+  teams: "Microsoft Teams",
+  meet: "Google Meet",
+};
+
+/** Banco real: tabela `reunioes`. */
+export interface Meeting {
+  id: string;
+  studentId: string;
+  /** id da pessoa da escola que conduz a reunião */
+  conductedBy: string;
+  mode: MeetingMode;
+  subject: string;
+  /** data e hora marcadas, ISO */
+  scheduledAt: string;
+  /** link do Teams ou do Meet, quando a reunião é online */
+  link?: string;
+  status: MeetingStatus;
+  /** null enquanto os responsáveis não decidiram; só é true com o sim de todos */
+  willRecord: boolean | null;
+}
+
+export type SignStatus = "pendente" | "enviada" | "visualizou" | "assinou" | "recusou";
+
+export const SIGN_STATUS_LABEL: Record<SignStatus, string> = {
+  pendente: "Ainda não enviada",
+  enviada: "Enviada, aguardando",
+  visualizou: "Visualizou",
+  assinou: "Assinou",
+  recusou: "Recusou",
+};
+
+/** Banco real: tabela `reuniao_participantes`. */
+export interface MeetingParticipant {
+  id: string;
+  meetingId: string;
+  role: "responsavel" | "escola";
+  name: string;
+  email?: string;
+  whatsapp?: string;
+  /** resposta ao pedido de gravação; null = ainda não respondeu */
+  consent: boolean | null;
+  consentAt?: string;
+  signStatus: SignStatus;
+  signedAt?: string;
+}
+
+/**
+ * Banco real: tabela `reuniao_gravacoes`.
+ * O arquivo de áudio NÃO é guardado na demonstração: só os dados da gravação.
+ */
+export interface MeetingRecording {
+  id: string;
+  meetingId: string;
+  kind: "reuniao" | "resumo_falado";
+  origin: "app" | "teams" | "meet";
+  durationSec: number;
+  /** 90 dias depois da gravação — prazo provisório, decisão do advogado */
+  deleteAt: string;
+}
+
+export interface MinutesAlert {
+  type: string;
+  excerpt: string;
+}
+
+export type MinutesStatus =
+  | "em_revisao"
+  | "aprovada"
+  | "substituida"
+  | "em_assinatura"
+  | "assinada"
+  | "recusada";
+
+/** Banco real: tabela `reuniao_atas`. */
+export interface MeetingMinutes {
+  id: string;
+  meetingId: string;
+  version: number;
+  agenda: string[];
+  points: string[];
+  agreements: string[];
+  nextSteps: string[];
+  text: string;
+  /** alertas do Guardião: trechos que uma pessoa precisa conferir antes de aprovar */
+  alerts: MinutesAlert[];
+  alertsResolved: boolean;
+  alertsNote?: string;
+  status: MinutesStatus;
+  /** id de quem aprovou */
+  approvedBy?: string;
+  approvedAt?: string;
+}
+
+export type DeliveryKind =
+  | "pedido_consentimento"
+  | "link_reuniao"
+  | "copia_gravacao"
+  | "pedido_assinatura"
+  | "ata_assinada";
+
+export const DELIVERY_LABEL: Record<DeliveryKind, string> = {
+  pedido_consentimento: "Pedido de consentimento para gravar",
+  link_reuniao: "Link da reunião",
+  copia_gravacao: "Cópia da gravação",
+  pedido_assinatura: "Pedido de assinatura da ata",
+  ata_assinada: "Ata assinada",
+};
+
+/** Banco real: tabela `reuniao_envios`. */
+export interface MeetingDelivery {
+  id: string;
+  meetingId: string;
+  participantId: string;
+  kind: DeliveryKind;
+  channel: "whatsapp" | "email";
+  /** link fictício na demonstração */
+  link?: string;
+  expiresAt?: string;
+  at: string;
 }

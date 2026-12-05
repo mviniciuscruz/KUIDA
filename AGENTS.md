@@ -18,3 +18,6 @@
 - Round (Rodada) and recurrence-question rules live in src/data/rounds.ts as pure functions taking the DB and a date; store.ts only wraps them (getRoundStudents, getQuestionsForStudent) and each documents its future SQL equivalent, so the swap to Postgres does not touch the UI.
 - New DB fields get defaults through a `with…Defaults` migration on load instead of bumping the storage key, so saved demo data survives.
 - Recorded audio stays as an in-memory blob URL inside AudioRecorder; only the AudioSubmission metadata is persisted.
+- Family-meeting (Reuniões com a família) rules live in src/data/meetings.ts as pure functions taking the DB, an Actor and a date, and throw a Portuguese Error when a rule refuses; store.ts only wraps them with the logged-in actor and the access log, so the rules map one-to-one to SQL functions later.
+- Meeting timestamps are local ISO strings without timezone and are formatted by string slicing, so server and browser render the same text.
+- src/integrations/ holds only contracts for outside services; calls that need a provider key run in n8n, never in the site.

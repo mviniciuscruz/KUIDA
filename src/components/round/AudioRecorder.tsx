@@ -24,8 +24,20 @@ export function AudioRecorder({
   studentName,
   sendDisabledReason,
   onSend,
+  maxSeconds = MAX_AUDIO_SECONDS,
+  recordLabel,
+  idleHint,
+  writePrompt,
 }: {
   studentName: string;
+  /** limite da gravação em segundos (padrão: o da rodada) */
+  maxSeconds?: number;
+  /** rótulo do botão de gravar, quando não é um áudio da rodada */
+  recordLabel?: string;
+  /** texto embaixo do botão antes de gravar */
+  idleHint?: string;
+  /** pergunta do campo de texto, quando não há microfone */
+  writePrompt?: string;
   /** quando preenchido, o envio fica desligado e o motivo aparece na tela */
   sendDisabledReason?: string;
   onSend: (payload: RoundPayload) => void;
@@ -119,7 +131,7 @@ export function AudioRecorder({
       releaseMic();
       if (discard.current) return;
       const total = Math.min(
-        MAX_AUDIO_SECONDS,
+        maxSeconds,
         Math.max(1, Math.round((Date.now() - startedAt.current) / 1000)),
       );
       const blob = new Blob(chunks.current, { type: rec.mimeType || "audio/webm" });
@@ -133,11 +145,11 @@ export function AudioRecorder({
     setSeconds(0);
     rec.start();
     setPhase("recording");
-    setAnnounce("Gravação iniciada. O limite é de 2 minutos.");
+    setAnnounce(`Gravação iniciada. O limite é de ${Math.round(maxSeconds / 60)} minutos.`);
     timer.current = window.setInterval(() => {
       const elapsed = (Date.now() - startedAt.current) / 1000;
-      setSeconds(Math.min(MAX_AUDIO_SECONDS, Math.floor(elapsed)));
-      if (elapsed >= MAX_AUDIO_SECONDS) stop();
+      setSeconds(Math.min(maxSeconds, Math.floor(elapsed)));
+      if (elapsed >= maxSeconds) stop();
     }, 250);
   };
 
@@ -159,7 +171,7 @@ export function AudioRecorder({
     return (
       <div className="space-y-3">
         <Label htmlFor="rodada-texto" className="text-base">
-          O que você viu {studentName} fazer ou dizer?
+          {writePrompt ?? `O que você viu ${studentName} fazer ou dizer?`}
         </Label>
         <Textarea
           id="rodada-texto"
@@ -234,7 +246,7 @@ export function AudioRecorder({
             {clock(seconds)}
             <span className="text-base font-normal text-muted-foreground">
               {" "}
-              / {clock(MAX_AUDIO_SECONDS)}
+              / {clock(maxSeconds)}
             </span>
           </p>
 
@@ -245,7 +257,7 @@ export function AudioRecorder({
                 onClick={phase === "recording" ? stop : start}
                 aria-pressed={phase === "recording"}
                 aria-label={
-                  phase === "recording" ? "Parar gravação" : `Gravar áudio sobre ${studentName}`
+                  phase === "recording" ? "Parar gravação" : (recordLabel ?? `Gravar áudio sobre ${studentName}`)
                 }
                 className={cn(
                   "focus-calm flex size-24 items-center justify-center rounded-full shadow-raised transition-transform active:scale-95",
@@ -263,7 +275,7 @@ export function AudioRecorder({
               <p className="text-sm text-muted-foreground" aria-hidden>
                 {phase === "recording"
                   ? "Gravando… toque para parar"
-                  : "Toque para gravar (até 2 minutos)"}
+                  : (idleHint ?? "Toque para gravar (até 2 minutos)")}
               </p>
             </>
           )}

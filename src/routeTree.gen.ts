@@ -26,6 +26,9 @@ import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
 import { Route as AlunosIdRouteImport } from './routes/alunos.$id'
 import { Route as AvaliacoesIndexRouteImport } from './routes/avaliacoes.index'
 import { Route as AvaliacoesIdRouteImport } from './routes/avaliacoes.$id'
+import { Route as ReunioesIndexRouteImport } from './routes/reunioes.index'
+import { Route as ReunioesIdRouteImport } from './routes/reunioes.$id'
+import { Route as ReunioesIdAtaRouteImport } from './routes/reunioes.$id_.ata'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -113,6 +116,21 @@ const AvaliacoesIdRoute = AvaliacoesIdRouteImport.update({
   path: '/avaliacoes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReunioesIndexRoute = ReunioesIndexRouteImport.update({
+  id: '/reunioes/',
+  path: '/reunioes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReunioesIdRoute = ReunioesIdRouteImport.update({
+  id: '/reunioes/$id',
+  path: '/reunioes/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReunioesIdAtaRoute = ReunioesIdAtaRouteImport.update({
+  id: '/reunioes/$id_/ata',
+  path: '/reunioes/$id/ata',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -130,8 +148,11 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
+  '/reunioes/': typeof ReunioesIndexRoute
+  '/reunioes/$id/ata': typeof ReunioesIdAtaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,8 +170,11 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos': typeof AlunosIndexRoute
   '/avaliacoes': typeof AvaliacoesIndexRoute
+  '/reunioes': typeof ReunioesIndexRoute
+  '/reunioes/$id/ata': typeof ReunioesIdAtaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -169,8 +193,11 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
+  '/reunioes/': typeof ReunioesIndexRoute
+  '/reunioes/$id_/ata': typeof ReunioesIdAtaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -190,8 +217,11 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
+    | '/reunioes/'
+    | '/reunioes/$id/ata'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -209,8 +239,11 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/reunioes/$id'
     | '/alunos'
     | '/avaliacoes'
+    | '/reunioes'
+    | '/reunioes/$id/ata'
   id:
     | '__root__'
     | '/'
@@ -228,8 +261,11 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
+    | '/reunioes/'
+    | '/reunioes/$id_/ata'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -248,8 +284,11 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AlunosIdRoute: typeof AlunosIdRoute
   AvaliacoesIdRoute: typeof AvaliacoesIdRoute
+  ReunioesIdRoute: typeof ReunioesIdRoute
   AlunosIndexRoute: typeof AlunosIndexRoute
   AvaliacoesIndexRoute: typeof AvaliacoesIndexRoute
+  ReunioesIndexRoute: typeof ReunioesIndexRoute
+  ReunioesIdAtaRoute: typeof ReunioesIdAtaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -373,6 +412,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AvaliacoesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reunioes/': {
+      id: '/reunioes/'
+      path: '/reunioes'
+      fullPath: '/reunioes/'
+      preLoaderRoute: typeof ReunioesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reunioes/$id': {
+      id: '/reunioes/$id'
+      path: '/reunioes/$id'
+      fullPath: '/reunioes/$id'
+      preLoaderRoute: typeof ReunioesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reunioes/$id_/ata': {
+      id: '/reunioes/$id_/ata'
+      path: '/reunioes/$id/ata'
+      fullPath: '/reunioes/$id/ata'
+      preLoaderRoute: typeof ReunioesIdAtaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -393,8 +453,11 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AlunosIdRoute: AlunosIdRoute,
   AvaliacoesIdRoute: AvaliacoesIdRoute,
+  ReunioesIdRoute: ReunioesIdRoute,
   AlunosIndexRoute: AlunosIndexRoute,
   AvaliacoesIndexRoute: AvaliacoesIndexRoute,
+  ReunioesIndexRoute: ReunioesIndexRoute,
+  ReunioesIdAtaRoute: ReunioesIdAtaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

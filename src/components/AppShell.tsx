@@ -14,6 +14,7 @@ import {
   Plus,
   NotebookTabs,
   AudioLines,
+  Handshake,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
@@ -37,6 +38,7 @@ const NAV = [
   { to: "/alunos", label: "Alunos", icon: Users, mobile: true },
   { to: "/registros", label: "Registros", icon: Mic, mobile: true },
   { to: "/rodada", label: "Rodada de áudios", icon: AudioLines, mobile: true, roundRoles: true },
+  { to: "/reunioes", label: "Reuniões com a família", icon: Handshake, mobile: false, roundRoles: true },
   { to: "/aprovacoes", label: "Aprovações", icon: CheckCheck, mobile: false },
   { to: "/alertas", label: "Alertas", icon: Bell, mobile: true },
   { to: "/ficha-familia", label: "Ficha da família", icon: NotebookTabs, mobile: false },
@@ -70,13 +72,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="fixed inset-x-0 top-0 z-50 bg-accent px-4 py-1.5 text-center text-xs font-semibold text-accent-foreground">
+      <div className="fixed inset-x-0 top-0 z-50 bg-accent print:hidden px-4 py-1.5 text-center text-xs font-semibold text-accent-foreground">
         Demonstração com dados fictícios
       </div>
 
-      <div className="flex pt-8">
+      <div className="flex pt-8 print:pt-0">
         {/* Navegação lateral (computador) */}
-        <aside className="sticky top-8 hidden h-[calc(100vh-2rem)] w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 lg:flex">
+        <aside className="sticky top-8 hidden print:hidden! h-[calc(100vh-2rem)] w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 lg:flex">
           <div className="mb-6 px-2">
             <Link to="/" className="focus-calm inline-flex">
               <KuidaLogo size="lg" />
@@ -127,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-8 z-40 flex items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:px-8">
+          <header className="sticky top-8 z-40 flex print:hidden items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:px-8">
             <Link to="/" className="focus-calm flex items-center gap-2 lg:hidden">
               <KuidaLogo size="sm" />
             </Link>
@@ -155,13 +157,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
-          <main className="min-w-0 flex-1 px-5 pb-28 pt-6 lg:px-8 lg:pb-12"><div className="mx-auto max-w-7xl">{children}</div></main>
+          <main className="min-w-0 flex-1 px-5 pb-28 pt-6 lg:px-8 lg:pb-12 print:p-0"><div className="mx-auto max-w-7xl">{children}</div></main>
         </div>
       </div>
 
       {/* Navegação inferior (celular) */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-card lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 flex border-t border-border bg-card lg:hidden print:hidden!"
         aria-label="Navegação principal"
       >
         {items

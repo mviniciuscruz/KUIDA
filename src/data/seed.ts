@@ -1,3 +1,4 @@
+import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
 import { defaultQuestionSettings, defaultSchoolQuestions } from "./rounds";
 import {
   MONTHS,
@@ -513,6 +514,9 @@ export function buildSeed(): DB {
     return { id: `conv-${i + 1}`, studentId: s.id, messages: msgs, escalated: i % 2 !== 0 };
   });
 
+  const meetingSeed = buildMeetingSeed(students, classes);
+  nameSchoolParticipants({ ...meetingSeed, teachers });
+
   return {
     school,
     teachers,
@@ -534,6 +538,7 @@ export function buildSeed(): DB {
     questionSettings: defaultQuestionSettings(),
     schoolQuestions: defaultSchoolQuestions(),
     audioSubmissions: [],
+    ...meetingSeed,
     accessLog: [
       { id: "log-1", at: "2026-10-03 09:12", by: PSYCHOLOGIST.name, role: "psicologa", what: "Abriu a avaliação av-3" },
       { id: "log-2", at: "2026-10-06 14:30", by: "Marta Figueiredo", role: "coordenacao", what: "Solicitou a avaliação av-1" },
