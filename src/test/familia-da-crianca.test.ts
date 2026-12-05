@@ -62,7 +62,7 @@ function input(extra: Partial<FamilyCircleInput> = {}): FamilyCircleInput {
 describe("dados fictícios", () => {
   it("8 famílias variadas, com as palavras da família e 1 restrição judicial", () => {
     const db = seed();
-    expect(db.familyCircles).toHaveLength(8);
+    expect(db.familyCircles).toHaveLength(11);
     expect(db.familyCircles.filter((c) => c.courtRestriction)).toHaveLength(1);
     expect(raw(db, sid(db, TWO_MOTHERS)).livesWith).toBe("Com as mães, Carla e Renata");
     expect(raw(db, sid(db, GRANDMA)).livesWith).toBe("Com a avó Lúcia");
@@ -226,6 +226,7 @@ describe("regra 4 — sem filtros nem relatórios por tipo de família", () => {
     "routes/alunos.$id.tsx",
     "routes/turmas.tsx",
     "test/familia-da-crianca.test.ts",
+    "test/login-e-perfis.test.ts",
   ]);
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => {

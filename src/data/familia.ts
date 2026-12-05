@@ -635,3 +635,52 @@ export function withFamilyCircleDefaults(db: DB): DB {
   }
   return db;
 }
+
+// ---------- ligação com o login do responsável ----------
+
+/** Nome e parentesco de um responsável legal, na ordem em que a família escreveu. */
+export function legalGuardianAt(db: DB, studentId: string, index = 0): { name: string; relation: string } | null {
+  const circle = db.familyCircles?.find((c) => c.studentId === studentId);
+  const g = circle?.people.filter((p) => p.isLegalGuardian)[index];
+  return g ? { name: g.name, relation: g.relation } : null;
+}
+
+/**
+ * Dados fictícios: garante que a pessoa com login de responsável aparece como responsável
+ * legal na família da criança (cria o preenchimento quando ainda não existe).
+ * Banco real: `responsavel_aluno` e `familia_pessoas` apontam para o mesmo responsável.
+ */
+export function ensureLegalGuardian(
+  db: DB,
+  studentId: string,
+  g: { name: string; relation: string; howChildCalls: string; whatsapp?: string },
+) {
+  const person = (id: string): FamilyPerson => ({
+    id,
+    name: g.name,
+    howChildCalls: g.howChildCalls,
+    relation: g.relation,
+    isLegalGuardian: true,
+    canPickUp: true,
+    receivesCommunications: true,
+    ...(g.whatsapp ? { whatsapp: g.whatsapp } : {}),
+  });
+  const circle = db.familyCircles.find((c) => c.studentId === studentId);
+  if (circle) {
+    if (!circle.people.some((p) => p.name === g.name)) circle.people.push(person(`fp-${circle.id}-login`));
+    return;
+  }
+  db.familyCircles.push({
+    id: `fam-login-${studentId}`,
+    studentId,
+    livesWith: `Com a ${g.relation}`,
+    people: [person(`fp-login-${studentId}`)],
+    custody: null,
+    commemorativeDates: "comemora_normalmente",
+    filledBy: "familia",
+    updatedAt: SEED_AT,
+    updatedBy: g.name,
+    history: [{ by: g.name, role: "familia", at: SEED_AT, what: "Preencheu os dados da família" }],
+    suggestions: [],
+  });
+}

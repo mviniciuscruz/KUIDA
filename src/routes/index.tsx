@@ -270,6 +270,7 @@ type Shortcut = { to: "/alertas" | "/aprovacoes" | "/radar" | "/turmas" | "/conf
 
 function RoleShortcuts({ role, counts }: { role: Role; counts: { alerts: number; pending: number; evaluations: number } }) {
   const map: Record<Role, Shortcut[]> = {
+    responsavel: [],
     direcao: [
       { to: "/radar", label: "Radar de rematrícula", hint: "Famílias em atenção e sinais", icon: Radar },
       { to: "/turmas", label: "Cobertura das turmas", hint: "Evolução mês a mês", icon: GraduationCap },

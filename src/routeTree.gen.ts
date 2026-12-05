@@ -15,8 +15,11 @@ import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ConversasRouteImport } from './routes/conversas'
 import { Route as DeslocamentoRouteImport } from './routes/deslocamento'
+import { Route as FamiliaRouteImport } from './routes/familia'
 import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
+import { Route as PessoasRouteImport } from './routes/pessoas'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as RegistrosRouteImport } from './routes/registros'
 import { Route as RodadaRouteImport } from './routes/rodada'
@@ -61,14 +64,29 @@ const DeslocamentoRoute = DeslocamentoRouteImport.update({
   path: '/deslocamento',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FamiliaRoute = FamiliaRouteImport.update({
+  id: '/familia',
+  path: '/familia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FichaFamiliaRoute = FichaFamiliaRouteImport.update({
   id: '/ficha-familia',
   path: '/ficha-familia',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PessoasRoute = PessoasRouteImport.update({
+  id: '/pessoas',
+  path: '/pessoas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RadarRoute = RadarRouteImport.update({
@@ -145,8 +163,11 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
+  '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/rodada': typeof RodadaRoute
@@ -168,8 +189,11 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
+  '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/rodada': typeof RodadaRoute
@@ -192,8 +216,11 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
+  '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
+  '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
   '/rodada': typeof RodadaRoute
@@ -217,8 +244,11 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
+    | '/familia'
     | '/ficha-familia'
+    | '/login'
     | '/mcp'
+    | '/pessoas'
     | '/radar'
     | '/registros'
     | '/rodada'
@@ -240,8 +270,11 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
+    | '/familia'
     | '/ficha-familia'
+    | '/login'
     | '/mcp'
+    | '/pessoas'
     | '/radar'
     | '/registros'
     | '/rodada'
@@ -263,8 +296,11 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
+    | '/familia'
     | '/ficha-familia'
+    | '/login'
     | '/mcp'
+    | '/pessoas'
     | '/radar'
     | '/registros'
     | '/rodada'
@@ -287,8 +323,11 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ConversasRoute: typeof ConversasRoute
   DeslocamentoRoute: typeof DeslocamentoRoute
+  FamiliaRoute: typeof FamiliaRoute
   FichaFamiliaRoute: typeof FichaFamiliaRoute
+  LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
+  PessoasRoute: typeof PessoasRoute
   RadarRoute: typeof RadarRoute
   RegistrosRoute: typeof RegistrosRoute
   RodadaRoute: typeof RodadaRoute
@@ -348,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeslocamentoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/familia': {
+      id: '/familia'
+      path: '/familia'
+      fullPath: '/familia'
+      preLoaderRoute: typeof FamiliaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ficha-familia': {
       id: '/ficha-familia'
       path: '/ficha-familia'
@@ -355,11 +401,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FichaFamiliaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mcp': {
       id: '/mcp'
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pessoas': {
+      id: '/pessoas'
+      path: '/pessoas'
+      fullPath: '/pessoas'
+      preLoaderRoute: typeof PessoasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/radar': {
@@ -463,8 +523,11 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   ConversasRoute: ConversasRoute,
   DeslocamentoRoute: DeslocamentoRoute,
+  FamiliaRoute: FamiliaRoute,
   FichaFamiliaRoute: FichaFamiliaRoute,
+  LoginRoute: LoginRoute,
   McpRoute: McpRoute,
+  PessoasRoute: PessoasRoute,
   RadarRoute: RadarRoute,
   RegistrosRoute: RegistrosRoute,
   RodadaRoute: RodadaRoute,

@@ -5,14 +5,20 @@ import {
   createRootRouteWithContext,
   useRouter,
   HeadContent,
+  useNavigate,
+  useRouterState,
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "../components/AppShell";
+import { FamilyShell } from "../components/FamilyShell";
+import { KuidaLogo } from "../components/KuidaLogo";
+import { gateFor, isLoginPath } from "../data/pessoas";
+import { useAppState } from "../data/store";
 import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
@@ -127,15 +133,55 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const noSubscribe = () => () => {};
+
+/** A sessão vive no navegador: até ele assumir a página, mostramos só a marca. */
+function Splash() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background" role="status" aria-label="Abrindo o Kuida">
+      <KuidaLogo size="lg" />
+    </div>
+  );
+}
+
+/**
+ * Porteiro da demonstração: sem login, qualquer rota leva para /login; com o perfil
+ * Responsável em uso, só o Portal da Família abre. A regra está em gateFor (pessoas.ts).
+ */
+function Gate() {
+  const state = useAppState();
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
+  const target = hydrated ? gateFor(state.session, pathname) : null;
+
+  useEffect(() => {
+    if (target) void navigate({ to: target, replace: true });
+  }, [target, navigate]);
+
+  if (!hydrated || target) return <Splash />;
+  if (isLoginPath(pathname)) return <Outlet />;
+  if (state.role === "responsavel") {
+    return (
+      <FamilyShell>
+        <Outlet />
+      </FamilyShell>
+    );
+  }
+  return (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <AppShell>
-        <Outlet />
-      </AppShell>
+      {/* Required: nested routes render here (inside Gate). Removing <Outlet /> breaks all child routes. */}
+      <Gate />
       <Toaster />
     </QueryClientProvider>
   );

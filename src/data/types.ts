@@ -1,7 +1,12 @@
 import type { FamilyFormData } from "./family-form";
 // Camada de dados — tipos. Trocar por Postgres depois sem mexer na UI.
 
-export type Role = "direcao" | "coordenacao" | "professora" | "psicologa";
+/**
+ * Banco real: tabela `usuario_perfis` (migração 0007) — uma pessoa pode ter vários perfis.
+ * "responsavel" não fica nela: vem das tabelas `responsaveis` e `responsavel_aluno`,
+ * ligadas ao mesmo login.
+ */
+export type Role = "direcao" | "coordenacao" | "professora" | "psicologa" | "responsavel";
 
 export type TrackId = "aprendizagem" | "emocional" | "comportamental" | "social" | "casa";
 
@@ -190,6 +195,8 @@ export interface DB {
   instruments: Instrument[];
   assessments: Assessment[];
   accessLog: AccessLogEntry[];
+  people: Person[];
+  invites: Invite[];
   familyForm: FamilyFormData;
   questionSettings: QuestionSettings;
   schoolQuestions: SchoolQuestion[];
@@ -342,7 +349,58 @@ export const ROLE_LABEL: Record<Role, string> = {
   coordenacao: "Coordenação",
   professora: "Professora",
   psicologa: "Psicóloga escolar",
+  responsavel: "Responsável (família)",
 };
+
+// ---------- Login de demonstração, perfis por pessoa e Pessoas da escola ----------
+
+/** Filho ligado a um responsável. Banco real: tabela `responsavel_aluno`. */
+export interface PersonChild {
+  studentId: string;
+  /** texto livre curto, com as palavras da família: "mãe", "avó", "pai"... */
+  relation: string;
+}
+
+/**
+ * Banco real: `usuarios` (um login por pessoa) + `usuario_perfis` (os perfis da escola; o
+ * "principal" é o mais forte: direção > coordenação > professora) + `responsaveis` e
+ * `responsavel_aluno` (quando também é família). Na demonstração a senha é a mesma para
+ * todas as contas e não fica guardada aqui.
+ */
+export interface Person {
+  id: string;
+  name: string;
+  email: string;
+  /** só números, com DDD */
+  whatsapp?: string;
+  roles: Role[];
+  /** turmas em que dá aula, quando tem "professora" */
+  klassIds: string[];
+  /** filhos, quando tem "responsavel" */
+  children: PersonChild[];
+  /** registro profissional, quando tem "psicologa" */
+  crp?: string;
+  active: boolean;
+  createdAt: string;
+  createdBy: string;
+}
+
+/** Banco real: tabelas `convites` (equipe) e `convites_familia` (responsáveis). */
+export interface Invite {
+  id: string;
+  name: string;
+  email: string;
+  whatsapp?: string;
+  roles: Role[];
+  klassIds: string[];
+  children: PersonChild[];
+  crp?: string;
+  createdBy: string;
+  createdAt: string;
+  /** 7 dias depois de criado */
+  expiresAt: string;
+  status: "pendente" | "aceito" | "cancelado";
+}
 
 // ---------- Perguntas de recorrência e Rodada de áudios ----------
 

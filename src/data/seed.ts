@@ -1,5 +1,6 @@
 import { buildAcademicSeed } from "./academico";
 import { buildCommuteSeed } from "./commute";
+import { buildPeopleSeed } from "./pessoas";
 import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
 import { DEMO_TODAY, buildTestimonialSeed, syncConcernAlerts } from "./depoimentos";
 import { buildFamilyCircleSeed } from "./familia";
@@ -556,6 +557,8 @@ export function buildSeed(): DB {
     schoolQuestions: defaultSchoolQuestions(),
     audioSubmissions: [],
     ...meetingSeed,
+    people: [],
+    invites: [],
     accessLog: [
       { id: "log-1", at: "2026-10-03 09:12", by: PSYCHOLOGIST.name, role: "psicologa", what: "Abriu a avaliação av-3" },
       { id: "log-2", at: "2026-10-06 14:30", by: "Marta Figueiredo", role: "coordenacao", what: "Solicitou a avaliação av-1" },
@@ -566,5 +569,7 @@ export function buildSeed(): DB {
   syncConcernAlerts(db, new Date(y!, m! - 1, d!, 9, 0));
   // recado do dia com suspeita de violência vira alerta só para a direção
   syncDirectionAlerts(db, noteDemoNow());
+  // contas de demonstração: uma pessoa pode ter vários perfis e também ser família
+  db.people = buildPeopleSeed(db);
   return db;
 }

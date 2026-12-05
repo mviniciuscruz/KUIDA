@@ -98,6 +98,27 @@ import {
   type OfficeFamilyInput,
 } from "./familia";
 import {
+  acceptInvite as acceptInviteRule,
+  authenticate,
+  cancelInvite as cancelInviteRule,
+  canManagePeople as canManagePeopleRule,
+  chooseRole,
+  demoAccounts,
+  editPersonRoles as editPersonRolesRule,
+  invitePerson as invitePersonRule,
+  logSignOut,
+  peopleRows,
+  personById,
+  setPersonActive as setPersonActiveRule,
+  startSession,
+  withPeopleDefaults,
+  type PeopleActor,
+  type PeopleFilters,
+  type PersonInput,
+  type RolesInput,
+  type Session,
+} from "./pessoas";
+import {
   ACADEMIC_SYSTEM_LABEL,
   CYCLE_LABEL,
   MONTHS,
@@ -120,34 +141,55 @@ import {
 } from "./types";
 
 const STORAGE_KEY = "trilha-demo-v4";
-const ROLE_KEY = "trilha-role-v1";
+/** Sessão da demonstração: fica no estado local do navegador, nunca em cookie real. */
+const SESSION_KEY = "kuida-session-v1";
+const DEFAULT_ROLE: Role = "coordenacao";
+const DEFAULT_TEACHER = "prof-2";
 
 interface AppState {
   db: DB;
+  /** perfil em uso (um dos perfis da pessoa logada) */
   role: Role;
-  /** professora logada na simulação */
+  /** quem está logado quando o perfil em uso é Professora */
   currentTeacherId: string;
+  /** quem entrou; ausente ou null = ninguém logado. Banco real: sessão do Supabase Auth. */
+  session?: Session | null;
+}
+
+/** Deriva perfil e professora a partir da sessão, conferindo se ela ainda vale. */
+function withSession(db: DB, session: Session | null): AppState {
+  const person = session ? personById(db, session.personId) : undefined;
+  if (!session || !person || !person.active) return { db, role: DEFAULT_ROLE, currentTeacherId: DEFAULT_TEACHER, session: null };
+  const role = session.role && person.roles.includes(session.role) ? session.role : null;
+  return {
+    db,
+    role: role ?? DEFAULT_ROLE,
+    currentTeacherId: role === "professora" ? person.id : DEFAULT_TEACHER,
+    session: { personId: person.id, role },
+  };
 }
 
 function load(): AppState {
-  const fresh: AppState = { db: buildSeed(), role: "coordenacao", currentTeacherId: "prof-2" };
+  const fresh: AppState = { db: buildSeed(), role: DEFAULT_ROLE, currentTeacherId: DEFAULT_TEACHER, session: null };
   if (typeof window === "undefined") return fresh;
+  let db = fresh.db;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
-      const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db: withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db))))))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      const saved = JSON.parse(raw) as DB;
+      if (saved?.students?.length && saved.familyForm) db = withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))));
     }
+    const rawSession = window.localStorage.getItem(SESSION_KEY);
+    return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
   } catch {
     /* ignora e recomeça com dados fictícios */
   }
-  return { ...fresh, role: (typeof window !== "undefined" && (window.localStorage.getItem(ROLE_KEY) as Role)) || "coordenacao" };
+  return { ...fresh, db };
 }
 
 let state: AppState = load();
 /** Estado igual ao do servidor, usado na hidratação para evitar divergência. */
-const serverState: AppState = { db: buildSeed(), role: "coordenacao", currentTeacherId: "prof-2" };
+const serverState: AppState = { db: buildSeed(), role: DEFAULT_ROLE, currentTeacherId: DEFAULT_TEACHER, session: null };
 let hydrated = typeof window !== "undefined";
 const listeners = new Set<() => void>();
 
@@ -159,7 +201,8 @@ function persist() {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.db));
-    window.localStorage.setItem(ROLE_KEY, state.role);
+    if (state.session) window.localStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
+    else window.localStorage.removeItem(SESSION_KEY);
   } catch {
     /* armazenamento cheio: a demonstração segue em memória */
   }
@@ -190,16 +233,102 @@ export function useAppState(): AppState {
   return useSyncExternalStore(subscribe, getState, () => serverState);
 }
 
-export function setRole(role: Role) {
-  state = { ...state, role };
+export function resetDemo() {
+  // quem foi convidado depois some com os dados fictícios: a sessão só continua se a conta existir
+  state = withSession(buildSeed(), state.session ?? null);
   persist();
   emit();
 }
 
-export function resetDemo() {
-  state = { ...state, db: buildSeed() };
+// ---------- login de demonstração e perfil em uso (regras em pessoas.ts) ----------
+
+function applySession(db: DB, session: Session | null) {
+  state = withSession(db, session);
   persist();
   emit();
+}
+
+const cloneDb = () => JSON.parse(JSON.stringify(state.db)) as DB;
+
+/** Banco real: Supabase Auth. Lança "E-mail ou senha incorretos." sem dizer qual errou. */
+export function signIn(email: string, password: string) {
+  const person = authenticate(state.db, email, password);
+  const session = startSession(person);
+  const db = cloneDb();
+  if (session.role) chooseRole(db, person.id, session.role, new Date());
+  applySession(db, session);
+  return session;
+}
+
+/** Escolhe ou troca o perfil em uso — só entre os perfis da própria pessoa. */
+export function switchRole(role: Role) {
+  const session = state.session;
+  if (!session) throw new Error("Entre no Kuida primeiro.");
+  const db = cloneDb();
+  applySession(db, chooseRole(db, session.personId, role, new Date(), session.role));
+}
+
+/** Volta para a tela "Entrar como", sem sair da conta. */
+export function openRoleChooser() {
+  if (state.session) applySession(state.db, { personId: state.session.personId, role: null });
+}
+
+export function signOut() {
+  const db = cloneDb();
+  if (state.session) logSignOut(db, state.session, new Date());
+  applySession(db, null);
+}
+
+export function currentPerson(s: AppState = state) {
+  return s.session ? personById(s.db, s.session.personId) : undefined;
+}
+
+export function getDemoAccounts(s: AppState = state) {
+  return demoAccounts(s.db);
+}
+
+// ---------- Pessoas da escola (regras em pessoas.ts) ----------
+
+function peopleActor(s: AppState = state): PeopleActor {
+  return { personId: s.session?.personId ?? currentActor(s).userId, role: s.role };
+}
+
+function peopleAction<T>(run: (db: DB, actor: PeopleActor, at: Date) => T): T {
+  const actor = peopleActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, new Date());
+  });
+  return out;
+}
+
+export function canManagePeople(s: Pick<AppState, "role">) {
+  return canManagePeopleRule(s.role);
+}
+
+/** Banco real: SELECT em `usuarios`, `usuario_perfis` e `convites`. */
+export function getPeopleRows(filters: PeopleFilters = {}, s: AppState = state) {
+  return peopleRows(s.db, peopleActor(s), filters);
+}
+
+export function invitePerson(input: PersonInput) {
+  return peopleAction((db, actor, at) => invitePersonRule(db, actor, input, at));
+}
+
+export function simulateInviteAccepted(inviteId: string) {
+  return peopleAction((db, actor, at) => acceptInviteRule(db, actor, inviteId, at));
+}
+
+export function cancelInvite(inviteId: string) {
+  peopleAction((db, actor, at) => cancelInviteRule(db, actor, inviteId, at));
+}
+
+export function editPersonRoles(personId: string, input: RolesInput) {
+  peopleAction((db, actor, at) => editPersonRolesRule(db, actor, personId, input, at));
+}
+
+export function setPersonActive(personId: string, active: boolean) {
+  peopleAction((db, actor, at) => setPersonActiveRule(db, actor, personId, active, at));
 }
 
 // ---------- ações ----------
@@ -309,6 +438,8 @@ export function importStudentsCsv(csv: string): { added: number; errors: string[
 // ---------- permissões ----------
 
 export function visibleClasses(s: AppState) {
+  // com o perfil Responsável em uso, nenhuma tela da escola abre — nem os dados delas
+  if (s.role === "responsavel") return [];
   if (s.role === "professora") {
     return s.db.classes.filter(
       (k) => k.teacherId === s.currentTeacherId || k.assistantTeacherId === s.currentTeacherId,
@@ -453,6 +584,8 @@ export function canSeeRetention(s: AppState) {
 }
 
 export function currentUserName(s: AppState) {
+  const person = s.session ? personById(s.db, s.session.personId) : undefined;
+  if (person) return person.name;
   if (s.role === "direcao") return s.db.teachers.find((t) => t.role === "direcao")!.name;
   if (s.role === "coordenacao") return s.db.teachers.find((t) => t.role === "coordenacao")!.name;
   if (s.role === "psicologa") return s.db.psychologist.name;
@@ -800,6 +933,8 @@ export function submitRound(
 
 /** Quem está logado na simulação. Banco real: a sessão (auth.uid() e o papel). */
 export function currentActor(s: AppState = state): Actor {
+  // logado: a mesma pessoa age com o perfil em uso (ex.: a professora que também é da direção)
+  if (s.session && s.role !== "psicologa") return { role: s.role, userId: s.session.personId };
   const userId =
     s.role === "professora"
       ? s.currentTeacherId

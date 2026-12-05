@@ -16,23 +16,16 @@ import {
   AudioLines,
   Handshake,
   MapPin,
+  UserCog,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
 import { NewReportDialog } from "@/components/NewReportDialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
-import { ROLE_LABEL, type Role } from "@/data/types";
-import { canSeeCommute, canSeeRetention, currentUserName, overview, setRole, useAppState } from "@/data/store";
+import { UserMenu } from "@/components/UserMenu";
+import { canManagePeople, canSeeCommute, canSeeRetention, overview, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
 const NAV = [
   { to: "/", label: "Visão geral", icon: LayoutDashboard, mobile: true },
   { to: "/turmas", label: "Turmas", icon: GraduationCap, mobile: false },
@@ -47,6 +40,7 @@ const NAV = [
   { to: "/radar", label: "Radar de rematrícula", icon: Radar, mobile: false, retentionOnly: true },
   { to: "/deslocamento", label: "Deslocamento", icon: MapPin, mobile: false, directionOnly: true },
   { to: "/conversas", label: "Conversas", icon: MessageCircle, mobile: false },
+  { to: "/pessoas", label: "Pessoas", icon: UserCog, mobile: false, peopleOnly: true },
   { to: "/configuracoes", label: "Configurações", icon: Settings, mobile: false },
 ] as const;
 
@@ -60,6 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     (n) =>
       (!("retentionOnly" in n && n.retentionOnly) || canSeeRetention(state)) &&
       (!("directionOnly" in n && n.directionOnly) || canSeeCommute(state)) &&
+      (!("peopleOnly" in n && n.peopleOnly) || canManagePeople(state)) &&
       (!("roundRoles" in n && n.roundRoles) || state.role !== "psicologa"),
   );
   /** A rodada é a tarefa principal da professora: fica em destaque para ela. */
@@ -138,25 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
 
             <div className="ml-auto flex items-center gap-3">
-              <div className="hidden text-right sm:block">
-                <p className="text-sm font-semibold leading-tight">{currentUserName(state)}</p>
-                <p className="text-xs text-muted-foreground">{state.db.school.name}</p>
-              </div>
-              <label className="sr-only" htmlFor="perfil">
-                Perfil de acesso
-              </label>
-              <Select value={state.role} onValueChange={(v) => setRole(v as Role)}>
-                <SelectTrigger id="perfil" className="w-[170px] bg-card">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(["direcao", "coordenacao", "professora", "psicologa"] as Role[]).map((r) => (
-                    <SelectItem key={r} value={r}>
-                      {ROLE_LABEL[r]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <UserMenu />
             </div>
           </header>
 
