@@ -22,3 +22,6 @@
 - Meeting timestamps are local ISO strings without timezone and are formatted by string slicing, so server and browser render the same text.
 - src/integrations/ holds only contracts for outside services; calls that need a provider key run in n8n, never in the site.
 - Commute (Deslocamento até a escola) rules live in src/data/commute.ts as pure functions that take an actor role and return only per-band aggregates (no student id, name or address); the minimum-group rule is applied there, never in the UI, so no screen can leak a small group.
+- Family-testimonial (Depoimentos da família) rules live in src/data/depoimentos.ts as pure functions taking the DB, an Actor and a date, throwing a Portuguese Error on refusal; masking of other children's names and the direction-only filter happen there (TestimonialView), never in the UI, so no screen can leak the original text.
+- Testimonial seed picks students by class and position, not by id or name, and uses texts without gendered pronouns, because buildSeed() draws different names on each call.
+- Testimonial timestamps use the demo clock (DEMO_TODAY via demoNow) so the business-day alert rule stays meaningful against the July–October 2026 fictitious history.

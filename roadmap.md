@@ -20,3 +20,6 @@
 # Commute panel
 - [x] Distance band on students, attendance marks seed, direction-only aggregate rules and tests.
 - [x] /deslocamento screen with filters, band cards, weekday chart and attention points; menu item for Direção.
+# Family testimonials
+- [x] Data layer, 16 seeded testimonials, rules (visibility, masking, direction-only, concern alert, archive, marketing consent, Casa track, access log) and tests.
+- [x] "Depoimentos da família" tab on the student page, in-person registration, overview shortcut for Coordenação and Direção.

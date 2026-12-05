@@ -21,6 +21,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   canSeeSupport,
+  getNewTestimonialsCount,
   sharedRecommendations,
   currentUserName,
   recordsOf,
@@ -30,10 +31,14 @@ import {
   useAppState,
 } from "@/data/store";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
+import { TestimonialsSection } from "@/components/family/TestimonialsSection";
 import { MONTHS, MONTH_LABEL, TRACKS, type TrackId } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/$id")({
   staticData: { sitemap: false },
+  // aba aberta ao chegar por um atalho, por exemplo ?aba=depoimentos
+  validateSearch: (search: Record<string, unknown>): { aba?: string } =>
+    typeof search["aba"] === "string" ? { aba: search["aba"] } : {},
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
@@ -61,6 +66,7 @@ function formatDate(iso: string) {
 
 function StudentPage() {
   const { id } = Route.useParams();
+  const { aba } = Route.useSearch();
   const state = useAppState();
   const student = state.db.students.find((s) => s.id === id);
 
@@ -84,6 +90,10 @@ function StudentPage() {
   const recs = sharedRecommendations(state, student.id);
   const showApoio = showSupport || recs.length > 0;
   const records = recordsOf(state, student.id);
+  const showTestimonials = state.role !== "psicologa";
+  const newTestimonials = showTestimonials ? getNewTestimonialsCount(state, student.id) : 0;
+  const tabs = ["linha", ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos"] : [])];
+  const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
   return (
     <div>
@@ -108,13 +118,24 @@ function StudentPage() {
         }
       />
 
-      <Tabs defaultValue="linha">
+      <Tabs key={`${student.id}-${initialTab}`} defaultValue={initialTab}>
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
           {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
           <TabsTrigger value="familia">Família</TabsTrigger>
           <TabsTrigger value="casa">Em casa</TabsTrigger>
+          {showTestimonials && (
+            <TabsTrigger value="depoimentos" className="gap-1.5">
+              Depoimentos da família
+              {newTestimonials > 0 && (
+                <span className="rounded-full bg-honey px-1.5 text-[11px] font-semibold text-honey-foreground">
+                  {newTestimonials}
+                  <span className="sr-only"> {newTestimonials === 1 ? "novo" : "novos"}</span>
+                </span>
+              )}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="linha">
@@ -145,6 +166,12 @@ function StudentPage() {
         <TabsContent value="casa">
           <FamilyHomeSection studentId={student.id} />
         </TabsContent>
+
+        {showTestimonials && (
+          <TabsContent value="depoimentos">
+            <TestimonialsSection studentId={student.id} />
+          </TabsContent>
+        )}
       </Tabs>
 
       <section className="mt-8">

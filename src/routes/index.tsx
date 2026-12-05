@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight, Mic, Radar, Settings, GraduationCap, ClipboardList, MessageCircle, NotebookTabs, FileSignature } from "lucide-react";
 import { NewReportDialog } from "@/components/NewReportDialog";
+import { NewTestimonialsShortcut } from "@/components/family/NewTestimonialsShortcut";
 import { ROLE_LABEL, type Role } from "@/data/types";
 import { PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -306,6 +307,7 @@ function RoleShortcuts({ role, counts }: { role: Role; counts: { alerts: number;
             <span><span className="block font-semibold">{s.label}</span><span className="text-xs text-muted-foreground">{s.hint}</span></span>
           </Link>
         ))}
+        {(role === "direcao" || role === "coordenacao") && <NewTestimonialsShortcut className={tile} />}
       </div>
     </section>
   );

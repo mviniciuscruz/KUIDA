@@ -37,6 +37,7 @@ const RULE_LABEL: Record<AlertRule, string> = {
   sem_registro: "Aluno há 3 semanas sem registro",
   familia_sem_leitura: "Família não abriu os 3 últimos resumos",
   conflito_repetido: "Conflitos repetidos na mesma semana",
+  preocupacao_familia_sem_resposta: "Preocupação da família sem resposta há mais de 2 dias úteis",
 };
 
 function AlertasPage() {

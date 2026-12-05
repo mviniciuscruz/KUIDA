@@ -64,6 +64,8 @@ export interface Record_ {
   involvesOtherStudentId?: string;
   isSupportData: boolean;
   status: "confirmado" | "pendente";
+  /** registro criado a partir de um depoimento da família ("Levar para a trilha Casa") */
+  testimonialId?: string;
 }
 
 export interface MonthTrack {
@@ -123,7 +125,8 @@ export type AlertRule =
   | "choro_chegada"
   | "sem_registro"
   | "familia_sem_leitura"
-  | "conflito_repetido";
+  | "conflito_repetido"
+  | "preocupacao_familia_sem_resposta";
 
 export interface Alert_ {
   id: string;
@@ -134,6 +137,8 @@ export interface Alert_ {
   createdAt: string;
   status: "aberto" | "encerrado";
   resolution?: { note: string; by: string; at: string };
+  /** depoimento que abriu o alerta (regra "preocupacao_familia_sem_resposta") */
+  testimonialId?: string;
 }
 
 export interface RetentionSignal {
@@ -190,6 +195,7 @@ export interface DB {
   meetingMinutes: MeetingMinutes[];
   meetingDeliveries: MeetingDelivery[];
   attendance: AttendanceMark[];
+  testimonials: FamilyTestimonial[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -582,4 +588,88 @@ export interface AttendanceMark {
   late: boolean;
   /** humor na chegada; null quando faltou */
   mood: ArrivalMood | null;
+}
+
+// ---------- Depoimentos da família ----------
+
+export type TestimonialChannel = "whatsapp" | "app_familia" | "presencial";
+
+export const TESTIMONIAL_CHANNEL_LABEL: Record<TestimonialChannel, string> = {
+  whatsapp: "WhatsApp da escola",
+  app_familia: "App da família",
+  presencial: "Pessoalmente",
+};
+
+export type TestimonialKind = "sobre_a_crianca" | "elogio" | "sugestao" | "preocupacao";
+
+export const TESTIMONIAL_KINDS: TestimonialKind[] = ["sobre_a_crianca", "elogio", "sugestao", "preocupacao"];
+
+export const TESTIMONIAL_KIND_LABEL: Record<TestimonialKind, string> = {
+  sobre_a_crianca: "Sobre a criança",
+  elogio: "Elogio",
+  sugestao: "Sugestão",
+  preocupacao: "Preocupação",
+};
+
+export type TestimonialStatus = "novo" | "lido" | "respondido" | "arquivado";
+
+export const TESTIMONIAL_STATUS_LABEL: Record<TestimonialStatus, string> = {
+  novo: "Novo",
+  lido: "Lido",
+  respondido: "Respondido",
+  arquivado: "Arquivado",
+};
+
+export type GuardianFlagType = "outra_crianca" | "saude" | "violencia" | "juizo_outra_familia";
+
+export const GUARDIAN_FLAG_LABEL: Record<GuardianFlagType, string> = {
+  outra_crianca: "Menção a outra criança",
+  saude: "Dado de saúde",
+  violencia: "Suspeita de violência ou negligência",
+  juizo_outra_familia: "Juízo sobre outra família",
+};
+
+/** O que o Guardião marcaria no texto. */
+export interface GuardianFlag {
+  type: GuardianFlagType;
+  excerpt: string;
+}
+
+/**
+ * O que a família conta espontaneamente, sem formulário e sem pergunta da escola.
+ * Banco real: tabela `depoimentos_familia`.
+ */
+export interface FamilyTestimonial {
+  id: string;
+  studentId: string;
+  /** nome do responsável */
+  authorName: string;
+  /** "mãe", "pai", "avó", "responsável"... */
+  relation: string;
+  /** ISO local sem fuso: "2026-10-07T08:10" */
+  receivedAt: string;
+  /** presencial = a escola anotou o que o responsável disse na porta (ver registeredBy) */
+  channel: TestimonialChannel;
+  /** áudio: só a transcrição e a duração; o arquivo não é guardado na demonstração */
+  format: "texto" | "audio";
+  durationSec?: number;
+  /** texto ou transcrição */
+  text: string;
+  /** sugerido automaticamente e sempre corrigível pela coordenação */
+  kind: TestimonialKind;
+  guardianFlags: GuardianFlag[];
+  status: TestimonialStatus;
+  /** resposta da escola à família */
+  reply?: { text: string; by: string; at: string };
+  /** Banco real: tabela `depoimento_leituras` */
+  readBy: { by: string; at: string }[];
+  /** notas internas para a coordenação — nunca vão para a família. Banco real: `depoimento_notas` */
+  internalNotes: { text: string; by: string; at: string }[];
+  /** nunca usado em divulgação: só vira true quando a família responde sim ao pedido da direção */
+  marketingConsent: boolean;
+  marketingRequest?: { by: string; at: string; answeredAt?: string };
+  /** quem anotou, quando o canal é presencial */
+  registeredBy?: string;
+  /** registro da trilha Casa criado a partir deste depoimento */
+  recordId?: string;
 }

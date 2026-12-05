@@ -32,6 +32,24 @@ import {
 } from "./meetings";
 import { canSeeCommute as canSeeCommuteRule, commuteReport, withCommuteDefaults, type CommuteFilters } from "./commute";
 import {
+  addTestimonialNote as addTestimonialNoteRule,
+  answerMarketingConsent,
+  archiveTestimonial as archiveTestimonialRule,
+  demoNow,
+  logTestimonialsOpened,
+  markTestimonialRead as markTestimonialReadRule,
+  newTestimonialsCount,
+  registerInPersonTestimonial as registerInPersonRule,
+  replyToTestimonial as replyToTestimonialRule,
+  requestMarketingConsent,
+  setTestimonialKind as setTestimonialKindRule,
+  takeToCasaTrack,
+  testimonialsOf,
+  visibleTestimonials,
+  withTestimonialDefaults,
+  type InPersonInput,
+} from "./depoimentos";
+import {
   CYCLE_LABEL,
   MONTHS,
   type AudioSubmission,
@@ -46,6 +64,7 @@ import {
   type Role,
   type Situation,
   type Student,
+  type TestimonialKind,
   type TrackId,
 } from "./types";
 
@@ -67,7 +86,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db: withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db: withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db)))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -882,4 +901,98 @@ export function canSeeCommute(s: Pick<AppState, "role"> = state) {
  */
 export function getCommuteReport(filters: CommuteFilters, s: AppState = state) {
   return commuteReport(s.db, { role: s.role }, filters);
+}
+
+// ---------- Depoimentos da família ----------
+// As regras ficam em src/data/depoimentos.ts (funções puras, iguais às do banco real).
+// Aqui só entram quem está logado e o "agora" da demonstração. Toda função lança um erro
+// em português quando a regra não deixa.
+
+function testimonialAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = currentActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, demoNow());
+  });
+  return out;
+}
+
+/** Banco real: SELECT em `depoimentos_familia` — a política de acesso (RLS) filtra e mascara. */
+export function getTestimonials(studentId: string, s: AppState = state) {
+  return testimonialsOf(s.db, currentActor(s), studentId);
+}
+
+/** Depoimentos novos que quem está logado pode ver (de um aluno ou da escola toda). */
+export function getNewTestimonialsCount(s: AppState = state, studentId?: string) {
+  return newTestimonialsCount(s.db, currentActor(s), studentId);
+}
+
+/** Alunos com depoimento novo, para o atalho da Visão geral. */
+export function getStudentsWithNewTestimonials(s: AppState = state) {
+  const byStudent = new Map<string, number>();
+  visibleTestimonials(s.db, currentActor(s))
+    .filter((t) => t.status === "novo")
+    .forEach((t) => byStudent.set(t.studentId, (byStudent.get(t.studentId) ?? 0) + 1));
+  return [...byStudent.entries()].map(([studentId, count]) => {
+    const student = s.db.students.find((x) => x.id === studentId);
+    return {
+      studentId,
+      count,
+      name: student?.name ?? "Aluno",
+      klassName: s.db.classes.find((k) => k.id === student?.klassId)?.name ?? "",
+    };
+  });
+}
+
+/** Toda leitura entra no histórico de acesso. Banco real: INSERT em `historico_acesso`. */
+export function logTestimonialsRead(studentId: string) {
+  testimonialAction((db, actor, at) => logTestimonialsOpened(db, actor, studentId, at));
+}
+
+/** Banco real: `marcar_depoimento_lido(depoimento)`. */
+export function markTestimonialRead(id: string) {
+  testimonialAction((db, actor, at) => markTestimonialReadRule(db, actor, id, at));
+}
+
+/** Banco real: `responder_depoimento(depoimento, texto)`; o n8n envia pelo WhatsApp da escola. */
+export function replyToTestimonial(id: string, text: string) {
+  testimonialAction((db, actor, at) => replyToTestimonialRule(db, actor, id, text, at));
+}
+
+/** Banco real: INSERT em `depoimento_notas`. */
+export function addTestimonialNote(id: string, text: string) {
+  testimonialAction((db, actor, at) => addTestimonialNoteRule(db, actor, id, text, at));
+}
+
+/** Banco real: `arquivar_depoimento(depoimento)` — nada é apagado. */
+export function archiveTestimonial(id: string) {
+  testimonialAction((db, actor, at) => archiveTestimonialRule(db, actor, id, at));
+}
+
+/** Banco real: UPDATE em `depoimentos_familia.tipo`. */
+export function setTestimonialKind(id: string, kind: TestimonialKind) {
+  testimonialAction((db, actor, at) => setTestimonialKindRule(db, actor, id, kind, at));
+}
+
+/** Banco real: `pedir_autorizacao_divulgacao(depoimento)` — só registra o pedido. */
+export function requestTestimonialMarketing(id: string) {
+  testimonialAction((db, actor, at) => requestMarketingConsent(db, actor, id, at));
+}
+
+/** Demonstração: faz o papel da família respondendo ao pedido de divulgação. */
+export function simulateMarketingAnswer(id: string, accept: boolean) {
+  testimonialAction((db, _actor, at) => {
+    answerMarketingConsent(db, id, accept, at);
+    pushLog(db, `Simulou a resposta da família (${accept ? "autorizou" : "não autorizou"}) ao pedido de divulgação de um elogio`);
+  });
+}
+
+/** Banco real: `levar_depoimento_para_casa(depoimento)` — INSERT em `registros` com o vínculo. */
+export function takeTestimonialToCasa(id: string) {
+  return testimonialAction((db, actor, at) => takeToCasaTrack(db, actor, id, at));
+}
+
+/** Banco real: INSERT em `depoimentos_familia` com canal "presencial". */
+export function registerInPersonTestimonial(input: InPersonInput) {
+  return testimonialAction((db, actor, at) => registerInPersonRule(db, actor, input, at));
 }

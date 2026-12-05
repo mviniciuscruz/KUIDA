@@ -1,5 +1,6 @@
 import { buildCommuteSeed } from "./commute";
 import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
+import { DEMO_TODAY, buildTestimonialSeed, syncConcernAlerts } from "./depoimentos";
 import { defaultQuestionSettings, defaultSchoolQuestions } from "./rounds";
 import {
   MONTHS,
@@ -524,7 +525,8 @@ export function buildSeed(): DB {
   });
   nameSchoolParticipants({ ...meetingSeed, teachers });
 
-  return {
+  const db: DB = {
+    testimonials: buildTestimonialSeed(students, teachers, classes),
     attendance: commute.marks,
     school,
     teachers,
@@ -552,4 +554,8 @@ export function buildSeed(): DB {
       { id: "log-2", at: "2026-10-06 14:30", by: "Marta Figueiredo", role: "coordenacao", what: "Solicitou a avaliação av-1" },
     ],
   };
+  // preocupação da família sem resposta há mais de 2 dias úteis vira alerta
+  const [y, m, d] = DEMO_TODAY.split("-").map(Number);
+  syncConcernAlerts(db, new Date(y!, m! - 1, d!, 9, 0));
+  return db;
 }
