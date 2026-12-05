@@ -25,3 +25,6 @@
 - Family-testimonial (Depoimentos da família) rules live in src/data/depoimentos.ts as pure functions taking the DB, an Actor and a date, throwing a Portuguese Error on refusal; masking of other children's names and the direction-only filter happen there (TestimonialView), never in the UI, so no screen can leak the original text.
 - Testimonial seed picks students by class and position, not by id or name, and uses texts without gendered pronouns, because buildSeed() draws different names on each call.
 - Testimonial timestamps use the demo clock (DEMO_TODAY via demoNow) so the business-day alert rule stays meaningful against the July–October 2026 fictitious history.
+- Daily-note (Recado do dia) rules live in src/data/recados.ts as pure functions taking the DB, an Actor and a date; redaction of direction-routed notes, name masking and the delivery window are applied there (DailyNoteView), never in the UI, and all daily-note UI lives in src/components/notes/DailyNotes.tsx so every screen shows a note the same way.
+- Daily notes use a fixed demo clock (noteDemoNow: DEMO_TODAY at NOTE_DEMO_TIME) so what is delivered, overdue or expired does not depend on when the demo is opened.
+- Alerts meant for one profile carry Alert_.onlyFor and screens read them through visibleAlerts(state), never db.alerts directly, so a direction-only alert cannot show to other roles.

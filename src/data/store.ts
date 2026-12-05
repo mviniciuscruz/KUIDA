@@ -50,9 +50,26 @@ import {
   type InPersonInput,
 } from "./depoimentos";
 import {
+  coordinationReminders,
+  dailyNotesOf,
+  familyStatus,
+  logStudentNotesOpened,
+  logTodayNotesOpened,
+  markNoteSeen as markNoteSeenRule,
+  noteDemoNow,
+  purgeExpiredNotes,
+  replyToNote as replyToNoteRule,
+  sendDailyNote as sendDailyNoteRule,
+  todaysDailyNotes,
+  unseenTodayByStudent,
+  withDailyNoteDefaults,
+  type DailyNoteInput,
+} from "./recados";
+import {
   CYCLE_LABEL,
   MONTHS,
   type AudioSubmission,
+  type DailyNote,
   type QuestionSettings,
   type QuestionTrack,
   type Alert_,
@@ -86,7 +103,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db: withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db)))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db: withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db))))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -271,6 +288,12 @@ export function visibleStudents(s: AppState): Student[] {
   return s.db.students.filter((st) => ids.has(st.klassId));
 }
 
+/** Alertas dos alunos que a pessoa acompanha; os marcados para um só perfil ficam com ele. */
+export function visibleAlerts(s: AppState) {
+  const ids = new Set(visibleStudents(s).map((x) => x.id));
+  return s.db.alerts.filter((a) => ids.has(a.studentId) && (!a.onlyFor || a.onlyFor === s.role));
+}
+
 /** Dados de apoio/inclusão só para quem atende o aluno. */
 export function canSeeSupport(s: AppState, student: Student) {
   if (!student.support) return false;
@@ -451,7 +474,7 @@ export function overview(s: AppState, month = "2026-10") {
   const followed = students.filter((st) =>
     s.db.records.some((r) => r.studentId === st.id && r.date.startsWith(month)),
   ).length;
-  const openAlerts = s.db.alerts.filter((a) => a.status === "aberto" && ids.has(a.studentId));
+  const openAlerts = visibleAlerts(s).filter((a) => a.status === "aberto");
   const pending = s.db.summaries.filter((x) => x.status === "aguardando" && ids.has(x.studentId));
   const familiesAttention = canSeeRetention(s)
     ? s.db.retention.filter((r) => r.status !== "resolvido" && ids.has(r.studentId)).length
@@ -995,4 +1018,80 @@ export function takeTestimonialToCasa(id: string) {
 /** Banco real: INSERT em `depoimentos_familia` com canal "presencial". */
 export function registerInPersonTestimonial(input: InPersonInput) {
   return testimonialAction((db, actor, at) => registerInPersonRule(db, actor, input, at));
+}
+
+// ---------- Recado do dia ----------
+// As regras ficam em src/data/recados.ts (funções puras, iguais às do banco real).
+// Aqui só entram quem está logado e o "agora" da demonstração (o dia do histórico fictício, às 8h30).
+
+function noteAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = currentActor(state);
+  let out!: T;
+  setDb((db) => {
+    const at = noteDemoNow();
+    purgeExpiredNotes(db, at);
+    out = run(db, actor, at);
+  });
+  return out;
+}
+
+/** Recados de hoje para quem está logado. Banco real: SELECT em `recados_do_dia` (RLS). */
+export function getTodaysDailyNotes(s: AppState = state) {
+  return todaysDailyNotes(s.db, currentActor(s), noteDemoNow());
+}
+
+/** Histórico dos últimos 30 dias na ficha do aluno. */
+export function getDailyNotesOf(studentId: string, s: AppState = state) {
+  return dailyNotesOf(s.db, currentActor(s), studentId, noteDemoNow());
+}
+
+/** Recados de hoje ainda sem "Ciente", por aluno — o envelope ao lado do nome. */
+export function getUnseenNotesByStudent(s: AppState = state) {
+  return unseenTodayByStudent(s.db, currentActor(s), noteDemoNow());
+}
+
+/** Lembretes para a coordenação: sem "Ciente" 1 hora depois do início das aulas. */
+export function getNoteReminders(s: AppState = state) {
+  return coordinationReminders(s.db, currentActor(s), noteDemoNow());
+}
+
+/** Toda leitura entra no histórico de acesso. */
+export function logTodayNotesRead() {
+  noteAction((db, actor, at) => logTodayNotesOpened(db, actor, at));
+}
+
+export function logStudentNotesRead(studentId: string) {
+  noteAction((db, actor, at) => logStudentNotesOpened(db, actor, studentId, at));
+}
+
+/** Banco real: `marcar_recado_ciente(recado)`. */
+export function markDailyNoteSeen(id: string) {
+  noteAction((db, actor, at) => markNoteSeenRule(db, actor, id, at));
+}
+
+/** Banco real: `responder_recado(recado, texto)`; o n8n envia pelo WhatsApp da escola. */
+export function replyToDailyNote(id: string, text: string) {
+  noteAction((db, actor, at) => replyToNoteRule(db, actor, id, text, at));
+}
+
+/**
+ * Demonstração: faz o papel da família na prévia "Ver como a família".
+ * `sentTime` simula a hora do envio ("21:00" = depois do horário da escola).
+ */
+export function simulateFamilyDailyNote(input: DailyNoteInput, sentTime?: string) {
+  return noteAction((db, _actor, now) => {
+    const at = new Date(now.getTime());
+    if (sentTime) {
+      const [h, m] = sentTime.split(":").map(Number);
+      at.setHours(h ?? 0, m ?? 0, 0, 0);
+    }
+    const note = sendDailyNoteRule(db, input, at);
+    pushLog(db, "Simulou o envio de um recado do dia pela família (prévia)");
+    return note;
+  });
+}
+
+/** O que a família vê sobre o próprio recado ("A professora viu ✓ às 7h42"). */
+export function getFamilyNoteStatus(note: DailyNote, s: AppState = state) {
+  return familyStatus(note, s.db.school, noteDemoNow());
 }

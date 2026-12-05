@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight, Mic, Radar, Settings, GraduationCap, ClipboardList, MessageCircle, NotebookTabs, FileSignature } from "lucide-react";
 import { NewReportDialog } from "@/components/NewReportDialog";
+import { DailyNotesCard } from "@/components/notes/DailyNotes";
 import { NewTestimonialsShortcut } from "@/components/family/NewTestimonialsShortcut";
 import { ROLE_LABEL, type Role } from "@/data/types";
 import { PageHeader } from "@/components/AppShell";
@@ -101,7 +102,11 @@ function Index() {
         description={`Como está o acompanhamento das crianças em ${MONTH_LABEL["2026-10"]} de 2026.`}
       />
 
+      {state.role === "professora" && <DailyNotesCard />}
+
       <RoleShortcuts role={state.role} counts={{ alerts: ov.openAlerts, pending: ov.pending, evaluations: state.db.assessments.filter((a) => a.status !== "concluida").length }} />
+
+      {state.role === "coordenacao" && <DailyNotesCard />}
 
       <section aria-label="Ações do dia" className="grid grid-cols-2 gap-3 lg:gap-5">
         <Button asChild variant="priorityHoney" className="h-auto min-h-44 flex-col items-stretch justify-between gap-5 whitespace-normal rounded-lg p-4 text-left lg:p-6">

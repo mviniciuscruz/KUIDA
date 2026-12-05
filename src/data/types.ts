@@ -126,7 +126,8 @@ export type AlertRule =
   | "sem_registro"
   | "familia_sem_leitura"
   | "conflito_repetido"
-  | "preocupacao_familia_sem_resposta";
+  | "preocupacao_familia_sem_resposta"
+  | "recado_encaminhado_direcao";
 
 export interface Alert_ {
   id: string;
@@ -139,6 +140,10 @@ export interface Alert_ {
   resolution?: { note: string; by: string; at: string };
   /** depoimento que abriu o alerta (regra "preocupacao_familia_sem_resposta") */
   testimonialId?: string;
+  /** recado do dia que abriu o alerta (regra "recado_encaminhado_direcao") */
+  dailyNoteId?: string;
+  /** quando preenchido, só este perfil vê o alerta. Banco real: coluna `alertas.destinatario` */
+  onlyFor?: Role;
 }
 
 export interface RetentionSignal {
@@ -196,6 +201,7 @@ export interface DB {
   meetingDeliveries: MeetingDelivery[];
   attendance: AttendanceMark[];
   testimonials: FamilyTestimonial[];
+  dailyNotes: DailyNote[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -672,4 +678,85 @@ export interface FamilyTestimonial {
   registeredBy?: string;
   /** registro da trilha Casa criado a partir deste depoimento */
   recordId?: string;
+}
+
+// ---------- Recado do dia ----------
+
+export type DailyNoteReason =
+  | "dormiu_mal"
+  | "comeu_pouco"
+  | "triste_chateado"
+  | "aconteceu_algo"
+  | "sem_animo"
+  | "dor_mal_estar"
+  | "remedio"
+  | "outro";
+
+export const DAILY_NOTE_REASONS: DailyNoteReason[] = [
+  "dormiu_mal",
+  "comeu_pouco",
+  "triste_chateado",
+  "aconteceu_algo",
+  "sem_animo",
+  "dor_mal_estar",
+  "remedio",
+  "outro",
+];
+
+export const DAILY_NOTE_REASON_LABEL: Record<DailyNoteReason, string> = {
+  dormiu_mal: "Dormiu mal",
+  comeu_pouco: "Comeu pouco",
+  triste_chateado: "Está triste ou chateado",
+  aconteceu_algo: "Aconteceu algo em casa",
+  sem_animo: "Acordou sem ânimo",
+  dor_mal_estar: "Está com dor ou mal-estar",
+  remedio: "Está tomando remédio",
+  outro: "Outro",
+};
+
+/** Emoji suave que acompanha o texto do motivo (nunca sozinho). */
+export const DAILY_NOTE_REASON_EMOJI: Record<DailyNoteReason, string> = {
+  dormiu_mal: "😴",
+  comeu_pouco: "🍽️",
+  triste_chateado: "😢",
+  aconteceu_algo: "🏠",
+  sem_animo: "🌥️",
+  dor_mal_estar: "🤒",
+  remedio: "💊",
+  outro: "💬",
+};
+
+/**
+ * A família avisa a professora sobre como a criança está HOJE.
+ * Banco real: tabela `recados_do_dia`.
+ */
+export interface DailyNote {
+  id: string;
+  studentId: string;
+  klassId: string;
+  authorName: string;
+  /** "mãe", "pai", "avó", "responsável"... */
+  relation: string;
+  /** ISO local sem fuso: "2026-10-10T06:35" */
+  sentAt: string;
+  /** yyyy-mm-dd — o dia a que o recado se refere */
+  forDate: string;
+  reasons: DailyNoteReason[];
+  /** até 500 caracteres; no áudio, é a transcrição */
+  text?: string;
+  /** áudio: só a transcrição e a duração; o arquivo não é guardado na demonstração */
+  format: "texto" | "audio";
+  durationSec?: number;
+  channel: "whatsapp" | "app_familia";
+  guardianFlags: GuardianFlag[];
+  /** quando a professora (ou a coordenação) toca em "Ciente" */
+  seenBy?: { by: string; at: string; role?: Role };
+  /** resposta curta e opcional da professora */
+  teacherReply?: { text: string; at: string };
+  /**
+   * professora = só a professora da turma age (a coordenação acompanha);
+   * coordenacao = professora + destaque para a coordenação (remédio ou mal-estar);
+   * direcao = suspeita de violência ou negligência: só a direção lê.
+   */
+  routedTo: "professora" | "coordenacao" | "direcao";
 }

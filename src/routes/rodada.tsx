@@ -22,6 +22,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
 import { ROUND_TITLE, type RoundDone } from "@/data/rounds";
 import {
   getQuestionsForStudent,
@@ -267,11 +268,12 @@ function RodadaPage() {
                         aria-hidden={leaving || undefined}
                       >
                         <div className="overflow-hidden">
+                          <div className="card-calm mb-3 flex items-center gap-1 pr-2">
                           <button
                             type="button"
                             disabled={leaving}
                             onClick={() => openStudent(s)}
-                            className="focus-calm card-calm mb-3 flex min-h-[72px] w-full items-center gap-4 p-4 text-left transition-colors hover:bg-secondary/60 active:bg-secondary"
+                            className="focus-calm flex min-h-[72px] min-w-0 flex-1 items-center gap-4 rounded-[inherit] p-4 text-left transition-colors hover:bg-secondary/60 active:bg-secondary"
                           >
                             <span
                               className="flex size-12 shrink-0 items-center justify-center rounded-full bg-mint font-display text-xl font-semibold text-mint-foreground"
@@ -296,6 +298,8 @@ function RodadaPage() {
                               />
                             )}
                           </button>
+                          {!leaving && <DailyNoteEnvelope studentId={s.id} />}
+                          </div>
                         </div>
                       </li>
                     );

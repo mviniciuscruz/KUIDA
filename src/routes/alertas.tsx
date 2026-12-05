@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { closeAlert, currentUserName, useAppState, visibleStudents } from "@/data/store";
+import { closeAlert, currentUserName, useAppState, visibleAlerts } from "@/data/store";
 import type { AlertRule } from "@/data/types";
 
 export const Route = createFileRoute("/alertas")({
@@ -38,13 +38,13 @@ const RULE_LABEL: Record<AlertRule, string> = {
   familia_sem_leitura: "Família não abriu os 3 últimos resumos",
   conflito_repetido: "Conflitos repetidos na mesma semana",
   preocupacao_familia_sem_resposta: "Preocupação da família sem resposta há mais de 2 dias úteis",
+  recado_encaminhado_direcao: "Recado do dia encaminhado à direção pelo Guardião",
 };
 
 function AlertasPage() {
   const state = useAppState();
   const user = currentUserName(state);
-  const ids = useMemo(() => new Set(visibleStudents(state).map((s) => s.id)), [state]);
-  const alerts = state.db.alerts.filter((a) => ids.has(a.studentId));
+  const alerts = useMemo(() => visibleAlerts(state), [state]);
   const open = alerts.filter((a) => a.status === "aberto");
   const closed = alerts.filter((a) => a.status === "encerrado");
   const [notes, setNotes] = useState<Record<string, string>>({});

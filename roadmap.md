@@ -23,3 +23,6 @@
 # Family testimonials
 - [x] Data layer, 16 seeded testimonials, rules (visibility, masking, direction-only, concern alert, archive, marketing consent, Casa track, access log) and tests.
 - [x] "Depoimentos da família" tab on the student page, in-person registration, overview shortcut for Coordenação and Direção.
+# Daily note (Recado do dia)
+- [x] Data layer, 16 seeded notes, rules (recipients, school-hours delivery, health highlight, Guardião routing, Ciente and reminder, validity, no auto-record, access log) and tests.
+- [x] "Recados de hoje" card for Professora and Coordenação, envelope in Rodada and student list, "Recados da família" tab, "Ver como a família" preview.

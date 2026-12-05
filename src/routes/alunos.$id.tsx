@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   canSeeSupport,
   getNewTestimonialsCount,
+  getUnseenNotesByStudent,
   sharedRecommendations,
   currentUserName,
   recordsOf,
@@ -32,6 +33,7 @@ import {
 } from "@/data/store";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { TestimonialsSection } from "@/components/family/TestimonialsSection";
+import { StudentDailyNotes } from "@/components/notes/DailyNotes";
 import { MONTHS, MONTH_LABEL, TRACKS, type TrackId } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/$id")({
@@ -92,7 +94,8 @@ function StudentPage() {
   const records = recordsOf(state, student.id);
   const showTestimonials = state.role !== "psicologa";
   const newTestimonials = showTestimonials ? getNewTestimonialsCount(state, student.id) : 0;
-  const tabs = ["linha", ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos"] : [])];
+  const tabs = ["linha", ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : [])];
+  const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
   return (
@@ -136,6 +139,17 @@ function StudentPage() {
               )}
             </TabsTrigger>
           )}
+          {showTestimonials && (
+            <TabsTrigger value="recados" className="gap-1.5">
+              Recados da família
+              {unseenNotes > 0 && (
+                <span className="rounded-full bg-honey px-1.5 text-[11px] font-semibold text-honey-foreground">
+                  {unseenNotes}
+                  <span className="sr-only"> de hoje sem ciente</span>
+                </span>
+              )}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="linha">
@@ -166,6 +180,12 @@ function StudentPage() {
         <TabsContent value="casa">
           <FamilyHomeSection studentId={student.id} />
         </TabsContent>
+
+        {showTestimonials && (
+          <TabsContent value="recados">
+            <StudentDailyNotes studentId={student.id} />
+          </TabsContent>
+        )}
 
         {showTestimonials && (
           <TabsContent value="depoimentos">

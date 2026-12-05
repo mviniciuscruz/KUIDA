@@ -1,6 +1,7 @@
 import { buildCommuteSeed } from "./commute";
 import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
 import { DEMO_TODAY, buildTestimonialSeed, syncConcernAlerts } from "./depoimentos";
+import { SCHOOL_HOURS, buildDailyNoteSeed, noteDemoNow, syncDirectionAlerts } from "./recados";
 import { defaultQuestionSettings, defaultSchoolQuestions } from "./rounds";
 import {
   MONTHS,
@@ -176,8 +177,9 @@ export function buildSeed(): DB {
     city: "Campinas, SP",
     phone: "(19) 3232-1010",
     planName: "PEI",
-    messageWindowStart: "17:00",
-    messageWindowEnd: "19:00",
+    // horário da escola: fora dele, mensagens e recados ficam guardados até a próxima janela
+    messageWindowStart: SCHOOL_HOURS.start,
+    messageWindowEnd: SCHOOL_HOURS.end,
   };
 
   const teachers: Teacher[] = TEACHER_NAMES.map((name, i) => ({
@@ -527,6 +529,7 @@ export function buildSeed(): DB {
 
   const db: DB = {
     testimonials: buildTestimonialSeed(students, teachers, classes),
+    dailyNotes: buildDailyNoteSeed(students, teachers, classes),
     attendance: commute.marks,
     school,
     teachers,
@@ -557,5 +560,7 @@ export function buildSeed(): DB {
   // preocupação da família sem resposta há mais de 2 dias úteis vira alerta
   const [y, m, d] = DEMO_TODAY.split("-").map(Number);
   syncConcernAlerts(db, new Date(y!, m! - 1, d!, 9, 0));
+  // recado do dia com suspeita de violência vira alerta só para a direção
+  syncDirectionAlerts(db, noteDemoNow());
   return db;
 }

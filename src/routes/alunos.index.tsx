@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Search, HeartHandshake, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
+import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
 import { SituationBadge } from "@/components/SituationBadge";
 import { Input } from "@/components/ui/input";
 import {
@@ -117,11 +118,11 @@ function AlunosPage() {
           {students.map((s) => {
             const klass = state.db.classes.find((k) => k.id === s.klassId);
             return (
-              <li key={s.id}>
+              <li key={s.id} className="flex items-center gap-2">
                 <Link
                   to="/alunos/$id"
                   params={{ id: s.id }}
-                  className="focus-calm card-calm flex flex-col gap-3 p-4 transition-shadow hover:shadow-raised sm:flex-row sm:items-center"
+                  className="focus-calm card-calm flex min-w-0 flex-1 flex-col gap-3 p-4 transition-shadow hover:shadow-raised sm:flex-row sm:items-center"
                 >
                   <div className="min-w-[200px] sm:w-56">
                     <p className="font-semibold">{s.name}</p>
@@ -152,6 +153,7 @@ function AlunosPage() {
                   </div>
                   <ChevronRight className="hidden size-5 shrink-0 text-muted-foreground sm:block" aria-hidden />
                 </Link>
+                <DailyNoteEnvelope studentId={s.id} />
               </li>
             );
           })}
