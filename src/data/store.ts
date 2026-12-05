@@ -30,6 +30,7 @@ import {
   type Actor,
   type ScheduleInput,
 } from "./meetings";
+import { canSeeCommute as canSeeCommuteRule, commuteReport, withCommuteDefaults, type CommuteFilters } from "./commute";
 import {
   CYCLE_LABEL,
   MONTHS,
@@ -66,7 +67,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db: withMeetingDefaults(withRoundDefaults(db)), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db: withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -227,6 +228,7 @@ export function importStudentsCsv(csv: string): { added: number; errors: string[
         guardianName: guardian || "Responsável",
         support: false,
         birthDate: "2020-01-01",
+        distanceBand: null,
       });
       added++;
     });
@@ -864,4 +866,20 @@ export function simulateSignature(meetingId: string, participantId: string, even
     recordSignEvent(db, meetingId, participantId, event, at);
     pushLog(db, `Simulou a assinatura (${event}) na ata de ${meetingLabel(db, meetingId)}`);
   });
+}
+
+// ---------- Deslocamento até a escola ----------
+// As regras ficam em commute.ts; aqui só entra o perfil de quem está logado.
+
+/** Só a direção vê o painel de deslocamento. */
+export function canSeeCommute(s: Pick<AppState, "role"> = state) {
+  return canSeeCommuteRule({ role: s.role });
+}
+
+/**
+ * Banco real: função `painel_deslocamento(periodo, turma)`, que lê `alunos.faixa_distancia`
+ * e `chamada_marcacoes`, devolve só números agrupados e recusa quem não é da direção.
+ */
+export function getCommuteReport(filters: CommuteFilters, s: AppState = state) {
+  return commuteReport(s.db, { role: s.role }, filters);
 }

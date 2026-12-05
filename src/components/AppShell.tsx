@@ -15,6 +15,7 @@ import {
   NotebookTabs,
   AudioLines,
   Handshake,
+  MapPin,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
@@ -22,7 +23,7 @@ import { NewReportDialog } from "@/components/NewReportDialog";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
 import { ROLE_LABEL, type Role } from "@/data/types";
-import { canSeeRetention, currentUserName, overview, setRole, useAppState } from "@/data/store";
+import { canSeeCommute, canSeeRetention, currentUserName, overview, setRole, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -44,6 +45,7 @@ const NAV = [
   { to: "/ficha-familia", label: "Ficha da família", icon: NotebookTabs, mobile: false },
   { to: "/avaliacoes", label: "Avaliações", icon: ClipboardList, mobile: false },
   { to: "/radar", label: "Radar de rematrícula", icon: Radar, mobile: false, retentionOnly: true },
+  { to: "/deslocamento", label: "Deslocamento", icon: MapPin, mobile: false, directionOnly: true },
   { to: "/conversas", label: "Conversas", icon: MessageCircle, mobile: false },
   { to: "/configuracoes", label: "Configurações", icon: Settings, mobile: false },
 ] as const;
@@ -57,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const items = NAV.filter(
     (n) =>
       (!("retentionOnly" in n && n.retentionOnly) || canSeeRetention(state)) &&
+      (!("directionOnly" in n && n.directionOnly) || canSeeCommute(state)) &&
       (!("roundRoles" in n && n.roundRoles) || state.role !== "psicologa"),
   );
   /** A rodada é a tarefa principal da professora: fica em destaque para ela. */

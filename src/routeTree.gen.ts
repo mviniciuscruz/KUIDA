@@ -14,6 +14,7 @@ import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ConversasRouteImport } from './routes/conversas'
+import { Route as DeslocamentoRouteImport } from './routes/deslocamento'
 import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as RadarRouteImport } from './routes/radar'
@@ -53,6 +54,11 @@ const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
 const ConversasRoute = ConversasRouteImport.update({
   id: '/conversas',
   path: '/conversas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeslocamentoRoute = DeslocamentoRouteImport.update({
+  id: '/deslocamento',
+  path: '/deslocamento',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FichaFamiliaRoute = FichaFamiliaRouteImport.update({
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
+  '/deslocamento': typeof DeslocamentoRoute
   '/ficha-familia': typeof FichaFamiliaRoute
   '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
+  '/deslocamento': typeof DeslocamentoRoute
   '/ficha-familia': typeof FichaFamiliaRoute
   '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
+  '/deslocamento': typeof DeslocamentoRoute
   '/ficha-familia': typeof FichaFamiliaRoute
   '/mcp': typeof McpRoute
   '/radar': typeof RadarRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
+    | '/deslocamento'
     | '/ficha-familia'
     | '/mcp'
     | '/radar'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
+    | '/deslocamento'
     | '/ficha-familia'
     | '/mcp'
     | '/radar'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
+    | '/deslocamento'
     | '/ficha-familia'
     | '/mcp'
     | '/radar'
@@ -274,6 +286,7 @@ export interface RootRouteChildren {
   AprovacoesRoute: typeof AprovacoesRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ConversasRoute: typeof ConversasRoute
+  DeslocamentoRoute: typeof DeslocamentoRoute
   FichaFamiliaRoute: typeof FichaFamiliaRoute
   McpRoute: typeof McpRoute
   RadarRoute: typeof RadarRoute
@@ -326,6 +339,13 @@ declare module '@tanstack/react-router' {
       path: '/conversas'
       fullPath: '/conversas'
       preLoaderRoute: typeof ConversasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deslocamento': {
+      id: '/deslocamento'
+      path: '/deslocamento'
+      fullPath: '/deslocamento'
+      preLoaderRoute: typeof DeslocamentoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ficha-familia': {
@@ -442,6 +462,7 @@ const rootRouteChildren: RootRouteChildren = {
   AprovacoesRoute: AprovacoesRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   ConversasRoute: ConversasRoute,
+  DeslocamentoRoute: DeslocamentoRoute,
   FichaFamiliaRoute: FichaFamiliaRoute,
   McpRoute: McpRoute,
   RadarRoute: RadarRoute,

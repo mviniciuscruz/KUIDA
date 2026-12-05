@@ -17,3 +17,6 @@
 # Family meetings
 - [x] Data layer, seed with 3 meetings, rules and tests (consent, recording, copy, minutes, signature, visibility).
 - [x] /reunioes list and scheduling dialog, /reunioes/$id step screen, /reunioes/$id/ata printable page, signature contract.
+# Commute panel
+- [x] Distance band on students, attendance marks seed, direction-only aggregate rules and tests.
+- [x] /deslocamento screen with filters, band cards, weekday chart and attention points; menu item for Direção.

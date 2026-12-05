@@ -43,6 +43,12 @@ export interface Student {
   birthDate: string;
   /** apelido usado na escola, quando houver */
   nickname?: string;
+  /**
+   * Banco real: coluna `alunos.faixa_distancia`. O CEP fica só na matrícula; o n8n calcula a
+   * distância uma vez e grava só a faixa. CEP e endereço nunca aparecem no Kuida.
+   * null = CEP não informado.
+   */
+  distanceBand: DistanceBand | null;
 }
 
 export interface Record_ {
@@ -183,6 +189,7 @@ export interface DB {
   meetingRecordings: MeetingRecording[];
   meetingMinutes: MeetingMinutes[];
   meetingDeliveries: MeetingDelivery[];
+  attendance: AttendanceMark[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -547,4 +554,32 @@ export interface MeetingDelivery {
   link?: string;
   expiresAt?: string;
   at: string;
+}
+
+// ---------- Deslocamento até a escola ----------
+
+export type DistanceBand = "ate_1km" | "1_3km" | "3_5km" | "mais_5km";
+
+export const DISTANCE_BANDS: DistanceBand[] = ["ate_1km", "1_3km", "3_5km", "mais_5km"];
+
+export const DISTANCE_BAND_LABEL: Record<DistanceBand, string> = {
+  ate_1km: "Até 1 km",
+  "1_3km": "De 1 a 3 km",
+  "3_5km": "De 3 a 5 km",
+  mais_5km: "Mais de 5 km",
+};
+
+export type ArrivalMood = "feliz" | "triste" | "neutro" | "pensativo" | "falante";
+
+/** Banco real: tabela `chamada_marcacoes` (chamada pelo WhatsApp). */
+export interface AttendanceMark {
+  id: string;
+  studentId: string;
+  klassId: string;
+  /** yyyy-mm-dd */
+  date: string;
+  present: boolean;
+  late: boolean;
+  /** humor na chegada; null quando faltou */
+  mood: ArrivalMood | null;
 }

@@ -21,3 +21,4 @@
 - Family-meeting (Reuniões com a família) rules live in src/data/meetings.ts as pure functions taking the DB, an Actor and a date, and throw a Portuguese Error when a rule refuses; store.ts only wraps them with the logged-in actor and the access log, so the rules map one-to-one to SQL functions later.
 - Meeting timestamps are local ISO strings without timezone and are formatted by string slicing, so server and browser render the same text.
 - src/integrations/ holds only contracts for outside services; calls that need a provider key run in n8n, never in the site.
+- Commute (Deslocamento até a escola) rules live in src/data/commute.ts as pure functions that take an actor role and return only per-band aggregates (no student id, name or address); the minimum-group rule is applied there, never in the UI, so no screen can leak a small group.

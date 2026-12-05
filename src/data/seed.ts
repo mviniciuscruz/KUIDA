@@ -1,3 +1,4 @@
+import { buildCommuteSeed } from "./commute";
 import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
 import { defaultQuestionSettings, defaultSchoolQuestions } from "./rounds";
 import {
@@ -215,6 +216,7 @@ export function buildSeed(): DB {
         guardianName: `${rand() > 0.35 ? pick(GUARDIAN_F) : pick(GUARDIAN_M)} ${name.split(" ")[2]}`,
         support: false,
         birthDate: "2020-04-12",
+        distanceBand: null,
       });
     }
   });
@@ -515,9 +517,15 @@ export function buildSeed(): DB {
   });
 
   const meetingSeed = buildMeetingSeed(students, classes);
+  // faixas de distância e chamada: gerador próprio, para não alterar o restante dos dados fictícios
+  const commute = buildCommuteSeed(students);
+  students.forEach((st) => {
+    st.distanceBand = commute.bands[st.id] ?? null;
+  });
   nameSchoolParticipants({ ...meetingSeed, teachers });
 
   return {
+    attendance: commute.marks,
     school,
     teachers,
     classes,
