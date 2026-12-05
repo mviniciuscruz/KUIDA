@@ -77,6 +77,23 @@ import {
   type DailyNoteInput,
 } from "./recados";
 import {
+  familyAccessOf,
+  familyAnswerConsent as familyAnswerConsentRule,
+  familyChildren,
+  familyPanel,
+  familySendNote as familySendNoteRule,
+  familySendTestimonial as familySendTestimonialRule,
+  logFamilyView,
+  markSummaryRead,
+  releaseBlockReason,
+  releaseRecord as releaseRecordRule,
+  setFamilyAccessSuspended as setFamilyAccessSuspendedRule,
+  setShowMoodToFamily as setShowMoodToFamilyRule,
+  withPortalDefaults,
+  withdrawRecord as withdrawRecordRule,
+  type FamilyActor,
+} from "./portal";
+import {
   canEditFamilyCircle,
   canOpenFamilyPreview,
   canSeeDatesPlanning,
@@ -125,6 +142,7 @@ import {
   type AcademicSystem,
   type AudioSubmission,
   type DailyNote,
+  type DailyNoteReason,
   type QuestionSettings,
   type QuestionTrack,
   type Alert_,
@@ -177,7 +195,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))));
+      if (saved?.students?.length && saved.familyForm) db = withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -402,7 +420,9 @@ export function escalateConversation(id: string) {
 
 export function updateSchool(patch: Partial<DB["school"]>) {
   setDb((db) => {
-    db.school = { ...db.school, ...patch };
+    // a opção do humor da chegada só muda por setShowMoodToFamily (só a direção)
+    const { showArrivalMoodToFamily: _onlyDirection, ...rest } = patch;
+    db.school = { ...db.school, ...rest };
   });
 }
 
@@ -1427,4 +1447,94 @@ export function confirmAcademicSpreadsheet(csv: string) {
     pushLog(db, `Enviou a planilha de notas e faltas (${imp.okCount} linhas aceitas, ${imp.rejectedCount} recusadas)`);
     return imp;
   });
+}
+
+// ---------- Portal da Família ----------
+// As regras ficam em src/data/portal.ts (funções puras). Com o perfil Responsável em uso, a tela
+// só chama o que está aqui embaixo — o equivalente às funções `familia_meus_filhos`,
+// `familia_painel` e `familia_enviar_recado` do banco real. Nenhuma tela da família lê state.db.
+
+function familyActor(s: AppState = state): FamilyActor {
+  if (!s.session || s.role !== "responsavel") throw new Error("Esta área é só para responsáveis.");
+  return { personId: s.session.personId };
+}
+
+function familyPortalAction<T>(at: () => Date, run: (db: DB, actor: FamilyActor, at: Date) => T): T {
+  const actor = familyActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, at());
+  });
+  return out;
+}
+
+/** Banco real: função `familia_meus_filhos()`. */
+export function getFamilyChildren(s: AppState = state) {
+  return familyChildren(s.db, familyActor(s));
+}
+
+/** Banco real: função `familia_painel(aluno)`. */
+export function getFamilyPanel(studentId: string, s: AppState = state) {
+  return familyPanel(s.db, familyActor(s), studentId, noteDemoNow());
+}
+
+/** Toda visualização do portal grava "Família visualizou" no histórico de acessos. */
+export function logFamilyPortalView(studentId: string, what: string) {
+  familyPortalAction(demoNow, (db, actor, at) => logFamilyView(db, actor, studentId, what, at));
+}
+
+export function familyOpenSummary(summaryId: string) {
+  familyPortalAction(demoNow, (db, actor, at) => markSummaryRead(db, actor, summaryId, at));
+}
+
+/** Banco real: função `familia_enviar_recado(...)`. O recado cai no "Recado do dia" da escola. */
+export function familySendNote(studentId: string, input: { reasons: DailyNoteReason[]; text?: string }) {
+  return familyPortalAction(noteDemoNow, (db, actor, at) => familySendNoteRule(db, actor, studentId, input, at));
+}
+
+/** Banco real: função `familia_enviar_recado(...)`. O depoimento cai em "Depoimentos" na ficha. */
+export function familySendTestimonial(studentId: string, text: string) {
+  return familyPortalAction(demoNow, (db, actor, at) => familySendTestimonialRule(db, actor, studentId, text, at));
+}
+
+export function familyAnswerConsent(meetingId: string, accept: boolean) {
+  familyPortalAction(() => new Date(), (db, actor, at) => familyAnswerConsentRule(db, actor, meetingId, accept, at));
+}
+
+// --- do lado da escola ---
+
+function portalSchoolAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = currentActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, demoNow());
+  });
+  return out;
+}
+
+/** Motivo de "Liberar para a família" estar indisponível neste registro; null = pode liberar. */
+export function getReleaseBlockReason(record: Record_, s: AppState = state) {
+  return releaseBlockReason(s.db, currentActor(s), record);
+}
+
+export function releaseRecordToFamily(recordId: string, text: string) {
+  return portalSchoolAction((db, actor, at) => releaseRecordRule(db, actor, recordId, text, at));
+}
+
+export function withdrawRecordFromFamily(recordId: string) {
+  return portalSchoolAction((db, actor, at) => withdrawRecordRule(db, actor, recordId, at));
+}
+
+/** Bloco "Acesso da família" da ficha do aluno (coordenação e direção). */
+export function getFamilyAccess(studentId: string, s: AppState = state) {
+  return familyAccessOf(s.db, currentActor(s), studentId);
+}
+
+export function setFamilyAccessSuspended(personId: string, studentId: string, suspended: boolean) {
+  portalSchoolAction((db, actor, at) => setFamilyAccessSuspendedRule(db, actor, personId, studentId, suspended, at));
+}
+
+/** Configurações → "Mostrar à família o humor da chegada" (só a direção). */
+export function setShowMoodToFamily(on: boolean) {
+  portalSchoolAction((db, actor, at) => setShowMoodToFamilyRule(db, actor, on, at));
 }

@@ -430,6 +430,44 @@ export function registerInPersonTestimonial(db: DB, a: Actor, input: InPersonInp
   return t;
 }
 
+export interface FamilyAppTestimonialInput {
+  studentId: string;
+  authorName: string;
+  authorPersonId: string;
+  relation: string;
+  text: string;
+}
+
+/**
+ * Depoimento enviado pelo responsável no portal da família. Passa pelo Guardião como os do WhatsApp.
+ * Banco real: função `familia_enviar_recado(aluno, 'depoimento', texto)`.
+ */
+export function receiveFamilyAppTestimonial(db: DB, input: FamilyAppTestimonialInput, at: Date): FamilyTestimonial {
+  if (!db.students.some((s) => s.id === input.studentId)) fail(TESTIMONIAL_MSG.notFound);
+  const text = input.text.trim();
+  if (text.length < TESTIMONIAL_MIN_TEXT) fail(TESTIMONIAL_MSG.shortText);
+  const t: FamilyTestimonial = {
+    id: `dep-${at.getTime()}-${db.testimonials.length + 1}`,
+    studentId: input.studentId,
+    authorName: input.authorName.trim(),
+    authorPersonId: input.authorPersonId,
+    relation: input.relation.trim() || "responsável",
+    receivedAt: stamp(at),
+    channel: "app_familia",
+    format: "texto",
+    text,
+    kind: suggestKind(text),
+    guardianFlags: detectGuardianFlags(db, input.studentId, text),
+    status: "novo",
+    readBy: [],
+    internalNotes: [],
+    marketingConsent: false,
+  };
+  db.testimonials.push(t);
+  syncConcernAlerts(db, at);
+  return t;
+}
+
 // ---------- alertas ----------
 
 /**

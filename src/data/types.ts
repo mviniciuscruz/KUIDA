@@ -22,6 +22,11 @@ export interface School {
   planName: "PEI" | "PDI" | "Plano de AEE";
   messageWindowStart: string;
   messageWindowEnd: string;
+  /**
+   * "Mostrar à família o humor da chegada" — só a direção liga; desligado por padrão.
+   * Banco real: coluna `escolas.familia_ve_humor`, lida por `familia_painel`.
+   */
+  showArrivalMoodToFamily?: boolean;
 }
 
 export interface Teacher {
@@ -71,6 +76,33 @@ export interface Record_ {
   status: "confirmado" | "pendente";
   /** registro criado a partir de um depoimento da família ("Levar para a trilha Casa") */
   testimonialId?: string;
+  /** Banco real: coluna `registros.restrito_direcao`. Nunca vai para a família. */
+  restrictedToDirection?: boolean;
+  /**
+   * "Versão para a família": o único texto deste registro que o portal mostra.
+   * Banco real: tabela `registro_liberacoes` (texto, quem liberou, quando); `familia_painel`
+   * devolve só esta versão, nunca `registros.texto`.
+   */
+  familyRelease?: FamilyRelease;
+}
+
+export interface FamilyRelease {
+  text: string;
+  /** nome de quem liberou (coordenação ou direção, nunca quem escreveu o registro) */
+  by: string;
+  byId: string;
+  at: string;
+}
+
+/**
+ * Acesso de um responsável ao portal de UM filho.
+ * Banco real: colunas `responsavel_aluno.acesso_suspenso` e `responsavel_aluno.ultimo_acesso`.
+ */
+export interface FamilyAccess {
+  personId: string;
+  studentId: string;
+  suspended?: { by: string; at: string };
+  lastAccessAt?: string;
 }
 
 export interface MonthTrack {
@@ -197,6 +229,7 @@ export interface DB {
   accessLog: AccessLogEntry[];
   people: Person[];
   invites: Invite[];
+  familyAccess: FamilyAccess[];
   familyForm: FamilyFormData;
   questionSettings: QuestionSettings;
   schoolQuestions: SchoolQuestion[];
@@ -546,6 +579,8 @@ export interface MeetingParticipant {
   id: string;
   meetingId: string;
   role: "responsavel" | "escola";
+  /** login do responsável, quando ele tem conta. Banco real: `reuniao_participantes.responsavel_id` */
+  personId?: string;
   name: string;
   email?: string;
   whatsapp?: string;
@@ -713,6 +748,8 @@ export interface FamilyTestimonial {
   studentId: string;
   /** nome do responsável */
   authorName: string;
+  /** quem enviou pelo portal da família. Banco real: `depoimentos_familia.responsavel_id` */
+  authorPersonId?: string;
   /** "mãe", "pai", "avó", "responsável"... */
   relation: string;
   /** ISO local sem fuso: "2026-10-07T08:10" */
@@ -798,6 +835,8 @@ export interface DailyNote {
   studentId: string;
   klassId: string;
   authorName: string;
+  /** quem enviou pelo portal da família. Banco real: `recados_do_dia.responsavel_id` */
+  authorPersonId?: string;
   /** "mãe", "pai", "avó", "responsável"... */
   relation: string;
   /** ISO local sem fuso: "2026-10-10T06:35" */

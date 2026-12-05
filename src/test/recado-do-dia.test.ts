@@ -62,13 +62,15 @@ function input(db: DB, extra: Partial<DailyNoteInput> = {}): DailyNoteInput {
 }
 
 describe("dados fictícios", () => {
-  it("tem 6 recados de hoje em 2 turmas e cerca de 10 dos últimos 15 dias", () => {
+  it("tem 6 recados de hoje em 2 turmas, cerca de 10 dos últimos 15 dias e 6 enviados pelo portal da família", () => {
     const db = seed();
     const today = db.dailyNotes.filter((n) => n.forDate === "2026-10-10");
     expect(today).toHaveLength(6);
     expect(new Set(today.map((n) => n.klassId))).toEqual(new Set(["turma-1", "turma-2"]));
     const older = db.dailyNotes.filter((n) => n.forDate < "2026-10-10");
-    expect(older).toHaveLength(10);
+    expect(older.filter((n) => !n.authorPersonId)).toHaveLength(10);
+    // portal da família: 2 recados de cada uma das 3 contas de responsável
+    expect(older.filter((n) => n.authorPersonId && n.channel === "app_familia")).toHaveLength(6);
     older.forEach((n) => expect(n.forDate >= "2026-09-25").toBe(true));
     expect(get(db, MEDICINE).reasons).toContain("remedio");
     expect(get(db, EVE).reasons).toContain("aconteceu_algo");
@@ -89,7 +91,8 @@ describe("1. quem recebe", () => {
 
   it("professora de outra turma e psicóloga não veem", () => {
     const db = seed();
-    expect(visibleDailyNotes(db, OUTRA_PROF, NOW)).toEqual([]);
+    // ela só vê os recados da própria turma (Infantil 5), nenhum das outras
+    expect(visibleDailyNotes(db, OUTRA_PROF, NOW).map((v) => get(db, v.id).klassId).filter((k) => k !== "turma-3")).toEqual([]);
     expect(visibleDailyNotes(db, PSI, NOW)).toEqual([]);
     expect(dailyNotesOf(db, OUTRA_PROF, get(db, MEDICINE).studentId, NOW)).toEqual([]);
     expect(unseenTodayByStudent(db, PSI, NOW).size).toBe(0);
@@ -302,8 +305,8 @@ describe("6. validade", () => {
     expect(visibleDailyNotes(db, DIR, day31)).toEqual([]);
     expect(() => markNoteSeen(db, COORD, MEDICINE, day31)).toThrow(MSG.noAccess);
     // a rotina de limpeza apaga de vez
-    // a rotina de limpeza apaga de vez: no dia 30 saem os 10 mais antigos; no 31, os 6 de 10/10
-    expect(purgeExpiredNotes(db, day30)).toBe(10);
+    // a rotina de limpeza apaga de vez: no dia 30 saem os 16 mais antigos; no 31, os 6 de 10/10
+    expect(purgeExpiredNotes(db, day30)).toBe(16);
     expect(purgeExpiredNotes(db, day31)).toBe(6);
     expect(db.dailyNotes).toEqual([]);
   });

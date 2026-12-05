@@ -145,6 +145,19 @@ const curriculumOrder = (subject: string) => {
  */
 export function studentAcademicView(db: AcademicDb, actor: { role: Role }, studentId: string, today: string = DEMO_TODAY): StudentAcademicView {
   assertAccess(actor);
+  return buildStudentView(db, studentId, today);
+}
+
+/**
+ * Portal da família: as notas e faltas de UM filho. Só é chamada por portal.ts, depois de
+ * conferir que a criança é do responsável logado.
+ * Banco real: parte da função `familia_painel(aluno)`; o responsável não lê `academico_resultados`.
+ */
+export function familyAcademicView(db: AcademicDb, studentId: string, today: string = DEMO_TODAY): StudentAcademicView {
+  return buildStudentView(db, studentId, today);
+}
+
+function buildStudentView(db: AcademicDb, studentId: string, today: string): StudentAcademicView {
   const student = db.students.find((s) => s.id === studentId);
   if (!student) throw new Error(ACADEMIC_MSG.studentNotFound);
   if (isInfantil(db, student)) return { kind: "infantil", message: ACADEMIC_MSG.infantil };

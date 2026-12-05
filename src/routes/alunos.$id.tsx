@@ -34,6 +34,8 @@ import {
 } from "@/data/store";
 import { StudentGrades } from "@/components/academic/StudentGrades";
 import { FamilyCircleSection } from "@/components/family/FamilyCircleSection";
+import { FamilyPortalAdmin } from "@/components/family/FamilyPortalAdmin";
+import { canReleaseToFamily, isVisibleToFamily } from "@/data/portal";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { TestimonialsSection } from "@/components/family/TestimonialsSection";
 import { StudentDailyNotes } from "@/components/notes/DailyNotes";
@@ -98,7 +100,8 @@ function StudentPage() {
   const showTestimonials = state.role !== "psicologa";
   const newTestimonials = showTestimonials ? getNewTestimonialsCount(state, student.id) : 0;
   const showGrades = canSeeAcademic(state);
-  const tabs = ["linha", ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : [])];
+  const showPortal = canReleaseToFamily(state);
+  const tabs = ["linha", ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
   const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
@@ -157,6 +160,7 @@ function StudentPage() {
               )}
             </TabsTrigger>
           )}
+          {showPortal && <TabsTrigger value="portal">Portal da família</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="linha">
@@ -193,6 +197,12 @@ function StudentPage() {
         <TabsContent value="casa">
           <FamilyHomeSection studentId={student.id} />
         </TabsContent>
+
+        {showPortal && (
+          <TabsContent value="portal">
+            <FamilyPortalAdmin studentId={student.id} />
+          </TabsContent>
+        )}
 
         {showTestimonials && (
           <TabsContent value="recados">
@@ -297,6 +307,11 @@ function Timeline({ studentId }: { studentId: string }) {
                                 {formatDate(f.date)}
                               </span>{" "}
                               — {sanitizeForFamily(state, f.text, studentId)}
+                              {isVisibleToFamily(state.db, f) && (
+                                <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                                  Visível para a família
+                                </span>
+                              )}
                             </li>
                           ))}
                         </ul>

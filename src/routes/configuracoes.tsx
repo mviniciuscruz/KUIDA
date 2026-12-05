@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { updateFamilySettings, importStudentsCsv, resetDemo, updateSchool, useAppState } from "@/data/store";
+import { Switch } from "@/components/ui/switch";
+import { canChangeMoodOption } from "@/data/portal";
+import { updateFamilySettings, importStudentsCsv, resetDemo, setShowMoodToFamily, updateSchool, useAppState } from "@/data/store";
 import { ROLE_LABEL, type School } from "@/data/types";
 
 export const Route = createFileRoute("/configuracoes")({
@@ -140,6 +142,31 @@ function ConfigPage() {
             </div>
           </div>
           {!canFamily && <p className="mt-3 text-sm text-muted-foreground">Só Direção e Coordenação alteram este bloco.</p>}
+        </Section>
+
+        <Section title="Portal da família" description="O que os responsáveis veem no portal, além do que a coordenação libera registro a registro.">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <Label htmlFor="humor-familia" className="text-sm font-medium leading-snug">
+              Mostrar à família o humor da chegada
+              <span className="mt-1 block text-sm font-normal text-muted-foreground">
+                A família vê uma linha de carinhas por dia, sem contagens. Desligado por padrão.
+              </span>
+            </Label>
+            <Switch
+              id="humor-familia"
+              checked={!!school.showArrivalMoodToFamily}
+              disabled={!canChangeMoodOption(state)}
+              onCheckedChange={(on) => {
+                try {
+                  setShowMoodToFamily(on);
+                  toast.success(on ? "A família passa a ver o humor da chegada." : "A família não vê mais o humor da chegada.");
+                } catch (e) {
+                  toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
+                }
+              }}
+            />
+          </div>
+          {!canChangeMoodOption(state) && <p className="mt-3 text-sm text-muted-foreground">Só a Direção altera esta opção.</p>}
         </Section>
 
         <RecurrenceQuestions />

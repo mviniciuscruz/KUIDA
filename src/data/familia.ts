@@ -112,6 +112,17 @@ export function canSeeFamilyCircle(db: Pick<DB, "classes" | "students">, a: Acto
 }
 
 /** Regra 1: na escola, só a direção (que faz o papel da secretaria) preenche. */
+/**
+ * Portal da família: quem tem restrição judicial registrada para a criança não abre o portal dela.
+ * Devolve só sim ou não — o conteúdo da restrição continua só com a direção.
+ * Banco real: conferido dentro de `familia_meus_filhos()` e `familia_painel(aluno)`.
+ */
+export function isCourtRestricted(db: Pick<DB, "familyCircles">, studentId: string, personName: string) {
+  const plain = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const restriction = db.familyCircles.find((c) => c.studentId === studentId)?.courtRestriction;
+  return !!restriction && plain(restriction.person).includes(plain(personName));
+}
+
 export function canEditFamilyCircle(a: Pick<Actor, "role">) {
   return a.role === "direcao";
 }

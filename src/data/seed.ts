@@ -4,6 +4,7 @@ import { buildPeopleSeed } from "./pessoas";
 import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
 import { DEMO_TODAY, buildTestimonialSeed, syncConcernAlerts } from "./depoimentos";
 import { buildFamilyCircleSeed } from "./familia";
+import { seedFamilyPortal } from "./portal";
 import { SCHOOL_HOURS, buildDailyNoteSeed, noteDemoNow, syncDirectionAlerts } from "./recados";
 import { defaultQuestionSettings, defaultSchoolQuestions } from "./rounds";
 import {
@@ -559,6 +560,7 @@ export function buildSeed(): DB {
     ...meetingSeed,
     people: [],
     invites: [],
+    familyAccess: [],
     accessLog: [
       { id: "log-1", at: "2026-10-03 09:12", by: PSYCHOLOGIST.name, role: "psicologa", what: "Abriu a avaliação av-3" },
       { id: "log-2", at: "2026-10-06 14:30", by: "Marta Figueiredo", role: "coordenacao", what: "Solicitou a avaliação av-1" },
@@ -571,5 +573,7 @@ export function buildSeed(): DB {
   syncDirectionAlerts(db, noteDemoNow());
   // contas de demonstração: uma pessoa pode ter vários perfis e também ser família
   db.people = buildPeopleSeed(db);
+  // portal da família: o que já foi liberado para as três contas de responsável
+  seedFamilyPortal(db);
   return db;
 }

@@ -30,6 +30,7 @@ import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
 import { Route as AlunosIdRouteImport } from './routes/alunos.$id'
 import { Route as AvaliacoesIndexRouteImport } from './routes/avaliacoes.index'
 import { Route as AvaliacoesIdRouteImport } from './routes/avaliacoes.$id'
+import { Route as FamiliaDossieRouteImport } from './routes/familia_.dossie'
 import { Route as ReunioesIndexRouteImport } from './routes/reunioes.index'
 import { Route as ReunioesIdRouteImport } from './routes/reunioes.$id'
 import { Route as ReunioesIdAtaRouteImport } from './routes/reunioes.$id_.ata'
@@ -140,6 +141,11 @@ const AvaliacoesIdRoute = AvaliacoesIdRouteImport.update({
   path: '/avaliacoes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FamiliaDossieRoute = FamiliaDossieRouteImport.update({
+  id: '/familia_/dossie',
+  path: '/familia/dossie',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReunioesIndexRoute = ReunioesIndexRouteImport.update({
   id: '/reunioes/',
   path: '/reunioes/',
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/familia/dossie': typeof FamiliaDossieRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
@@ -202,6 +209,7 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/familia/dossie': typeof FamiliaDossieRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos': typeof AlunosIndexRoute
   '/avaliacoes': typeof AvaliacoesIndexRoute
@@ -229,6 +237,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/familia_/dossie': typeof FamiliaDossieRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/familia/dossie'
     | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
@@ -283,6 +293,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/familia/dossie'
     | '/reunioes/$id'
     | '/alunos'
     | '/avaliacoes'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/familia_/dossie'
     | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
@@ -336,6 +348,7 @@ export interface RootRouteChildren {
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   AlunosIdRoute: typeof AlunosIdRoute
   AvaliacoesIdRoute: typeof AvaliacoesIdRoute
+  FamiliaDossieRoute: typeof FamiliaDossieRoute
   ReunioesIdRoute: typeof ReunioesIdRoute
   AlunosIndexRoute: typeof AlunosIndexRoute
   AvaliacoesIndexRoute: typeof AvaliacoesIndexRoute
@@ -492,6 +505,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AvaliacoesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/familia_/dossie': {
+      id: '/familia_/dossie'
+      path: '/familia/dossie'
+      fullPath: '/familia/dossie'
+      preLoaderRoute: typeof FamiliaDossieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reunioes/': {
       id: '/reunioes/'
       path: '/reunioes'
@@ -537,6 +557,7 @@ const rootRouteChildren: RootRouteChildren = {
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   AlunosIdRoute: AlunosIdRoute,
   AvaliacoesIdRoute: AvaliacoesIdRoute,
+  FamiliaDossieRoute: FamiliaDossieRoute,
   ReunioesIdRoute: ReunioesIdRoute,
   AlunosIndexRoute: AlunosIndexRoute,
   AvaliacoesIndexRoute: AvaliacoesIndexRoute,

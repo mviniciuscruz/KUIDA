@@ -69,7 +69,8 @@ function inSignature() {
 describe("dados fictícios", () => {
   it("começa com 3 reuniões: aguardando consentimento, ata em revisão com 1 alerta e assinada", () => {
     const db = buildSeed();
-    expect(db.meetings.map((m) => m.status)).toEqual([
+    // as reuniões "reu-fam-…" são as do portal da família (uma futura e uma assinada por conta)
+    expect(db.meetings.filter((m) => !m.id.startsWith("reu-fam-")).map((m) => m.status)).toEqual([
       "aguardando_consentimento",
       "ata_em_revisao",
       "assinada",
@@ -122,7 +123,7 @@ describe("1. agendar", () => {
         guardians: [{ name: "Ana" }, { name: "Rui", whatsapp: "  " }],
       }),
     ).toThrow(MSG.needContact);
-    expect(db.meetings).toHaveLength(3);
+    expect(db.meetings).toHaveLength(9);
   });
 
   it("o pedido de consentimento muda a situação e registra o envio", () => {
@@ -301,15 +302,16 @@ describe("6. assinatura", () => {
 describe("7. quem vê", () => {
   it("professora vê só as reuniões que ela conduziu", () => {
     const db = buildSeed();
-    expect(visibleMeetings(db, PROF).map((m) => m.id).sort()).toEqual(["reu-1", "reu-2"]);
-    expect(visibleMeetings(db, OUTRA_PROF)).toHaveLength(0);
+    expect(visibleMeetings(db, PROF).map((m) => m.id).sort()).toEqual(["reu-1", "reu-2", "reu-fam-1-a", "reu-fam-1-b"]);
+    // a outra professora só vê as que ela mesma conduz (as do portal da família, na turma dela)
+    expect(visibleMeetings(db, OUTRA_PROF).map((m) => m.id).sort()).toEqual(["reu-fam-3-a", "reu-fam-3-b"]);
     expect(() => sendRecordingCopy(db, OUTRA_PROF, "reu-2", "part-4", NOW)).toThrow(MSG.noAccess);
   });
 
   it("coordenação e direção veem todas; psicóloga não vê nenhuma", () => {
     const db = buildSeed();
-    expect(visibleMeetings(db, COORD)).toHaveLength(3);
-    expect(visibleMeetings(db, DIR)).toHaveLength(3);
+    expect(visibleMeetings(db, COORD)).toHaveLength(9);
+    expect(visibleMeetings(db, DIR)).toHaveLength(9);
     expect(visibleMeetings(db, PSI)).toHaveLength(0);
   });
 });

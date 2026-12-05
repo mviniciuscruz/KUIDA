@@ -227,6 +227,8 @@ describe("regra 4 — sem filtros nem relatórios por tipo de família", () => {
     "routes/turmas.tsx",
     "test/familia-da-crianca.test.ts",
     "test/login-e-perfis.test.ts",
+    // só registra uma restrição judicial para provar que ela bloqueia o portal da família
+    "test/portal-familia.test.ts",
   ]);
   const files = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => {

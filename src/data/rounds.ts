@@ -49,6 +49,12 @@ function plain(text: string) {
     .toLowerCase();
 }
 
+/** Rótulos e diagnósticos não entram em texto nenhum que a escola escreve. */
+export function hasLabelOrDiagnosis(text: string) {
+  const p = plain(text);
+  return BLOCKED.some((w) => p.includes(plain(w)));
+}
+
 /** Devolve a mensagem de erro, ou null quando a pergunta pode ser salva. */
 export function validateQuestionText(text: string): string | null {
   const t = text.trim();
