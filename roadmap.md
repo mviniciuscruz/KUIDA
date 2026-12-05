@@ -26,3 +26,6 @@
 # Daily note (Recado do dia)
 - [x] Data layer, 16 seeded notes, rules (recipients, school-hours delivery, health highlight, Guardião routing, Ciente and reminder, validity, no auto-record, access log) and tests.
 - [x] "Recados de hoje" card for Professora and Coordenação, envelope in Rodada and student list, "Recados da família" tab, "Ver como a família" preview.
+# Child's family (Família da criança)
+- [x] Data layer, 8 seeded families, rules (who fills, who sees, communications, no reports, court restriction, access log, no documents without family review) and tests.
+- [x] "Família" section at the top of the student page, family preview, Direção editing, teacher correction suggestion, Turmas "Datas comemorativas".

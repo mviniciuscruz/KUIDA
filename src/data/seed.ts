@@ -1,6 +1,7 @@
 import { buildCommuteSeed } from "./commute";
 import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
 import { DEMO_TODAY, buildTestimonialSeed, syncConcernAlerts } from "./depoimentos";
+import { buildFamilyCircleSeed } from "./familia";
 import { SCHOOL_HOURS, buildDailyNoteSeed, noteDemoNow, syncDirectionAlerts } from "./recados";
 import { defaultQuestionSettings, defaultSchoolQuestions } from "./rounds";
 import {
@@ -530,6 +531,7 @@ export function buildSeed(): DB {
   const db: DB = {
     testimonials: buildTestimonialSeed(students, teachers, classes),
     dailyNotes: buildDailyNoteSeed(students, teachers, classes),
+    familyCircles: buildFamilyCircleSeed(students, classes, teachers.find((t) => t.role === "direcao")?.name),
     attendance: commute.marks,
     school,
     teachers,

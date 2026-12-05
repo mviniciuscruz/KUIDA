@@ -202,6 +202,7 @@ export interface DB {
   attendance: AttendanceMark[];
   testimonials: FamilyTestimonial[];
   dailyNotes: DailyNote[];
+  familyCircles: FamilyCircle[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -759,4 +760,105 @@ export interface DailyNote {
    * direcao = suspeita de violência ou negligência: só a direção lê.
    */
   routedTo: "professora" | "coordenacao" | "direcao";
+}
+
+// ---------- Família da criança ----------
+// A escola não classifica a família. A família conta, com as palavras dela, quem cuida da criança.
+
+export type CustodyKind = "compartilhada" | "unilateral" | "outra";
+
+export const CUSTODY_LABEL: Record<CustodyKind, string> = {
+  compartilhada: "Compartilhada",
+  unilateral: "Unilateral",
+  outra: "Outra (ver documento)",
+};
+
+export type CommemorativeDatesPref = "comemora_normalmente" | "prefere_dia_da_familia" | "conversar_antes";
+
+export const COMMEMORATIVE_PREFS: CommemorativeDatesPref[] = [
+  "comemora_normalmente",
+  "prefere_dia_da_familia",
+  "conversar_antes",
+];
+
+export const COMMEMORATIVE_LABEL: Record<CommemorativeDatesPref, string> = {
+  comemora_normalmente: "Comemora normalmente",
+  prefere_dia_da_familia: "Prefere “Dia da Família”",
+  conversar_antes: "Conversar com a família antes",
+};
+
+/** Banco real: tabela `familia_pessoas` (várias por aluno). */
+export interface FamilyPerson {
+  id: string;
+  name: string;
+  /** como a criança chama a pessoa: "mamãe", "mãe Renata", "vovó", "tio Beto" */
+  howChildCalls: string;
+  /** texto livre, com as palavras da família — nunca uma lista fechada */
+  relation: string;
+  isLegalGuardian: boolean;
+  canPickUp: boolean;
+  /**
+   * Por padrão, todo responsável legal recebe os comunicados, mesmo morando em outra casa:
+   * pela lei, pais separados continuam com direito à informação escolar; só uma decisão
+   * judicial muda isso.
+   */
+  receivesCommunications: boolean;
+  whatsapp?: string;
+  email?: string;
+}
+
+/** Banco real: colunas `restricao_*` em `familia_da_crianca`, com RLS só para a direção. */
+export interface CourtRestriction {
+  person: string;
+  description: string;
+  /** referência do documento (número do processo ou da decisão) — obrigatória */
+  documentRef: string;
+  registeredBy: string;
+  at: string;
+}
+
+/** Banco real: tabela `familia_alteracoes` — quem mudou o quê e quando. */
+export interface FamilyCircleChange {
+  by: string;
+  role: Role | "familia";
+  at: string;
+  what: string;
+}
+
+/** Banco real: tabela `familia_sugestoes` — a professora não edita, só sugere uma correção. */
+export interface FamilyCorrectionSuggestion {
+  id: string;
+  text: string;
+  by: string;
+  at: string;
+  status: "aberta" | "resolvida";
+  resolvedBy?: string;
+  resolvedAt?: string;
+}
+
+/** Banco real: tabela `familia_da_crianca` (1 por aluno) + `familia_pessoas`. */
+export interface FamilyCircle {
+  id: string;
+  studentId: string;
+  /** texto livre curto, escrito pela família */
+  livesWith: string;
+  people: FamilyPerson[];
+  /** preenchido só pela secretaria/direção, com documento */
+  custody?: CustodyKind | null;
+  /** só a direção vê os detalhes; a professora vê só o aviso de saída */
+  courtRestriction?: CourtRestriction;
+  /** como a família prefere que a escola trate Dia das Mães e Dia dos Pais */
+  commemorativeDates: CommemorativeDatesPref;
+  /** texto livre da família, até 300 caracteres */
+  notesForTeacher?: string;
+  filledBy: "familia" | "secretaria";
+  updatedAt: string;
+  updatedBy: string;
+  history: FamilyCircleChange[];
+  suggestions: FamilyCorrectionSuggestion[];
+  /**
+   * Quando a família viu e autorizou o uso do texto dela em um documento.
+   * Sem isso, o texto nunca entra em resumo, ata ou qualquer documento.
+   */
+  documentUseSeenAt?: string;
 }

@@ -31,6 +31,7 @@ import {
   signParecer,
   useAppState,
 } from "@/data/store";
+import { FamilyCircleSection } from "@/components/family/FamilyCircleSection";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { TestimonialsSection } from "@/components/family/TestimonialsSection";
 import { StudentDailyNotes } from "@/components/notes/DailyNotes";
@@ -120,6 +121,8 @@ function StudentPage() {
           ) : undefined
         }
       />
+
+      <FamilyCircleSection studentId={student.id} />
 
       <Tabs key={`${student.id}-${initialTab}`} defaultValue={initialTab}>
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">

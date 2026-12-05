@@ -66,6 +66,27 @@ import {
   type DailyNoteInput,
 } from "./recados";
 import {
+  canEditFamilyCircle,
+  canOpenFamilyPreview,
+  canSeeDatesPlanning,
+  canSeeFamilyCircle as canSeeFamilyCircleRule,
+  datesPlanning,
+  familyCircleOf,
+  familyFormDraft,
+  logDatesPlanningOpened,
+  logFamilyCircleOpened,
+  registerCourtRestriction as registerCourtRestrictionRule,
+  removeCourtRestriction as removeCourtRestrictionRule,
+  resolveFamilySuggestion as resolveFamilySuggestionRule,
+  saveFamilyCircleByFamily,
+  saveFamilyCircleByOffice,
+  suggestFamilyCorrection as suggestFamilyCorrectionRule,
+  withFamilyCircleDefaults,
+  type CourtRestrictionInput,
+  type FamilyCircleInput,
+  type OfficeFamilyInput,
+} from "./familia";
+import {
   CYCLE_LABEL,
   MONTHS,
   type AudioSubmission,
@@ -103,7 +124,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db: withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db))))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db: withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db)))))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -1094,4 +1115,95 @@ export function simulateFamilyDailyNote(input: DailyNoteInput, sentTime?: string
 /** O que a família vê sobre o próprio recado ("A professora viu ✓ às 7h42"). */
 export function getFamilyNoteStatus(note: DailyNote, s: AppState = state) {
   return familyStatus(note, s.db.school, noteDemoNow());
+}
+
+// ---------- Família da criança ----------
+// As regras ficam em src/data/familia.ts (funções puras, iguais às do banco real).
+// Aqui só entram quem está logado e o "agora" da demonstração. Não há consulta por tipo de
+// família: só por aluno, e o planejamento de datas comemorativas por turma.
+
+function familyAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = currentActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, demoNow());
+  });
+  return out;
+}
+
+/** Banco real: RLS em `familia_da_crianca`. */
+export function canSeeFamilyCircle(studentId: string, s: AppState = state) {
+  return canSeeFamilyCircleRule(s.db, currentActor(s), studentId);
+}
+
+export function canEditFamily(s: Pick<AppState, "role"> = state) {
+  return canEditFamilyCircle(s);
+}
+
+export function canPreviewFamilyForm(s: Pick<AppState, "role"> = state) {
+  return canOpenFamilyPreview(s);
+}
+
+/** A família de uma criança, já recortada para o perfil. Banco real: view `familia_da_crianca_visivel`. */
+export function getFamilyCircle(studentId: string, s: AppState = state) {
+  return familyCircleOf(s.db, currentActor(s), studentId);
+}
+
+/** O que já foi preenchido, para abrir o formulário (coordenação e direção). */
+export function getFamilyFormDraft(studentId: string, s: AppState = state) {
+  return familyFormDraft(s.db, currentActor(s), studentId);
+}
+
+/** Toda leitura entra no histórico de acesso. */
+export function logFamilyCircleRead(studentId: string) {
+  familyAction((db, actor, at) => logFamilyCircleOpened(db, actor, studentId, at));
+}
+
+/** Demonstração: faz o papel da família na prévia "Ver como a família". */
+export function simulateFamilyCircleForm(studentId: string, input: FamilyCircleInput) {
+  return familyAction((db, actor, at) => {
+    if (!canOpenFamilyPreview(actor)) throw new Error("A prévia da família fica com a coordenação e a direção.");
+    const c = saveFamilyCircleByFamily(db, studentId, input, at);
+    pushLog(db, "Simulou o preenchimento da família da criança pela família (prévia)");
+    return c;
+  });
+}
+
+/** Banco real: `salvar_familia_pela_secretaria(aluno, dados)`. */
+export function saveFamilyCircle(studentId: string, input: OfficeFamilyInput) {
+  return familyAction((db, actor, at) => saveFamilyCircleByOffice(db, actor, studentId, input, at));
+}
+
+/** Banco real: `registrar_restricao_judicial(...)` — só direção, com documento. */
+export function registerCourtRestriction(studentId: string, input: CourtRestrictionInput) {
+  return familyAction((db, actor, at) => registerCourtRestrictionRule(db, actor, studentId, input, at));
+}
+
+export function removeCourtRestriction(studentId: string) {
+  return familyAction((db, actor, at) => removeCourtRestrictionRule(db, actor, studentId, at));
+}
+
+/** A professora não edita: sugere a correção para a coordenação. */
+export function suggestFamilyCorrection(studentId: string, text: string) {
+  return familyAction((db, actor, at) => suggestFamilyCorrectionRule(db, actor, studentId, text, at));
+}
+
+export function resolveFamilySuggestion(studentId: string, suggestionId: string) {
+  return familyAction((db, actor, at) => resolveFamilySuggestionRule(db, actor, studentId, suggestionId, at));
+}
+
+export function canSeeDatesPlanningOf(klassId: string, s: AppState = state) {
+  return canSeeDatesPlanning(s.db, currentActor(s), klassId);
+}
+
+/**
+ * Datas comemorativas da turma. `at` permite à demonstração mostrar como fica em maio ou agosto;
+ * sem ele vale a data da demonstração. Banco real: `datas_comemorativas_da_turma(turma)`.
+ */
+export function getDatesPlanning(klassId: string, at: Date = demoNow(), s: AppState = state) {
+  return datesPlanning(s.db, currentActor(s), klassId, at);
+}
+
+export function logDatesPlanningRead(klassId: string) {
+  familyAction((db, actor, at) => logDatesPlanningOpened(db, actor, klassId, at));
 }

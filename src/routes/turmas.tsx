@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
+import { CommemorativeDatesCard } from "@/components/family/FamilyCircleSection";
 import { SituationBadge } from "@/components/SituationBadge";
 import { Progress } from "@/components/ui/progress";
 import { coverage, useAppState, visibleClasses } from "@/data/store";
@@ -41,6 +42,8 @@ function TurmasPage() {
         title="Turmas"
         description="Comparações acontecem apenas entre turmas. Professoras e crianças nunca são ranqueadas."
       />
+
+      <CommemorativeDatesCard />
 
       {classes.length === 0 ? (
         <EmptyState
