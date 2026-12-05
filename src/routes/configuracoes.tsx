@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
+import { AcademicSystemSection } from "@/components/academic/AcademicSystemSection";
 import { RecurrenceQuestions } from "@/components/round/RecurrenceQuestions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,6 +143,8 @@ function ConfigPage() {
         </Section>
 
         <RecurrenceQuestions />
+
+        <AcademicSystemSection />
 
         <Section title="Plano individual" description="Nome usado nos documentos dos alunos com apoio.">
           <Select value={form.planName} disabled={!editable} onValueChange={(v) => { setForm({ ...form, planName: v as School["planName"] }); save({ planName: v as School["planName"] }); }}>

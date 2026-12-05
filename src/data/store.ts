@@ -30,6 +30,17 @@ import {
   type Actor,
   type ScheduleInput,
 } from "./meetings";
+import {
+  academicSettingsView,
+  canSeeAcademic as canSeeAcademicRule,
+  confirmSpreadsheet,
+  linkStudentToCode as linkStudentToCodeRule,
+  previewSpreadsheet,
+  setAcademicSystem as setAcademicSystemRule,
+  studentAcademicView,
+  studentsWithoutLink,
+  withAcademicDefaults,
+} from "./academico";
 import { canSeeCommute as canSeeCommuteRule, commuteReport, withCommuteDefaults, type CommuteFilters } from "./commute";
 import {
   addTestimonialNote as addTestimonialNoteRule,
@@ -87,8 +98,10 @@ import {
   type OfficeFamilyInput,
 } from "./familia";
 import {
+  ACADEMIC_SYSTEM_LABEL,
   CYCLE_LABEL,
   MONTHS,
+  type AcademicSystem,
   type AudioSubmission,
   type DailyNote,
   type QuestionSettings,
@@ -124,7 +137,7 @@ function load(): AppState {
     const role = window.localStorage.getItem(ROLE_KEY) as Role | null;
     if (raw) {
       const db = JSON.parse(raw) as DB;
-      if (db?.students?.length && db.familyForm) return { db: withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db)))))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
+      if (db?.students?.length && db.familyForm) return { db: withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(db))))))), role: role ?? "coordenacao", currentTeacherId: "prof-2" };
     }
   } catch {
     /* ignora e recomeça com dados fictícios */
@@ -1206,4 +1219,77 @@ export function getDatesPlanning(klassId: string, at: Date = demoNow(), s: AppSt
 
 export function logDatesPlanningRead(klassId: string) {
   familyAction((db, actor, at) => logDatesPlanningOpened(db, actor, klassId, at));
+}
+
+// ---------- Notas e faltas ----------
+// As regras ficam em src/data/academico.ts. O sistema acadêmico da escola é o dono dos dados:
+// aqui não existe função de alterar nota, e nada devolve alunos ordenados por nota ou falta.
+
+function academicAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = currentActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, demoNow());
+  });
+  return out;
+}
+
+/** Só coordenação e direção. Banco real: RLS nas tabelas `academico_*`. */
+export function canSeeAcademic(s: Pick<AppState, "role"> = state) {
+  return canSeeAcademicRule(s);
+}
+
+/** Notas e faltas de um aluno. Banco real: SELECT em `academico_resultados` do aluno. */
+export function getStudentAcademic(studentId: string, s: AppState = state) {
+  return studentAcademicView(s.db, { role: s.role }, studentId);
+}
+
+/** Toda leitura entra no histórico de acesso. */
+export function logAcademicRead(studentId: string) {
+  academicAction((db, actor) => {
+    if (!canSeeAcademicRule(actor)) return;
+    const name = db.students.find((x) => x.id === studentId)?.name ?? "um aluno";
+    pushLog(db, `Abriu as notas e faltas de ${name}`);
+  });
+}
+
+/** Sistema, últimas importações e pendências. Banco real: `academico_fontes` e `academico_importacoes`. */
+export function getAcademicSettings(s: AppState = state) {
+  return academicSettingsView(s.db, { role: s.role });
+}
+
+export function getStudentsWithoutLink(search: string, s: AppState = state) {
+  return studentsWithoutLink(s.db, { role: s.role }, search);
+}
+
+/** Banco real: INSERT em `academico_vinculos`. */
+export function linkStudentToCode(studentId: string, externalCode: string) {
+  return academicAction((db, actor, at) => {
+    const link = linkStudentToCodeRule(db, actor, studentId, externalCode, at);
+    const name = db.students.find((x) => x.id === studentId)?.name ?? "um aluno";
+    pushLog(db, `Vinculou ${name} ao RA ${link.externalCode}`);
+    return link;
+  });
+}
+
+/** Banco real: UPDATE em `academico_fontes.ativa`. */
+export function setAcademicSystem(system: AcademicSystem) {
+  academicAction((db, actor) => {
+    setAcademicSystemRule(db, actor, system);
+    pushLog(db, `Definiu o sistema acadêmico da escola: ${ACADEMIC_SYSTEM_LABEL[system]}`);
+  });
+}
+
+/** Prévia da planilha: nada é gravado. */
+export function previewAcademicSpreadsheet(csv: string, s: AppState = state) {
+  return previewSpreadsheet(s.db, { role: s.role }, csv);
+}
+
+/** Banco real: o n8n grava `academico_resultados` e `academico_importacoes`. */
+export function confirmAcademicSpreadsheet(csv: string) {
+  return academicAction((db, actor, at) => {
+    const imp = confirmSpreadsheet(db, actor, csv, at);
+    pushLog(db, `Enviou a planilha de notas e faltas (${imp.okCount} linhas aceitas, ${imp.rejectedCount} recusadas)`);
+    return imp;
+  });
 }

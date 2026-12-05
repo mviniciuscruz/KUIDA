@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  canSeeAcademic,
   canSeeSupport,
   getNewTestimonialsCount,
   getUnseenNotesByStudent,
@@ -31,6 +32,7 @@ import {
   signParecer,
   useAppState,
 } from "@/data/store";
+import { StudentGrades } from "@/components/academic/StudentGrades";
 import { FamilyCircleSection } from "@/components/family/FamilyCircleSection";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { TestimonialsSection } from "@/components/family/TestimonialsSection";
@@ -95,7 +97,8 @@ function StudentPage() {
   const records = recordsOf(state, student.id);
   const showTestimonials = state.role !== "psicologa";
   const newTestimonials = showTestimonials ? getNewTestimonialsCount(state, student.id) : 0;
-  const tabs = ["linha", ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : [])];
+  const showGrades = canSeeAcademic(state);
+  const tabs = ["linha", ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : [])];
   const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
@@ -128,6 +131,7 @@ function StudentPage() {
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
           {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
+          {showGrades && <TabsTrigger value="notas">Notas e faltas</TabsTrigger>}
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
           <TabsTrigger value="familia">Família</TabsTrigger>
           <TabsTrigger value="casa">Em casa</TabsTrigger>
@@ -169,6 +173,12 @@ function StudentPage() {
               </section>
             )}
             {showSupport && <SupportTab studentId={student.id} />}
+          </TabsContent>
+        )}
+
+        {showGrades && (
+          <TabsContent value="notas">
+            <StudentGrades studentId={student.id} />
           </TabsContent>
         )}
 

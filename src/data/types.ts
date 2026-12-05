@@ -203,6 +203,10 @@ export interface DB {
   testimonials: FamilyTestimonial[];
   dailyNotes: DailyNote[];
   familyCircles: FamilyCircle[];
+  academicSources: AcademicSource[];
+  academicLinks: AcademicLink[];
+  academicResults: AcademicResult[];
+  academicImports: AcademicImport[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -861,4 +865,72 @@ export interface FamilyCircle {
    * Sem isso, o texto nunca entra em resumo, ata ou qualquer documento.
    */
   documentUseSeenAt?: string;
+}
+
+// ---------- Notas e faltas (cópia só para leitura do sistema acadêmico) ----------
+// O sistema acadêmico da escola é o dono das notas e faltas. O Kuida nunca altera um resultado.
+
+export type AcademicSystem = "totvs_rm" | "sponte" | "lyceum" | "planilha";
+
+export const ACADEMIC_SYSTEMS: AcademicSystem[] = ["totvs_rm", "sponte", "lyceum", "planilha"];
+
+export const ACADEMIC_SYSTEM_LABEL: Record<AcademicSystem, string> = {
+  totvs_rm: "TOTVS Educacional",
+  sponte: "Sponte",
+  lyceum: "Lyceum",
+  planilha: "Planilha da escola",
+};
+
+/** Banco real: tabela `academico_fontes`. Uma linha por sistema; só uma fica ativa. */
+export interface AcademicSource {
+  system: AcademicSystem;
+  active: boolean;
+  /** nota máxima da escala da escola */
+  gradeScaleMax: number;
+  /** ISO local sem fuso ("2026-10-10T02:00"); null = ainda não sincronizou */
+  lastSyncAt: string | null;
+}
+
+/** Banco real: tabela `academico_vinculos`. O mesmo RA nunca fica em dois alunos. */
+export interface AcademicLink {
+  studentId: string;
+  /** RA ou matrícula no sistema da escola */
+  externalCode: string;
+  linkedBy: string;
+  linkedAt: string;
+}
+
+/**
+ * Banco real: tabela `academico_resultados`. Só a importação escreve aqui;
+ * não existe função de alterar um resultado pelo Kuida.
+ */
+export interface AcademicResult {
+  id: string;
+  studentId: string;
+  year: number;
+  /** "1º bimestre", "2º bimestre"… */
+  stage: string;
+  subject: string;
+  grade?: number;
+  concept?: string;
+  absences?: number;
+  classesGiven?: number;
+  source: AcademicSystem;
+  importedAt: string;
+}
+
+export interface AcademicRejection {
+  line: number;
+  externalCode: string;
+  reason: string;
+}
+
+/** Banco real: tabela `academico_importacoes`. */
+export interface AcademicImport {
+  id: string;
+  at: string;
+  source: AcademicSystem;
+  okCount: number;
+  rejectedCount: number;
+  rejections: AcademicRejection[];
 }

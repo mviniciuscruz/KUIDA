@@ -1,3 +1,4 @@
+import { buildAcademicSeed } from "./academico";
 import { buildCommuteSeed } from "./commute";
 import { buildMeetingSeed, nameSchoolParticipants } from "./meetings";
 import { DEMO_TODAY, buildTestimonialSeed, syncConcernAlerts } from "./depoimentos";
@@ -533,6 +534,7 @@ export function buildSeed(): DB {
     dailyNotes: buildDailyNoteSeed(students, teachers, classes),
     familyCircles: buildFamilyCircleSeed(students, classes, teachers.find((t) => t.role === "direcao")?.name),
     attendance: commute.marks,
+    ...buildAcademicSeed(students, classes),
     school,
     teachers,
     classes,
