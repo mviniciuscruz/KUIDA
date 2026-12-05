@@ -10,6 +10,9 @@ export type Role = "direcao" | "coordenacao" | "professora" | "psicologa" | "res
 
 export type TrackId = "aprendizagem" | "emocional" | "comportamental" | "social" | "casa";
 
+/** Trilhas de um registro: as cinco trilhas e o acompanhamento do plano de inclusão. */
+export type RecordTrack = TrackId | "inclusao";
+
 export type Situation = "avancou" | "estavel" | "atencao";
 
 export type Discipline = "Linguagem" | "Matemática" | "Natureza e Sociedade" | "Arte" | "Movimento";
@@ -68,7 +71,9 @@ export interface Record_ {
   teacherId: string;
   date: string; // ISO yyyy-mm-dd
   text: string;
-  track: TrackId;
+  track: RecordTrack;
+  /** meta do plano de inclusão que este registro acompanha. Banco real: `registros.meta_inclusao_id` */
+  inclusionGoalId?: string;
   discipline?: Discipline;
   /** registro que envolve outro aluno — nome do colega nunca vai para a família */
   involvesOtherStudentId?: string;
@@ -164,7 +169,8 @@ export type AlertRule =
   | "familia_sem_leitura"
   | "conflito_repetido"
   | "preocupacao_familia_sem_resposta"
-  | "recado_encaminhado_direcao";
+  | "recado_encaminhado_direcao"
+  | "crise_saude";
 
 export interface Alert_ {
   id: string;
@@ -247,6 +253,9 @@ export interface DB {
   academicLinks: AcademicLink[];
   academicResults: AcademicResult[];
   academicImports: AcademicImport[];
+  inclusionPlans: InclusionPlan[];
+  healthCares: HealthCare[];
+  legalChecklist: LegalChecklistMark[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -370,6 +379,12 @@ export const TRACKS: { id: TrackId; label: string; description: string }[] = [
   { id: "social", label: "Social", description: "Interação com os colegas" },
   { id: "casa", label: "Casa", description: "O que a família observa em casa" },
 ];
+
+export const INCLUSION_TRACK_LABEL = "Plano de inclusão";
+
+/** Nome da trilha de um registro (as cinco trilhas ou "Plano de inclusão"). */
+export const trackLabel = (id: string) =>
+  id === "inclusao" ? INCLUSION_TRACK_LABEL : (TRACKS.find((t) => t.id === id)?.label ?? "");
 
 export const SITUATION_LABEL: Record<Situation, string> = {
   avancou: "Avançou",
@@ -511,6 +526,8 @@ export interface AudioSubmission {
   durationSec?: number;
   text?: string;
   status: "recebida";
+  /** meta do plano de inclusão que a professora marcou. Banco real: `mensagens.meta_inclusao_id` */
+  inclusionGoalId?: string;
 }
 
 // ---------- Reuniões com a família ----------
@@ -1030,4 +1047,242 @@ export interface AcademicImport {
   okCount: number;
   rejectedCount: number;
   rejections: AcademicRejection[];
+}
+
+// ---------- Inclusão e cuidados ----------
+// O atendimento é pedagógico, não clínico: o ponto de partida é o estudo de caso, não o laudo.
+// O Kuida nunca sugere diagnóstico nem orienta tratamento.
+
+export type CaseStudyStepId = "demandas" | "analise" | "potencialidades" | "estrategias";
+
+export type CaseParticipant = "familia" | "estudante" | "professora" | "coordenacao" | "aee" | "rede";
+
+export const CASE_PARTICIPANT_LABEL: Record<CaseParticipant, string> = {
+  familia: "Família",
+  estudante: "Estudante (quando possível)",
+  professora: "Professora",
+  coordenacao: "Coordenação",
+  aee: "AEE",
+  rede: "Rede de saúde/assistência",
+};
+
+/** Banco real: tabela `inclusao_estudos_de_caso` (1 por plano). */
+export interface CaseStudy {
+  steps: Record<CaseStudyStepId, string>;
+  participants: CaseParticipant[];
+  concludedAt?: string;
+  concludedBy?: string;
+}
+
+export type PeiArea = "comunicacao" | "interacao" | "autonomia" | "aprendizagem" | "motricidade" | "comportamento";
+
+export const PEI_AREAS: PeiArea[] = ["comunicacao", "interacao", "autonomia", "aprendizagem", "motricidade", "comportamento"];
+
+export const PEI_AREA_LABEL: Record<PeiArea, string> = {
+  comunicacao: "Comunicação",
+  interacao: "Interação social",
+  autonomia: "Autonomia e rotina",
+  aprendizagem: "Aprendizagem por componente",
+  motricidade: "Motricidade",
+  comportamento: "Comportamento e autorregulação",
+};
+
+/** Banco real: tabela `inclusao_metas` (ligada à versão do documento). */
+export interface PeiGoal {
+  id: string;
+  area: PeiArea;
+  /** componente curricular, quando a área é "aprendizagem" */
+  component?: string;
+  /** objetivo observável: o que a criança faz, em que situação */
+  objective: string;
+  strategies: string;
+  resources: string;
+  who: string;
+  howToTrack: string;
+  /** yyyy-mm-dd */
+  reviewDate: string;
+}
+
+/** Banco real: tabela `inclusao_documentos` — toda edição cria uma linha nova; a anterior fica guardada. */
+export interface PeiVersion {
+  version: number;
+  kind: "PEI" | "PAEE";
+  goals: PeiGoal[];
+  /** combinados com a família, em linguagem simples */
+  agreements: string;
+  createdAt: string;
+  createdBy: string;
+  status: "vigente" | "substituida";
+}
+
+export type SupportField = "locomocao" | "higiene_alimentacao" | "interacao_comunicacao" | "tecnologia";
+
+export const SUPPORT_FIELDS: SupportField[] = ["locomocao", "higiene_alimentacao", "interacao_comunicacao", "tecnologia"];
+
+export const SUPPORT_FIELD_LABEL: Record<SupportField, string> = {
+  locomocao: "Locomoção",
+  higiene_alimentacao: "Higiene e alimentação",
+  interacao_comunicacao: "Interação e comunicação",
+  tecnologia: "Uso de tecnologia",
+};
+
+export type AssessmentAdaptation = "tempo_extra" | "prova_oral" | "ledor" | "enunciado_curto" | "menos_estimulo";
+
+export const ASSESSMENT_ADAPTATIONS: AssessmentAdaptation[] = ["tempo_extra", "prova_oral", "ledor", "enunciado_curto", "menos_estimulo"];
+
+export const ASSESSMENT_ADAPTATION_LABEL: Record<AssessmentAdaptation, string> = {
+  tempo_extra: "Tempo extra",
+  prova_oral: "Prova oral",
+  ledor: "Ledor",
+  enunciado_curto: "Enunciado curto",
+  menos_estimulo: "Ambiente com menos estímulo",
+};
+
+/** Banco real: tabela `inclusao_apoios` (1 por plano). */
+export interface InclusionSupports {
+  supportProfessional: {
+    /** o estudo de caso indicou profissional de apoio escolar (Decreto 12.686/2025, art. 14) */
+    needed: boolean;
+    fields: SupportField[];
+    /** quem a escola designou; vazio = previsto e ainda não designado */
+    assignedName?: string;
+  };
+  curriculum: string;
+  assessment: AssessmentAdaptation[];
+  material: string;
+  environment: string;
+  assistiveTech: string;
+  /** parecer pedagógico autorizando dispositivo digital (Decreto 12.686/2025, art. 12, §4º) */
+  deviceOpinion?: { text: string; generatedBy: string; generatedAt: string; signedBy?: string; signedAt?: string };
+  savedAt?: string;
+}
+
+export interface InclusionReview {
+  id: string;
+  /** yyyy-mm-dd */
+  date: string;
+  note: string;
+  by: string;
+}
+
+/** Banco real: tabela `inclusao_planos` (1 por estudante). */
+export interface InclusionPlan {
+  id: string;
+  studentId: string;
+  caseStudy: CaseStudy;
+  versions: PeiVersion[];
+  supports: InclusionSupports;
+  reviews: InclusionReview[];
+  /**
+   * "Versão para a família": só metas e combinados da versão indicada, liberada pela coordenação.
+   * Banco real: tabela `inclusao_liberacoes`; `familia_painel` nunca lê o estudo de caso.
+   */
+  familyRelease?: { version: number; by: string; byId: string; at: string };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MedicalDocKind = "relatorio_medico" | "plano_medico" | "prescricao" | "laudo";
+
+export const MEDICAL_DOC_LABEL: Record<MedicalDocKind, string> = {
+  relatorio_medico: "Relatório do médico",
+  plano_medico: "Plano do médico",
+  prescricao: "Receita (prescrição)",
+  laudo: "Laudo entregue pela família",
+};
+
+/** Banco real: tabela `saude_documentos`, com RLS só para coordenação e direção. O arquivo não é guardado na demonstração. */
+export interface MedicalDocument {
+  id: string;
+  kind: MedicalDocKind;
+  title: string;
+  fileName: string;
+  /** yyyy-mm-dd; obrigatória para relatório, plano e receita */
+  validUntil?: string;
+  addedBy: string;
+  addedAt: string;
+}
+
+/** Banco real: tabela `saude_planos_emergencia` — copiado do documento do médico e revisado pela coordenação. */
+export interface EmergencyPlan {
+  /** modelo de exemplo do Kuida: precisa ser trocado pelo plano do médico da criança */
+  isExample?: boolean;
+  warningSigns: string[];
+  steps: string[];
+  dontDo: string[];
+  rescueMedication: string;
+  rescueLocation: string;
+  contacts: { label: string; phone: string }[];
+  /** documento do médico de onde o plano foi copiado */
+  documentId: string;
+  reviewedBy: string;
+  reviewedAt: string;
+}
+
+/** Banco real: tabelas `saude_medicacoes` e `saude_administracoes`. */
+export interface SchoolMedication {
+  id: string;
+  name: string;
+  dose: string;
+  time: string;
+  route: string;
+  location: string;
+  /** receita anexada (documento do tipo "prescricao") */
+  prescriptionDocId?: string;
+  /** autorização assinada pelo responsável (assinatura simulada na demonstração) */
+  authorization?: { guardianName: string; signedAt: string };
+  administrations: { id: string; at: string; by: string; note: string }[];
+}
+
+export interface FoodCare {
+  restrictions: string;
+  specialMenu: boolean;
+  note: string;
+}
+
+export type HealthLeaveKind = "afastamento" | "domiciliar" | "hospitalar";
+
+export const HEALTH_LEAVE_LABEL: Record<HealthLeaveKind, string> = {
+  afastamento: "Afastamento por saúde",
+  domiciliar: "Atendimento domiciliar",
+  hospitalar: "Atendimento hospitalar",
+};
+
+/** Banco real: tabela `saude_afastamentos` (LDB, art. 4º-A). */
+export interface HealthLeave {
+  id: string;
+  kind: HealthLeaveKind;
+  from: string;
+  to: string;
+  activityPlan: string;
+  registeredBy: string;
+  at: string;
+}
+
+/** Banco real: tabela `saude_cuidados` (1 por estudante). Só o que a família e o médico informaram. */
+export interface HealthCare {
+  id: string;
+  studentId: string;
+  /** texto livre, com as palavras da família — a escola nunca escolhe numa lista de diagnósticos */
+  conditionByFamily: string;
+  /** consentimento da família para a escola guardar dados de saúde (LGPD, arts. 11 e 14) */
+  familyConsentAt?: string;
+  documents: MedicalDocument[];
+  emergencyPlan?: EmergencyPlan;
+  medications: SchoolMedication[];
+  food?: FoodCare;
+  leaves: HealthLeave[];
+  /** "Avisar responsáveis" (simulado). Banco real: tabela `saude_avisos` */
+  emergencyNotices: { at: string; by: string }[];
+  updatedAt: string;
+}
+
+/** Banco real: tabela `inclusao_checklist_escola`. O texto de cada item fica em inclusao.ts. */
+export interface LegalChecklistMark {
+  id: string;
+  checked: boolean;
+  /** nome do arquivo de evidência; o arquivo não é guardado na demonstração */
+  evidence?: string;
+  by?: string;
+  at?: string;
 }

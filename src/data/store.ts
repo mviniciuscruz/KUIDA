@@ -136,6 +136,50 @@ import {
   type Session,
 } from "./pessoas";
 import {
+  addHealthLeave as addHealthLeaveRule,
+  addInclusionReview as addInclusionReviewRule,
+  addMedicalDocument as addMedicalDocumentRule,
+  canManageInclusion as canManageInclusionRule,
+  canSeeInclusion as canSeeInclusionRule,
+  checkInclusionRecord,
+  concludeCaseStudy as concludeCaseStudyRule,
+  diagnosisGuard,
+  emergencyCardOf,
+  emergencyCardsOfClass,
+  generateDeviceOpinion as generateDeviceOpinionRule,
+  goalsForRecord,
+  inclusionBadges,
+  inclusionOf,
+  inclusionPanel,
+  legalChecklist,
+  logInclusionOpened,
+  logMedicalDocumentOpened,
+  notifyGuardians as notifyGuardiansRule,
+  openHealthCrisisAlert,
+  registerAdministration as registerAdministrationRule,
+  releasePeiToFamily as releasePeiToFamilyRule,
+  saveCaseStudy as saveCaseStudyRule,
+  saveEmergencyPlan as saveEmergencyPlanRule,
+  saveFoodCare as saveFoodCareRule,
+  saveHealthCondition as saveHealthConditionRule,
+  saveMedication as saveMedicationRule,
+  savePei as savePeiRule,
+  saveSupports as saveSupportsRule,
+  setChecklistItem as setChecklistItemRule,
+  signDeviceOpinion as signDeviceOpinionRule,
+  simulateMedicationAuthorization as simulateMedicationAuthorizationRule,
+  startInclusionPlan as startInclusionPlanRule,
+  withInclusionDefaults,
+  withdrawPeiFromFamily as withdrawPeiFromFamilyRule,
+  type CaseStudyInput,
+  type EmergencyPlanInput,
+  type HealthLeaveInput,
+  type MedicalDocumentInput,
+  type MedicationInput,
+  type PeiInput,
+  type SupportsInput,
+} from "./inclusao";
+import {
   ACADEMIC_SYSTEM_LABEL,
   CYCLE_LABEL,
   MONTHS,
@@ -143,6 +187,7 @@ import {
   type AudioSubmission,
   type DailyNote,
   type DailyNoteReason,
+  type FoodCare,
   type QuestionSettings,
   type QuestionTrack,
   type Alert_,
@@ -195,7 +240,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))));
+      if (saved?.students?.length && saved.familyForm) db = withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -351,11 +396,35 @@ export function setPersonActive(personId: string, active: boolean) {
 
 // ---------- ações ----------
 
-export function saveRecords(items: Omit<Record_, "id" | "status">[]) {
+/**
+ * Salva os registros confirmados. O Guardião recusa hipótese de diagnóstico; menção de crise de
+ * saúde abre um alerta para a coordenação. Devolve os alunos cujo registro abriu esse alerta,
+ * para a tela mostrar o cartão de emergência.
+ * Banco real: INSERT em `registros`, com o Guardião no n8n e um gatilho que abre o alerta.
+ */
+export function saveRecords(items: Omit<Record_, "id" | "status">[]): { crisisStudentIds: string[] } {
+  const actor = currentActor(state);
+  items.forEach((i) => {
+    const blocked = diagnosisGuard(i.text);
+    if (blocked) throw new Error(blocked);
+    if (i.track === "inclusao" || i.inclusionGoalId) checkInclusionRecord(state.db, actor, i.studentId, i.inclusionGoalId);
+  });
+  const crisisStudentIds: string[] = [];
   setDb((db) => {
     let n = db.records.length + 1;
-    items.forEach((i) => db.records.push({ ...i, id: `reg-n${n++}`, status: "confirmado" }));
+    items.forEach((i) => {
+      const inclusion = i.track === "inclusao" || !!i.inclusionGoalId;
+      // registro do plano de inclusão é dado de apoio: nunca vai para a família
+      db.records.push({ ...i, ...(inclusion ? { isSupportData: true } : {}), id: `reg-n${n++}`, status: "confirmado" });
+      if (openHealthCrisisAlert(db, i.studentId, i.text, demoNow())) crisisStudentIds.push(i.studentId);
+    });
   });
+  return { crisisStudentIds };
+}
+
+/** O que o Guardião diria deste texto antes de salvar; null = pode seguir. */
+export function guardRecordText(text: string) {
+  return diagnosisGuard(text);
 }
 
 export function decideSummary(ids: string[], status: FamilySummary["status"], by: string, text?: string) {
@@ -920,9 +989,13 @@ export function getQuestionsForStudent(studentId: string, s: AppState = state) {
  * Banco real: INSERT em `mensagens` com canal "app".
  */
 export function submitRound(
-  input: Pick<AudioSubmission, "studentId" | "klassId" | "kind"> & { durationSec?: number; text?: string },
+  input: Pick<AudioSubmission, "studentId" | "klassId" | "kind"> & { durationSec?: number; text?: string; inclusionGoalId?: string },
 ): AudioSubmission | null {
   if (state.role !== "professora") return null;
+  // Guardião: hipótese de diagnóstico não entra no relato
+  const blocked = input.text ? diagnosisGuard(input.text) : null;
+  if (blocked) throw new Error(blocked);
+  if (input.inclusionGoalId) checkInclusionRecord(state.db, currentActor(state), input.studentId, input.inclusionGoalId);
   const teacherId = state.currentTeacherId;
   const klass = state.db.classes.find((k) => k.id === input.klassId);
   const student = state.db.students.find((x) => x.id === input.studentId && x.klassId === input.klassId);
@@ -938,9 +1011,11 @@ export function submitRound(
     ...(input.durationSec !== undefined ? { durationSec: Math.round(input.durationSec) } : {}),
     ...(input.text ? { text: input.text.trim() } : {}),
     status: "recebida",
+    ...(input.inclusionGoalId ? { inclusionGoalId: input.inclusionGoalId } : {}),
   };
   setDb((db) => {
     db.audioSubmissions.push(sub);
+    if (sub.text) openHealthCrisisAlert(db, student.id, sub.text, demoNow());
     pushLog(db, `Enviou ${sub.kind === "audio" ? "áudio" : "relato escrito"} da rodada sobre ${student.name}`);
   });
   return sub;
@@ -1537,4 +1612,154 @@ export function setFamilyAccessSuspended(personId: string, studentId: string, su
 /** Configurações → "Mostrar à família o humor da chegada" (só a direção). */
 export function setShowMoodToFamily(on: boolean) {
   portalSchoolAction((db, actor, at) => setShowMoodToFamilyRule(db, actor, on, at));
+}
+
+// ---------- Inclusão e cuidados ----------
+// As regras ficam em src/data/inclusao.ts (funções puras). Aqui só entram quem está logado e o
+// "agora" da demonstração. Toda função lança um erro em português quando a regra não deixa.
+
+function inclusionAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = currentActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, demoNow());
+  });
+  return out;
+}
+
+/** Banco real: RLS em `inclusao_*` e `saude_*`. */
+export function canSeeInclusion(studentId: string, s: AppState = state) {
+  return canSeeInclusionRule(s.db, currentActor(s), studentId);
+}
+
+export function canManageInclusion(s: Pick<AppState, "role"> = state) {
+  return canManageInclusionRule(s);
+}
+
+/** Selos "Plano de inclusão" e "Cuidados de saúde" — nunca dizem a condição. */
+export function getInclusionBadges(studentId: string, s: AppState = state) {
+  return inclusionBadges(s.db, currentActor(s), studentId);
+}
+
+/** O módulo de um estudante, já recortado para o perfil. */
+export function getInclusion(studentId: string, s: AppState = state) {
+  return inclusionOf(s.db, currentActor(s), studentId, demoNow());
+}
+
+/** Toda leitura entra no histórico de acessos. */
+export function logInclusionRead(studentId: string) {
+  inclusionAction((db, actor, at) => logInclusionOpened(db, actor, studentId, at));
+}
+
+export function logMedicalDocumentRead(studentId: string, documentId: string) {
+  inclusionAction((db, actor, at) => logMedicalDocumentOpened(db, actor, studentId, documentId, at));
+}
+
+export function startInclusionPlan(studentId: string) {
+  return inclusionAction((db, actor, at) => startInclusionPlanRule(db, actor, studentId, at));
+}
+
+export function saveCaseStudy(studentId: string, input: CaseStudyInput) {
+  return inclusionAction((db, actor, at) => saveCaseStudyRule(db, actor, studentId, input, at));
+}
+
+/** Banco real: `concluir_estudo_de_caso(plano)` — recusa sem a família. */
+export function concludeCaseStudy(studentId: string, input: CaseStudyInput) {
+  return inclusionAction((db, actor, at) => concludeCaseStudyRule(db, actor, studentId, input, at));
+}
+
+/** Banco real: `salvar_pei(plano, dados)` — sempre cria uma versão nova. */
+export function savePei(studentId: string, input: PeiInput) {
+  return inclusionAction((db, actor, at) => savePeiRule(db, actor, studentId, input, at));
+}
+
+export function releasePeiToFamily(studentId: string) {
+  inclusionAction((db, actor, at) => releasePeiToFamilyRule(db, actor, studentId, at));
+}
+
+export function withdrawPeiFromFamily(studentId: string) {
+  inclusionAction((db, actor, at) => withdrawPeiFromFamilyRule(db, actor, studentId, at));
+}
+
+export function saveInclusionSupports(studentId: string, input: SupportsInput) {
+  return inclusionAction((db, actor, at) => saveSupportsRule(db, actor, studentId, input, at));
+}
+
+export function generateDeviceOpinion(studentId: string) {
+  return inclusionAction((db, actor, at) => generateDeviceOpinionRule(db, actor, studentId, at));
+}
+
+export function signDeviceOpinion(studentId: string) {
+  inclusionAction((db, actor, at) => signDeviceOpinionRule(db, actor, studentId, at));
+}
+
+export function addInclusionReview(studentId: string, note: string) {
+  return inclusionAction((db, actor, at) => addInclusionReviewRule(db, actor, studentId, note, at));
+}
+
+/** Metas que a professora pode marcar num registro ou num áudio da rodada. */
+export function getInclusionGoals(studentId: string, s: AppState = state) {
+  return goalsForRecord(s.db, currentActor(s), studentId);
+}
+
+export function saveHealthCondition(studentId: string, input: { conditionByFamily: string; familyConsent: boolean }) {
+  return inclusionAction((db, actor, at) => saveHealthConditionRule(db, actor, studentId, input, at));
+}
+
+export function addMedicalDocument(studentId: string, input: MedicalDocumentInput) {
+  return inclusionAction((db, actor, at) => addMedicalDocumentRule(db, actor, studentId, input, at));
+}
+
+export function saveEmergencyPlan(studentId: string, input: EmergencyPlanInput) {
+  return inclusionAction((db, actor, at) => saveEmergencyPlanRule(db, actor, studentId, input, at));
+}
+
+/** Cartão de emergência de um estudante, para quem o acompanha. */
+export function getEmergencyCard(studentId: string, s: AppState = state) {
+  return emergencyCardOf(s.db, currentActor(s), studentId, demoNow());
+}
+
+/** Cartões de emergência da turma — o topo da Rodada de áudios. */
+export function getEmergencyCardsOfClass(klassId: string, s: AppState = state) {
+  return emergencyCardsOfClass(s.db, currentActor(s), klassId, demoNow());
+}
+
+/** "Avisar responsáveis" (simulado). */
+export function notifyGuardiansOfEmergency(studentId: string) {
+  inclusionAction((db, actor, at) => notifyGuardiansRule(db, actor, studentId, at));
+}
+
+export function saveMedication(studentId: string, input: MedicationInput) {
+  return inclusionAction((db, actor, at) => saveMedicationRule(db, actor, studentId, input, at));
+}
+
+/** Demonstração: faz o papel do responsável assinando a autorização. */
+export function simulateMedicationAuthorization(studentId: string, medicationId: string) {
+  inclusionAction((db, actor, at) => simulateMedicationAuthorizationRule(db, actor, studentId, medicationId, at));
+}
+
+/** Banco real: `registrar_administracao(medicacao, observacao)`. */
+export function registerAdministration(studentId: string, medicationId: string, note: string) {
+  return inclusionAction((db, actor, at) => registerAdministrationRule(db, actor, studentId, medicationId, note, at));
+}
+
+export function saveFoodCare(studentId: string, input: FoodCare) {
+  return inclusionAction((db, actor, at) => saveFoodCareRule(db, actor, studentId, input, at));
+}
+
+export function addHealthLeave(studentId: string, input: HealthLeaveInput) {
+  return inclusionAction((db, actor, at) => addHealthLeaveRule(db, actor, studentId, input, at));
+}
+
+/** Painel "Inclusão na escola" (coordenação e direção). Banco real: função `painel_inclusao()`. */
+export function getInclusionPanel(s: AppState = state) {
+  return inclusionPanel(s.db, { role: s.role }, demoNow());
+}
+
+export function getLegalChecklist(s: AppState = state) {
+  return legalChecklist(s.db, { role: s.role });
+}
+
+export function setLegalChecklistItem(id: string, input: { checked: boolean; evidence?: string }) {
+  return inclusionAction((db, actor, at) => setChecklistItemRule(db, actor, id, input, at));
 }

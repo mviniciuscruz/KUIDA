@@ -28,6 +28,7 @@ import {
   type Teacher,
   type TrackId,
 } from "./types";
+import { seedInclusion } from "./inclusao";
 import { buildFamilyForm } from "./family-form";
 import { PSYCHOLOGIST, SEED_INSTRUMENTS, buildAssessments } from "./seed-assessments";
 
@@ -558,6 +559,9 @@ export function buildSeed(): DB {
     schoolQuestions: defaultSchoolQuestions(),
     audioSubmissions: [],
     ...meetingSeed,
+    inclusionPlans: [],
+    healthCares: [],
+    legalChecklist: [],
     people: [],
     invites: [],
     familyAccess: [],
@@ -575,5 +579,7 @@ export function buildSeed(): DB {
   db.people = buildPeopleSeed(db);
   // portal da família: o que já foi liberado para as três contas de responsável
   seedFamilyPortal(db);
+  // inclusão e cuidados: planos de inclusão, cuidados de saúde e checklist legal da escola
+  seedInclusion(db);
   return db;
 }

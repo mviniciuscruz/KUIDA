@@ -12,6 +12,7 @@
 
 import { MIN_ATTENDANCE, familyAcademicView, type StudentAcademicView } from "./academico";
 import { isCourtRestricted } from "./familia";
+import { familyPeiView, type FamilyPeiView } from "./inclusao";
 import { DEMO_TODAY, detectGuardianFlags, receiveFamilyAppTestimonial } from "./depoimentos";
 import { answerConsent, currentMinutes, formatDayTime, type Actor } from "./meetings";
 import { NOTE_TEXT_MAX, familyStatus, sendDailyNote } from "./recados";
@@ -20,7 +21,7 @@ import {
   MEETING_MODE_LABEL,
   MONTH_LABEL,
   TESTIMONIAL_KIND_LABEL,
-  TRACKS,
+  trackLabel,
   type ArrivalMood,
   type DB,
   type DailyNoteReason,
@@ -388,6 +389,8 @@ export interface FamilyPanel {
   notes: PortalNote[];
   testimonials: PortalTestimonial[];
   meetings: PortalMeeting[];
+  /** plano de inclusão: só a versão que a coordenação liberou (metas e combinados) */
+  inclusionPlan: FamilyPeiView | null;
   generatedOn: string;
 }
 
@@ -446,7 +449,7 @@ export function familyPanel(db: DB, a: FamilyActor, studentId: string, at: Date)
   const news = db.records
     .filter((r) => r.studentId === studentId && isVisibleToFamily(db, r))
     .sort((x, y) => y.date.localeCompare(x.date))
-    .map((r) => ({ id: r.id, date: r.date, track: TRACKS.find((t) => t.id === r.track)?.label ?? "", text: maskOtherChildren(db, studentId, r.familyRelease!.text) }));
+    .map((r) => ({ id: r.id, date: r.date, track: trackLabel(r.track), text: maskOtherChildren(db, studentId, r.familyRelease!.text) }));
 
   const summaries = db.summaries
     .filter((s) => s.studentId === studentId && s.status === "aprovado")
@@ -545,6 +548,7 @@ export function familyPanel(db: DB, a: FamilyActor, studentId: string, at: Date)
     notes,
     testimonials,
     meetings,
+    inclusionPlan: familyPeiView(db, studentId),
     generatedOn: formatPortalDay(today),
   };
 }

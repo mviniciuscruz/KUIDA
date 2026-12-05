@@ -39,7 +39,7 @@ import { canReleaseToFamily, isVisibleToFamily } from "@/data/portal";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { TestimonialsSection } from "@/components/family/TestimonialsSection";
 import { StudentDailyNotes } from "@/components/notes/DailyNotes";
-import { MONTHS, MONTH_LABEL, TRACKS, type TrackId } from "@/data/types";
+import { MONTHS, MONTH_LABEL, TRACKS, trackLabel } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/$id")({
   staticData: { sitemap: false },
@@ -231,7 +231,7 @@ function StudentPage() {
                 {formatDate(r.date)}
               </span>
               <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                {TRACKS.find((t) => t.id === r.track)?.label}
+                {trackLabel(r.track)}
                 {r.discipline ? ` · ${r.discipline}` : ""}
               </span>
               <span className="min-w-[200px] flex-1">{r.text}</span>

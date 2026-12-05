@@ -16,7 +16,7 @@ import {
   visibleClasses,
   visibleStudents,
 } from "@/data/store";
-import { TRACKS } from "@/data/types";
+import { trackLabel } from "@/data/types";
 
 export const Route = createFileRoute("/registros")({
   staticData: { sitemap: true },
@@ -108,7 +108,7 @@ function RegistrosPage() {
                   </p>
                 </div>
                 <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
-                  {TRACKS.find((t) => t.id === r.track)?.label}
+                  {trackLabel(r.track)}
                   {r.discipline ? ` · ${r.discipline}` : ""}
                 </span>
                 <p className="min-w-[200px] flex-1 text-sm">{r.text}</p>

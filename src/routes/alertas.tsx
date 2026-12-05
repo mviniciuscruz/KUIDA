@@ -39,6 +39,7 @@ const RULE_LABEL: Record<AlertRule, string> = {
   conflito_repetido: "Conflitos repetidos na mesma semana",
   preocupacao_familia_sem_resposta: "Preocupação da família sem resposta há mais de 2 dias úteis",
   recado_encaminhado_direcao: "Recado do dia encaminhado à direção pelo Guardião",
+  crise_saude: "Registro menciona uma possível crise de saúde",
 };
 
 function AlertasPage() {

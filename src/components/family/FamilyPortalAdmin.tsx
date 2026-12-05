@@ -19,7 +19,7 @@ import {
   useAppState,
   withdrawRecordFromFamily,
 } from "@/data/store";
-import { TRACKS, type Record_ } from "@/data/types";
+import { trackLabel, type Record_ } from "@/data/types";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Não foi possível salvar.");
 const PAGE = 10;
@@ -163,7 +163,6 @@ function ReleaseBlock({ studentId }: { studentId: string }) {
   const records = recordsOf(state, studentId);
   const [shown, setShown] = useState(PAGE);
   const [editing, setEditing] = useState<Record_ | null>(null);
-  const trackLabel = (id: string) => TRACKS.find((t) => t.id === id)?.label ?? "";
 
   const withdraw = (id: string) => {
     try {

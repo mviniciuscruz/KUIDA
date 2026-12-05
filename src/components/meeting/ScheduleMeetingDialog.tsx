@@ -27,12 +27,13 @@ import { MEETING_MODE_LABEL, type MeetingMode } from "@/data/types";
 type Guardian = { name: string; whatsapp: string; email: string };
 const EMPTY: Guardian = { name: "", whatsapp: "", email: "" };
 
-export function ScheduleMeetingDialog() {
+/** `preset` abre o agendamento já com o aluno e o assunto (ex.: revisão do plano de inclusão). */
+export function ScheduleMeetingDialog({ preset, triggerLabel }: { preset?: { studentId: string; subject: string }; triggerLabel?: string } = {}) {
   const state = useAppState();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [studentId, setStudentId] = useState("");
-  const [subject, setSubject] = useState("");
+  const [studentId, setStudentId] = useState(preset?.studentId ?? "");
+  const [subject, setSubject] = useState(preset?.subject ?? "");
   const [when, setWhen] = useState("");
   const [mode, setMode] = useState<MeetingMode>("presencial");
   const [guardians, setGuardians] = useState<Guardian[]>([{ ...EMPTY }]);
@@ -42,8 +43,8 @@ export function ScheduleMeetingDialog() {
   const klassName = (id: string) => state.db.classes.find((k) => k.id === id)?.name ?? "";
 
   const reset = () => {
-    setStudentId("");
-    setSubject("");
+    setStudentId(preset?.studentId ?? "");
+    setSubject(preset?.subject ?? "");
     setWhen("");
     setMode("presencial");
     setGuardians([{ ...EMPTY }]);
@@ -77,12 +78,13 @@ export function ScheduleMeetingDialog() {
       onOpenChange={(o) => {
         setOpen(o);
         if (!o) reset();
+        else if (preset) pickStudent(preset.studentId);
       }}
     >
       <DialogTrigger asChild>
         <Button className="min-h-11">
           <CalendarPlus className="size-4" aria-hidden />
-          Agendar reunião
+          {triggerLabel ?? "Agendar reunião"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
