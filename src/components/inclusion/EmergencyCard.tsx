@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EXAMPLE_NOTICE, formatInclusionDay, type EmergencyCard } from "@/data/inclusao";
-import { getEmergencyCardsOfClass, notifyGuardiansOfEmergency, useAppState } from "@/data/store";
+import { getEmergencyCardsOfClass, logInclusionRead, notifyGuardiansOfEmergency, useAppState } from "@/data/store";
 
 function List({ title, items, tone = "" }: { title: string; items: string[]; tone?: string }) {
   if (!items.length) return null;
@@ -102,7 +102,7 @@ export function ClassEmergencyCards({ klassId }: { klassId: string }) {
       </h2>
       <div className="mt-2 flex flex-wrap gap-2">
         {cards.map((c) => (
-          <Button key={c.studentId} variant="outline" className="min-h-11" onClick={() => setOpen(c)}>
+          <Button key={c.studentId} variant="outline" className="min-h-11" onClick={() => { logInclusionRead(c.studentId); setOpen(c); }}>
             {c.studentName}
           </Button>
         ))}

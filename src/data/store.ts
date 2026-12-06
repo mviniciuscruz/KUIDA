@@ -550,7 +550,8 @@ export function visibleAlerts(s: AppState) {
 
 /** Dados de apoio/inclusão só para quem atende o aluno. */
 export function canSeeSupport(s: AppState, student: Student) {
-  if (!student.support) return false;
+  if (s.role === "responsavel") return false;
+  if (!student.support && !s.db.inclusionPlans.some((p) => p.studentId === student.id)) return false;
   if (s.role === "professora") {
     const k = s.db.classes.find((c) => c.id === student.klassId);
     return !!k && (k.teacherId === s.currentTeacherId || k.assistantTeacherId === s.currentTeacherId);
@@ -1620,10 +1621,11 @@ export function setShowMoodToFamily(on: boolean) {
 
 function inclusionAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
   const actor = currentActor(state);
-  let out!: T;
-  setDb((db) => {
-    out = run(db, actor, demoNow());
-  });
+  const db = cloneDb();
+  const out = run(db, actor, demoNow());
+  state = { ...state, db };
+  persist();
+  emit();
   return out;
 }
 

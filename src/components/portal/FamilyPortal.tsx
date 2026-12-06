@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarClock, CheckCircle2, Download, FileText, HeartHandshake, MessageCircleHeart, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { FamilyPeiCard } from "@/components/inclusion/FamilyPeiCard";
 import { initialsOf } from "@/components/people/roles";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -471,6 +472,8 @@ function DocumentsTab({ panel }: { panel: FamilyPanel }) {
           </ul>
         )}
       </Card>
+
+      {panel.inclusionPlan && <Card title="Plano de inclusão — metas e combinados"><FamilyPeiCard view={panel.inclusionPlan} /></Card>}
 
       <Button asChild className="min-h-12 w-full sm:w-auto sm:self-start">
         <Link to="/familia/dossie" search={{ filho: panel.child.studentId }}>

@@ -35,3 +35,6 @@
 - A Person who works at the school reuses the id of her db.teachers entry (new ones get an entry on invite acceptance), because the other rule modules resolve the actor's name and classes through db.teachers and Klass.teacherId/assistantTeacherId.
 - Family-portal (Portal da Família) rules live in src/data/portal.ts as pure functions; Responsável screens read only familyChildren/familyPanel and the familySend… wrappers, never state.db, mirroring the real `familia_meus_filhos`, `familia_painel` and `familia_enviar_recado`.
 - A record reaches the family only through Record_.familyRelease, re-checked on every read (isVisibleToFamily); portal access state lives in db.familyAccess, not Person.children, so profile edits never reset it.
+- Inclusion rules live in inclusao.ts as pure DB/Actor/date functions; store wraps them so confidentiality, versions and medication checks survive SQL migration.
+- Inclusion extends existing support plans; upgraded students use only the inclusion tab, records use RecordTrack without changing the five summary tracks, and the portal receives only familyPeiView after ownChild validates access.
+- Demo medical files persist metadata only; views hide attachments outside management. EmergencyCardView shares physician-copied instructions.

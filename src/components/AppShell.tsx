@@ -17,6 +17,7 @@ import {
   Handshake,
   MapPin,
   UserCog,
+  HeartPulse,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
@@ -40,6 +41,7 @@ const NAV = [
   { to: "/radar", label: "Radar de rematrícula", icon: Radar, mobile: false, retentionOnly: true },
   { to: "/deslocamento", label: "Deslocamento", icon: MapPin, mobile: false, directionOnly: true },
   { to: "/conversas", label: "Conversas", icon: MessageCircle, mobile: false },
+  { to: "/inclusao", label: "Inclusão na escola", icon: HeartPulse, mobile: false, peopleOnly: true },
   { to: "/pessoas", label: "Pessoas", icon: UserCog, mobile: false, peopleOnly: true },
   { to: "/configuracoes", label: "Configurações", icon: Settings, mobile: false },
 ] as const;

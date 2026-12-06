@@ -22,6 +22,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { ClassEmergencyCards, EmergencyCardView } from "@/components/inclusion/EmergencyCard";
+import { getEmergencyCard, getInclusionGoals, guardRecordText } from "@/data/store";
+import { healthCrisisMention } from "@/data/inclusao";
 import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
 import { ROUND_TITLE, type RoundDone } from "@/data/rounds";
 import {
@@ -82,6 +85,8 @@ function RodadaPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   /** perguntas mostradas ao abrir o aluno — não mudam depois do envio */
   const [openQuestions, setOpenQuestions] = useState<SchoolQuestion[]>([]);
+  const [goalId, setGoalId] = useState("sem");
+  const [crisis, setCrisis] = useState(false);
   const [sentId, setSentId] = useState<string | null>(null);
   /** enviados nesta sessão: ficam na lista até a animação de saída terminar */
   const [exiting, setExiting] = useState<string[]>([]);
@@ -137,6 +142,8 @@ function RodadaPage() {
   })();
 
   const openStudent = (s: Student) => {
+    setGoalId("sem");
+    setCrisis(false);
     setOpenQuestions(getQuestionsForStudent(s.id, state));
     setSentId(null);
     setOpenId(s.id);
@@ -157,7 +164,10 @@ function RodadaPage() {
 
   const send = (payload: RoundPayload) => {
     if (!opened || !klass) return;
-    const sub = submitRound({ studentId: opened.id, klassId: klass.id, ...payload });
+    const blocked = payload.kind === "texto" ? guardRecordText(payload.text) : null;
+    if (blocked) { toast.error(blocked); return; }
+    const sub = submitRound({ studentId: opened.id, klassId: klass.id, ...payload, ...(goalId !== "sem" ? { inclusionGoalId: goalId } : {}) });
+    setCrisis(payload.kind === "texto" && !!healthCrisisMention(payload.text));
     if (!sub) {
       toast.error("Só a professora da turma envia áudios da rodada.");
       return;
@@ -215,6 +225,7 @@ function RodadaPage() {
             </Select>
           </div>
 
+          {klass && <ClassEmergencyCards klassId={klass.id} />}
           {!round || !klass ? (
             <EmptyState
               title="Escolha a turma"
@@ -367,6 +378,7 @@ function RodadaPage() {
                 <div className="flex flex-col items-center gap-4 py-6 text-center" role="status">
                   <CheckCircle2 className="size-14 text-primary" aria-hidden />
                   <p className="text-lg font-semibold">Enviado. A coordenação vai revisar.</p>
+                  {crisis && <div className="w-full text-left"><p role="status" className="mb-2 text-sm">O Guardião abriu um alerta de saúde para a coordenação.</p>{(() => { const card = getEmergencyCard(opened.id, state); return card ? <EmergencyCardView card={card} /> : <p>Sem cartão cadastrado. Em urgência, ligue 192 e avise a família.</p>; })()}</div>}
                   {nextPending ? (
                     <Button
                       size="lg"
@@ -405,6 +417,7 @@ function RodadaPage() {
                       </ul>
                     </section>
                   )}
+                  {getInclusionGoals(opened.id, state).length > 0 && <div><label className="mb-1 block text-sm font-semibold" htmlFor="rodada-meta">Plano de inclusão · meta deste relato</label><Select value={goalId} onValueChange={setGoalId}><SelectTrigger id="rodada-meta" className="min-h-11 w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="sem">Sem meta específica</SelectItem>{getInclusionGoals(opened.id, state).map((g) => <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>)}</SelectContent></Select></div>}
                   <AudioRecorder
                     key={opened.id}
                     studentName={firstName(opened.name)}

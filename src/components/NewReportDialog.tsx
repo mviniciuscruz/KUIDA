@@ -6,7 +6,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { saveRecords, splitReport, useAppState, visibleClasses } from "@/data/store";
-import type { TrackId } from "@/data/types";
+import type { RecordTrack } from "@/data/types";
+import { getEmergencyCard, getInclusionGoals, guardRecordText, getInclusionBadges } from "@/data/store";
+import { EmergencyCardView } from "@/components/inclusion/EmergencyCard";
 import { TRACKS } from "@/data/types";
 
 export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
@@ -16,9 +18,13 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
   const [klassId, setKlassId] = useState(classes[0]?.id ?? "");
   const [text, setText] = useState("");
   const [step, setStep] = useState<"texto" | "confirmar">("texto");
-  const [drafts, setDrafts] = useState<{ studentId: string; name: string; text: string; track: TrackId }[]>([]);
+  const [drafts, setDrafts] = useState<{ studentId: string; name: string; text: string; track: RecordTrack; inclusionGoalId?: string }[]>([]);
+
+  const [crisisIds, setCrisisIds] = useState<string[]>([]);
 
   function analyze() {
+    const blocked = guardRecordText(text);
+    if (blocked) { toast.error(blocked); return; }
     const parts = splitReport(state, klassId, text);
     if (!parts.length) {
       toast.error("Não encontrei nomes de alunos desta turma no texto. Revise e tente novamente.");
@@ -31,7 +37,8 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
   function confirm() {
     const klass = classes.find((k) => k.id === klassId);
     if (!klass) return;
-    saveRecords(
+    try {
+    const result = saveRecords(
       drafts.map((d) => ({
         studentId: d.studentId,
         klassId,
@@ -39,21 +46,24 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
         date: "2026-10-10",
         text: d.text,
         track: d.track,
-        isSupportData: false,
+        isSupportData: d.track === "inclusao",
+        ...(d.inclusionGoalId ? { inclusionGoalId: d.inclusionGoalId } : {}),
       })),
     );
     toast.success(`${drafts.length} registros salvos`);
+    if (result.crisisStudentIds.length) { setCrisisIds(result.crisisStudentIds); return; }
     setOpen(false);
     setStep("texto");
     setText("");
     setDrafts([]);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
   }
 
   const example =
     "Hoje a Alice recortou sozinha pela primeira vez, seguindo a linha do desenho. O Miguel chorou na chegada pela terceira vez na semana. No parque, o Théo empurrou um colega; conversei com os dois.";
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setCrisisIds([]); setStep("texto"); setText(""); setDrafts([]); } }}>
       <DialogTrigger asChild>
         {trigger ?? <Button>
           <Mic className="size-4" aria-hidden />
@@ -70,7 +80,7 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
           </DialogDescription>
         </DialogHeader>
 
-        {step === "texto" ? (
+        {crisisIds.length ? <div className="space-y-3"><p role="status">Registro salvo. O Guardião abriu um alerta para a coordenação sobre uma possível crise de saúde.</p>{crisisIds.map((id) => { const card = getEmergencyCard(id, state); return card ? <EmergencyCardView key={id} card={card} /> : <p key={id}>Sem cartão de emergência cadastrado. Em urgência, ligue 192 e avise a família.</p>; })}</div> : step === "texto" ? (
           <div className="space-y-4">
             <div>
               <label className="mb-1.5 block text-sm font-medium" htmlFor="turma-relato">
@@ -142,7 +152,7 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
                     value={d.track}
                     onValueChange={(v) =>
                       setDrafts((prev) =>
-                        prev.map((p, idx) => (idx === i ? { ...p, track: v as TrackId } : p)),
+                        prev.map((p, idx) => (idx === i ? { ...p, track: v as RecordTrack } : p)),
                       )
                     }
                   >
@@ -150,6 +160,7 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      {getInclusionBadges(d.studentId, state).plan && <SelectItem value="inclusao">Plano de inclusão</SelectItem>}
                       {TRACKS.map((t) => (
                         <SelectItem key={t.id} value={t.id}>
                           {t.label}
@@ -158,6 +169,7 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
                     </SelectContent>
                   </Select>
                 </div>
+                {d.track === "inclusao" && <Select value={d.inclusionGoalId ?? "sem"} onValueChange={(v) => setDrafts((list) => list.map((p, idx) => idx === i ? { ...p, inclusionGoalId: v === "sem" ? undefined : v } : p))}><SelectTrigger className="mt-2 w-full" aria-label={`Meta de ${d.name}`}><SelectValue placeholder="Meta (opcional)" /></SelectTrigger><SelectContent><SelectItem value="sem">Sem meta específica</SelectItem>{getInclusionGoals(d.studentId, state).map((g) => <SelectItem key={g.id} value={g.id}>{g.label}</SelectItem>)}</SelectContent></Select>}
               </div>
             ))}
             <p className="rounded-xl bg-surface p-3 text-xs text-muted-foreground">
@@ -168,7 +180,7 @@ export function NewReportDialog({ trigger }: { trigger?: ReactNode }) {
         )}
 
         <DialogFooter>
-          {step === "texto" ? (
+          {crisisIds.length ? <Button onClick={() => { setOpen(false); setCrisisIds([]); setStep("texto"); setText(""); setDrafts([]); }}>Concluir</Button> : step === "texto" ? (
             <Button onClick={analyze} disabled={!text.trim() || !klassId}>
               Separar por aluno
             </Button>

@@ -17,6 +17,7 @@ import { Route as ConversasRouteImport } from './routes/conversas'
 import { Route as DeslocamentoRouteImport } from './routes/deslocamento'
 import { Route as FamiliaRouteImport } from './routes/familia'
 import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
+import { Route as InclusaoRouteImport } from './routes/inclusao'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as PessoasRouteImport } from './routes/pessoas'
@@ -73,6 +74,11 @@ const FamiliaRoute = FamiliaRouteImport.update({
 const FichaFamiliaRoute = FichaFamiliaRouteImport.update({
   id: '/ficha-familia',
   path: '/ficha-familia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InclusaoRoute = InclusaoRouteImport.update({
+  id: '/inclusao',
+  path: '/inclusao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/deslocamento': typeof DeslocamentoRoute
   '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/pessoas': typeof PessoasRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/deslocamento': typeof DeslocamentoRoute
   '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/pessoas': typeof PessoasRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/deslocamento': typeof DeslocamentoRoute
   '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
+  '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/pessoas': typeof PessoasRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/deslocamento'
     | '/familia'
     | '/ficha-familia'
+    | '/inclusao'
     | '/login'
     | '/mcp'
     | '/pessoas'
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/deslocamento'
     | '/familia'
     | '/ficha-familia'
+    | '/inclusao'
     | '/login'
     | '/mcp'
     | '/pessoas'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/deslocamento'
     | '/familia'
     | '/ficha-familia'
+    | '/inclusao'
     | '/login'
     | '/mcp'
     | '/pessoas'
@@ -337,6 +349,7 @@ export interface RootRouteChildren {
   DeslocamentoRoute: typeof DeslocamentoRoute
   FamiliaRoute: typeof FamiliaRoute
   FichaFamiliaRoute: typeof FichaFamiliaRoute
+  InclusaoRoute: typeof InclusaoRoute
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
   PessoasRoute: typeof PessoasRoute
@@ -412,6 +425,13 @@ declare module '@tanstack/react-router' {
       path: '/ficha-familia'
       fullPath: '/ficha-familia'
       preLoaderRoute: typeof FichaFamiliaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inclusao': {
+      id: '/inclusao'
+      path: '/inclusao'
+      fullPath: '/inclusao'
+      preLoaderRoute: typeof InclusaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -545,6 +565,7 @@ const rootRouteChildren: RootRouteChildren = {
   DeslocamentoRoute: DeslocamentoRoute,
   FamiliaRoute: FamiliaRoute,
   FichaFamiliaRoute: FichaFamiliaRoute,
+  InclusaoRoute: InclusaoRoute,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
   PessoasRoute: PessoasRoute,

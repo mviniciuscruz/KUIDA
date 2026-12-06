@@ -29,3 +29,9 @@
 # Child's family (Família da criança)
 - [x] Data layer, 8 seeded families, rules (who fills, who sees, communications, no reports, court restriction, access log, no documents without family review) and tests.
 - [x] "Família" section at the top of the student page, family preview, Direção editing, teacher correction suggestion, Turmas "Datas comemorativas".
+
+# Inclusão e cuidados
+- [x] Local types, migrated demo examples and pure rules for case study, versioned PEI/PAEE, supports, health and legal checklist.
+- [x] Student tab, school panel, library, emergency cards, teacher record/round goals and released family PEI.
+- [x] Rule tests (28 new), full suite (261 passing) and signed-in desktop/mobile central-flow verification.
+- [x] Emergency cards on Rodada and the class student list; no dedicated Chamada screen exists in this prototype.

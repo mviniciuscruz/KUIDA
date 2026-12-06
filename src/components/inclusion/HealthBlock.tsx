@@ -14,6 +14,7 @@ import {
   FOOD_EVENTS_WARNING,
   HEALTH_MODELS,
   INCLUSION_MSG,
+  INCLUSION_DEMO_DAY,
   NO_MEDICATION_WITHOUT_PAPERS,
   SCHOOL_DOES_NOT_DIAGNOSE,
   formatInclusionDay,
@@ -117,7 +118,7 @@ function ConditionSection({ studentId, view, canManage }: { studentId: string; v
             <Checkbox id="saude-consentimento" checked={consent} onCheckedChange={(v) => setConsent(v === true)} />
             A família consentiu que a escola guarde estes dados de saúde (LGPD, art. 11 e art. 14)
           </label>
-          <Button className="min-h-11" onClick={() => run(() => saveHealthCondition(studentId, { conditionByFamily: text, familyConsent: consent }), "Condição informada salva.")}>
+          <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => saveHealthCondition(studentId, { conditionByFamily: text, familyConsent: consent }), "Condição informada salva.")}>
             Salvar
           </Button>
         </>
@@ -131,7 +132,7 @@ function ConditionSection({ studentId, view, canManage }: { studentId: string; v
 
 function validity(validUntil: string | undefined | null) {
   if (!validUntil) return null;
-  const expired = validUntil < "2026-10-10";
+  const expired = validUntil < INCLUSION_DEMO_DAY;
   return (
     <Badge className={expired ? "bg-attention-soft text-attention-foreground" : "bg-secondary text-secondary-foreground"}>
       {expired ? "Venceu em" : "Válido até"} {formatInclusionDay(validUntil)}
@@ -168,7 +169,7 @@ function DocumentsSection({ studentId, view }: { studentId: string; view: Health
       title="Documentos do médico"
       hint="Relatório ou plano do médico é obrigatório para medicação e para o plano de emergência. Só a coordenação e a direção abrem."
       action={
-        <Button variant="outline" className="min-h-11" onClick={() => setAdding(true)}>
+        <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => setAdding(true)}>
           <Plus className="size-4" aria-hidden />
           Anexar documento
         </Button>
@@ -189,7 +190,7 @@ function DocumentsSection({ studentId, view }: { studentId: string; view: Health
               </div>
               <Button
                 variant="ghost"
-                className="min-h-11"
+                className="min-h-11 h-auto whitespace-normal"
                 onClick={() => {
                   logMedicalDocumentRead(studentId, d.id);
                   toast.info("Na demonstração o arquivo não é guardado. A abertura ficou no histórico de acessos.");
@@ -225,17 +226,17 @@ function DocumentsSection({ studentId, view }: { studentId: string; view: Health
               </Select>
             </Field>
             <Field id="doc-titulo" label="Título">
-              <Input id="doc-titulo" className="min-h-11" value={title} onChange={(e) => setTitle(e.target.value)} />
+              <Input id="doc-titulo" className="min-h-11 h-auto whitespace-normal" value={title} onChange={(e) => setTitle(e.target.value)} />
             </Field>
             <Field id="doc-arquivo" label="Arquivo">
-              <Input id="doc-arquivo" type="file" className="min-h-11" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
+              <Input id="doc-arquivo" type="file" className="min-h-11 h-auto whitespace-normal" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} />
             </Field>
             <Field id="doc-validade" label={kind === "laudo" ? "Validade (opcional)" : "Validade"}>
-              <Input id="doc-validade" type="date" className="min-h-11" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+              <Input id="doc-validade" type="date" className="min-h-11 h-auto whitespace-normal" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
             </Field>
           </div>
           <DialogFooter>
-            <Button className="min-h-11" onClick={save}>
+            <Button className="min-h-11 h-auto whitespace-normal" onClick={save}>
               Anexar
             </Button>
           </DialogFooter>
@@ -250,6 +251,7 @@ const toLines = (text: string) => text.split("\n");
 function EmergencySection({ studentId, view }: { studentId: string; view: HealthCareView }) {
   const plan = view.emergencyPlan;
   const [editing, setEditing] = useState(false);
+  const [isExample, setIsExample] = useState(!!plan?.isExample);
   const docs = (view.documents ?? []).filter((d) => d.kind === "plano_medico" || d.kind === "relatorio_medico");
   const [form, setForm] = useState({
     warningSigns: plan?.warningSigns.join("\n") ?? "",
@@ -263,6 +265,7 @@ function EmergencySection({ studentId, view }: { studentId: string; view: Health
   const set = (p: Partial<typeof form>) => setForm((f) => ({ ...f, ...p }));
   const useModel = (id: string) => {
     const m = HEALTH_MODELS.find((x) => x.id === id);
+    if (m) setIsExample(true);
     if (m) set({ warningSigns: m.warningSigns.join("\n"), steps: m.steps.join("\n"), dontDo: m.dontDo.join("\n"), rescueMedication: m.rescueMedication });
   };
   const save = () => {
@@ -271,7 +274,7 @@ function EmergencySection({ studentId, view }: { studentId: string; view: Health
       return { label: label ?? "", phone: phone ?? "" };
     });
     const ok = run(
-      () => saveEmergencyPlan(studentId, { warningSigns: toLines(form.warningSigns), steps: toLines(form.steps), dontDo: toLines(form.dontDo), rescueMedication: form.rescueMedication, rescueLocation: form.rescueLocation, contacts, documentId: form.documentId }),
+      () => saveEmergencyPlan(studentId, { warningSigns: toLines(form.warningSigns), steps: toLines(form.steps), dontDo: toLines(form.dontDo), rescueMedication: form.rescueMedication, rescueLocation: form.rescueLocation, contacts, documentId: form.documentId, isExample }),
       "Plano de emergência revisado.",
     );
     if (ok) setEditing(false);
@@ -287,7 +290,7 @@ function EmergencySection({ studentId, view }: { studentId: string; view: Health
       hint="Copiado do documento do médico e revisado pela coordenação. Vira o cartão de emergência da professora."
       action={
         view.canManage ? (
-          <Button variant="outline" className="min-h-11" onClick={() => setEditing(true)}>
+          <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => setEditing(true)}>
             {plan ? "Revisar plano" : "Escrever plano"}
           </Button>
         ) : undefined
@@ -345,15 +348,15 @@ function EmergencySection({ studentId, view }: { studentId: string; view: Health
             {area("plano-passos", "O que fazer, passo a passo", "steps", 6)}
             {area("plano-nao", "O que NÃO fazer", "dontDo")}
             <Field id="plano-med" label="Medicação de resgate">
-              <Input id="plano-med" className="min-h-11" value={form.rescueMedication} onChange={(e) => set({ rescueMedication: e.target.value })} />
+              <Input id="plano-med" className="min-h-11 h-auto whitespace-normal" value={form.rescueMedication} onChange={(e) => set({ rescueMedication: e.target.value })} />
             </Field>
             <Field id="plano-onde" label="Onde fica guardada">
-              <Input id="plano-onde" className="min-h-11" value={form.rescueLocation} onChange={(e) => set({ rescueLocation: e.target.value })} />
+              <Input id="plano-onde" className="min-h-11 h-auto whitespace-normal" value={form.rescueLocation} onChange={(e) => set({ rescueLocation: e.target.value })} />
             </Field>
             {area("plano-contatos", "Quem ligar (nome — telefone, um por linha)", "contacts", 3)}
           </div>
           <DialogFooter>
-            <Button className="min-h-11" onClick={save}>
+            <Button className="min-h-11 h-auto whitespace-normal" onClick={save}>
               Salvar plano revisado
             </Button>
           </DialogFooter>
@@ -363,7 +366,7 @@ function EmergencySection({ studentId, view }: { studentId: string; view: Health
   );
 }
 
-function MedicationItem({ studentId, med, view }: { studentId: string; med: MedicationView; view: HealthCareView }) {
+function MedicationItem({ studentId, med, view, onEdit }: { studentId: string; med: MedicationView; view: HealthCareView; onEdit: () => void }) {
   const [note, setNote] = useState("");
   const row = (label: string, value: string) => (
     <p className="text-sm">
@@ -391,8 +394,9 @@ function MedicationItem({ studentId, med, view }: { studentId: string; med: Medi
           <Badge className="bg-attention-soft text-attention-foreground">Sem autorização do responsável</Badge>
         )}
       </div>
+      {view.canManage && <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={onEdit}>Editar / renovar receita</Button>}
       {view.canManage && !med.authorization && med.prescriptionDocId && (
-        <Button variant="outline" className="min-h-11" onClick={() => run(() => simulateMedicationAuthorization(studentId, med.id), "Autorização assinada (simulação).")}>
+        <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => simulateMedicationAuthorization(studentId, med.id), "Autorização assinada (simulação).")}>
           Simular assinatura do responsável
           <span className="rounded-full bg-honey px-1.5 text-[11px] font-semibold text-honey-foreground">Demonstração</span>
         </Button>
@@ -407,7 +411,7 @@ function MedicationItem({ studentId, med, view }: { studentId: string; med: Medi
           <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <Input aria-label={`Observação da administração de ${med.name}`} className="min-h-11 bg-card" placeholder="Observação (opcional)" value={note} onChange={(e) => setNote(e.target.value)} />
             <Button
-              className="min-h-11"
+              className="min-h-11 h-auto whitespace-normal"
               onClick={() => {
                 if (run(() => registerAdministration(studentId, med.id, note), "Administração registrada.")) setNote("");
               }}
@@ -437,17 +441,18 @@ function MedicationItem({ studentId, med, view }: { studentId: string; med: Medi
 
 function MedicationSection({ studentId, view }: { studentId: string; view: HealthCareView }) {
   const [adding, setAdding] = useState(false);
+  const [editId, setEditId] = useState<string | undefined>();
   const prescriptions = (view.documents ?? []).filter((d) => d.kind === "prescricao");
   const empty = { name: "", dose: "", time: "", route: "", location: "", prescriptionDocId: "" };
   const [form, setForm] = useState(empty);
   const input = (id: string, label: string, key: keyof typeof empty) => (
     <Field id={id} label={label}>
-      <Input id={id} className="min-h-11" value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
+      <Input id={id} className="min-h-11 h-auto whitespace-normal" value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
     </Field>
   );
   const save = () => {
     const { prescriptionDocId, ...rest } = form;
-    if (run(() => saveMedication(studentId, { ...rest, ...(prescriptionDocId ? { prescriptionDocId } : {}) }), "Medicação salva.")) {
+    if (run(() => saveMedication(studentId, { ...rest, ...(editId ? { id: editId } : {}), ...(prescriptionDocId ? { prescriptionDocId } : {}) }), "Medicação salva.")) {
       setAdding(false);
       setForm(empty);
     }
@@ -458,7 +463,7 @@ function MedicationSection({ studentId, view }: { studentId: string; view: Healt
       hint="Só com a receita anexada e a autorização assinada do responsável."
       action={
         view.canManage ? (
-          <Button variant="outline" className="min-h-11" onClick={() => setAdding(true)}>
+          <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => { setEditId(undefined); setForm(empty); setAdding(true); }}>
             <Plus className="size-4" aria-hidden />
             Adicionar medicação
           </Button>
@@ -471,7 +476,7 @@ function MedicationSection({ studentId, view }: { studentId: string; view: Healt
       ) : (
         <ul className="space-y-3">
           {view.medications.map((m) => (
-            <MedicationItem key={m.id} studentId={studentId} med={m} view={view} />
+            <MedicationItem key={m.id} studentId={studentId} med={m} view={view} onEdit={() => { setEditId(m.id); setForm({ name: m.name, dose: m.dose, time: m.time, route: m.route, location: m.location, prescriptionDocId: m.prescriptionDocId ?? "" }); setAdding(true); }} />
           ))}
         </ul>
       )}
@@ -504,7 +509,7 @@ function MedicationSection({ studentId, view }: { studentId: string; view: Healt
             </Field>
           </div>
           <DialogFooter>
-            <Button className="min-h-11" onClick={save}>
+            <Button className="min-h-11 h-auto whitespace-normal" onClick={save}>
               Salvar
             </Button>
           </DialogFooter>
@@ -529,9 +534,9 @@ function FoodSection({ studentId, view }: { studentId: string; view: HealthCareV
             Cardápio especial
           </label>
           <Field id="alim-obs" label="Observação">
-            <Input id="alim-obs" className="min-h-11" value={food.note} onChange={(e) => setFood((f) => ({ ...f, note: e.target.value }))} />
+            <Input id="alim-obs" className="min-h-11 h-auto whitespace-normal" value={food.note} onChange={(e) => setFood((f) => ({ ...f, note: e.target.value }))} />
           </Field>
-          <Button className="min-h-11" onClick={() => run(() => saveFoodCare(studentId, food), "Alimentação salva.")}>
+          <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => saveFoodCare(studentId, food), "Alimentação salva.")}>
             Salvar alimentação
           </Button>
         </>
@@ -586,10 +591,10 @@ function LeavesSection({ studentId, view }: { studentId: string; view: HealthCar
               </Select>
             </Field>
             <Field id="afa-de" label="De">
-              <Input id="afa-de" type="date" className="min-h-11" value={form.from} onChange={(e) => setForm((f) => ({ ...f, from: e.target.value }))} />
+              <Input id="afa-de" type="date" className="min-h-11 h-auto whitespace-normal" value={form.from} onChange={(e) => setForm((f) => ({ ...f, from: e.target.value }))} />
             </Field>
             <Field id="afa-ate" label="Até">
-              <Input id="afa-ate" type="date" className="min-h-11" value={form.to} onChange={(e) => setForm((f) => ({ ...f, to: e.target.value }))} />
+              <Input id="afa-ate" type="date" className="min-h-11 h-auto whitespace-normal" value={form.to} onChange={(e) => setForm((f) => ({ ...f, to: e.target.value }))} />
             </Field>
           </div>
           <Field id="afa-plano" label="Plano de atividades combinado">
@@ -597,7 +602,7 @@ function LeavesSection({ studentId, view }: { studentId: string; view: HealthCar
           </Field>
           <Button
             variant="secondary"
-            className="min-h-11"
+            className="min-h-11 h-auto whitespace-normal"
             onClick={() => {
               if (run(() => addHealthLeave(studentId, form), "Afastamento registrado.")) setForm(empty);
             }}

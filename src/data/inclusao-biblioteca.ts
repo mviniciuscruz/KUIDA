@@ -150,7 +150,7 @@ export const SUPPORT_CARDS: SupportCard[] = [
       "Não pedir leitura em voz alta para a turma sem combinar antes.",
       "Não encher o caderno de correções em vermelho.",
     ],
-    sources: ["Lei 14.254/2021", LBI, CAST],
+    sources: ["Lei 14.254/2021 (acompanhamento para dislexia e dificuldades de leitura e escrita)", LBI, CAST],
   },
   {
     id: "apoio-sensorial",

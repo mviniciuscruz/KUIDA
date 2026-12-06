@@ -86,7 +86,7 @@ export function PlanBlock({ studentId, view, canManage }: { studentId: string; v
         }
         action={
           canManage ? (
-            <Button className="min-h-11" onClick={() => run(() => startInclusionPlan(studentId), "Estudo de caso iniciado.")}>
+            <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => startInclusionPlan(studentId), "Estudo de caso iniciado.")}>
               Iniciar estudo de caso
             </Button>
           ) : undefined
@@ -107,12 +107,13 @@ export function PlanBlock({ studentId, view, canManage }: { studentId: string; v
         <ol className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {STEPS.map((label, i) => (
             <li key={label}>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 onClick={() => setStep(i)}
                 aria-current={step === i ? "step" : undefined}
                 className={cn(
-                  "focus-calm grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm",
+                  "focus-calm grid min-h-12 h-auto whitespace-normal w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm",
                   step === i ? "border-primary bg-secondary font-semibold" : "border-border bg-surface",
                 )}
               >
@@ -120,7 +121,7 @@ export function PlanBlock({ studentId, view, canManage }: { studentId: string; v
                   {view.stepsDone[i] ? <Check className="size-3.5" aria-label="concluído" /> : i + 1}
                 </span>
                 <span>{label}</span>
-              </button>
+              </Button>
             </li>
           ))}
         </ol>
@@ -206,11 +207,11 @@ function CaseStudyStep({ studentId, view, canManage }: StepProps) {
 
       {canManage && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" className="min-h-11" onClick={() => run(() => saveCaseStudy(studentId, input), "Estudo de caso salvo.")}>
+          <Button variant="secondary" className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => saveCaseStudy(studentId, input), "Estudo de caso salvo.")}>
             Salvar
           </Button>
           {!cs.concludedAt && (
-            <Button className="min-h-11" onClick={() => run(() => concludeCaseStudy(studentId, input), "Estudo de caso concluído.")}>
+            <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => concludeCaseStudy(studentId, input), "Estudo de caso concluído.")}>
               Concluir estudo de caso
             </Button>
           )}
@@ -272,7 +273,7 @@ function PeiStep({ studentId, view, canManage }: StepProps) {
           </p>
         </div>
         {canManage && (
-          <Button className="min-h-11" onClick={() => setEditing(true)}>
+          <Button className="min-h-11 h-auto whitespace-normal" onClick={() => setEditing(true)}>
             {current ? `Editar (gera a versão ${current.version + 1})` : "Escrever o documento"}
           </Button>
         )}
@@ -301,18 +302,18 @@ function PeiStep({ studentId, view, canManage }: StepProps) {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {familyVersion && (
-                <Button variant="outline" className="min-h-11" onClick={() => setPreview(true)}>
+                <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => setPreview(true)}>
                   <Eye className="size-4" aria-hidden />
                   Ver como a família
                 </Button>
               )}
               {canManage && !releasedCurrent && (
-                <Button className="min-h-11" onClick={() => run(() => releasePeiToFamily(studentId), "Versão liberada para a família.")}>
+                <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => releasePeiToFamily(studentId), "Versão liberada para a família.")}>
                   Liberar a versão {current.version} para a família
                 </Button>
               )}
               {canManage && familyVersion && (
-                <Button variant="ghost" className="min-h-11" onClick={() => run(() => withdrawPeiFromFamily(studentId), "Versão recolhida.")}>
+                <Button variant="ghost" className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => withdrawPeiFromFamily(studentId), "Versão recolhida.")}>
                   Recolher
                 </Button>
               )}
@@ -469,7 +470,7 @@ function PeiEditor({ studentId, current, onClose }: { studentId: string; current
             </fieldset>
           ))}
 
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => setGoals((list) => [...list, newGoal()])}>
+          <Button type="button" variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => setGoals((list) => [...list, newGoal()])}>
             <Plus className="size-4" aria-hidden />
             Adicionar meta
           </Button>
@@ -486,10 +487,10 @@ function PeiEditor({ studentId, current, onClose }: { studentId: string; current
         </div>
 
         <DialogFooter>
-          <Button variant="outline" className="min-h-11" onClick={onClose}>
+          <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={onClose}>
             Cancelar
           </Button>
-          <Button className="min-h-11" onClick={save}>
+          <Button className="min-h-11 h-auto whitespace-normal" onClick={save}>
             Salvar como nova versão
           </Button>
         </DialogFooter>
@@ -532,7 +533,7 @@ function SupportsStep({ studentId, view, canManage }: StepProps) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="apoio-nome">Profissional designado</Label>
-              <Input id="apoio-nome" className="min-h-11" readOnly={!canManage} placeholder={canManage ? "Deixe em branco enquanto não houver" : "Ainda não designado"} value={sp.assignedName ?? ""} onChange={(e) => setS((p) => ({ ...p, supportProfessional: { ...p.supportProfessional, assignedName: e.target.value } }))} />
+              <Input id="apoio-nome" className="min-h-11 h-auto whitespace-normal" readOnly={!canManage} placeholder={canManage ? "Deixe em branco enquanto não houver" : "Ainda não designado"} value={sp.assignedName ?? ""} onChange={(e) => setS((p) => ({ ...p, supportProfessional: { ...p.supportProfessional, assignedName: e.target.value } }))} />
             </div>
           </>
         )}
@@ -552,7 +553,7 @@ function SupportsStep({ studentId, view, canManage }: StepProps) {
       {text("adapt-ta", "Tecnologia assistiva", "assistiveTech", "Ex.: prancha de comunicação, leitor de tela, tablet")}
 
       {canManage && (
-        <Button className="min-h-11" onClick={() => run(() => saveInclusionSupports(studentId, s), "Apoios e adaptações salvos.")}>
+        <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => saveInclusionSupports(studentId, s), "Apoios e adaptações salvos.")}>
           Salvar apoios e adaptações
         </Button>
       )}
@@ -572,13 +573,13 @@ function SupportsStep({ studentId, view, canManage }: StepProps) {
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           {canManage && (
-            <Button variant="outline" className="min-h-11" onClick={() => run(() => generateDeviceOpinion(studentId), "Parecer gerado.")}>
+            <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => generateDeviceOpinion(studentId), "Parecer gerado.")}>
               <Sparkles className="size-4" aria-hidden />
               {opinion ? "Gerar de novo" : "Gerar parecer"}
             </Button>
           )}
           {opinion && !opinion.signedBy && state.role === "coordenacao" && (
-            <Button className="min-h-11" onClick={() => run(() => signDeviceOpinion(studentId), "Parecer assinado.")}>
+            <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => signDeviceOpinion(studentId), "Parecer assinado.")}>
               Assinar
             </Button>
           )}
@@ -615,7 +616,7 @@ function FollowStep({ studentId, view, canManage }: StepProps) {
           <Textarea id="revisao-nota" rows={2} className="bg-card" value={note} placeholder="O que foi revisto com a família e com a professora" onChange={(e) => setNote(e.target.value)} />
           <Button
             variant="secondary"
-            className="min-h-11"
+            className="min-h-11 h-auto whitespace-normal"
             onClick={() =>
               run(() => {
                 addInclusionReview(studentId, note);

@@ -170,6 +170,7 @@ export const isLoginPath = (pathname: string) => pathname === "/login" || pathna
 export function canOpenPath(role: Role | null, pathname: string): boolean {
   if (isLoginPath(pathname)) return true;
   if (!role) return false;
+  if (pathname === "/inclusao") return role === "coordenacao" || role === "direcao";
   return role === "responsavel" ? isFamilyPath(pathname) : !isFamilyPath(pathname);
 }
 

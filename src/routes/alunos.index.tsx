@@ -4,6 +4,8 @@ import { Search, HeartHandshake, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
+import { InclusionBadges } from "@/components/inclusion/InclusionBadges";
+import { ClassEmergencyCards } from "@/components/inclusion/EmergencyCard";
 import { SituationBadge } from "@/components/SituationBadge";
 import { Input } from "@/components/ui/input";
 import {
@@ -108,6 +110,7 @@ function AlunosPage() {
         </Select>
       </div>
 
+      {klassId !== "todas" && <ClassEmergencyCards klassId={klassId} />}
       {students.length === 0 ? (
         <EmptyState
           title="Nenhum aluno encontrado"
@@ -129,7 +132,8 @@ function AlunosPage() {
                     <p className="text-xs text-muted-foreground">
                       {klass?.name} · Responsável: {s.guardianName}
                     </p>
-                    {canSeeSupport(state, s) && (
+                    <InclusionBadges studentId={s.id} className="mt-1.5" />
+                    {canSeeSupport(state, s) && !state.db.inclusionPlans.some((p) => p.studentId === s.id) && (
                       <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
                         <HeartHandshake className="size-3" aria-hidden />
                         Perfil de apoio

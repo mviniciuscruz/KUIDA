@@ -33,6 +33,9 @@ import {
   useAppState,
 } from "@/data/store";
 import { StudentGrades } from "@/components/academic/StudentGrades";
+import { InclusionSection } from "@/components/inclusion/InclusionSection";
+import { InclusionBadges } from "@/components/inclusion/InclusionBadges";
+import { canSeeInclusion, getInclusionBadges } from "@/data/store";
 import { FamilyCircleSection } from "@/components/family/FamilyCircleSection";
 import { FamilyPortalAdmin } from "@/components/family/FamilyPortalAdmin";
 import { canReleaseToFamily, isVisibleToFamily } from "@/data/portal";
@@ -95,13 +98,15 @@ function StudentPage() {
   const teacher = state.db.teachers.find((t) => t.id === klass.teacherId);
   const showSupport = canSeeSupport(state, student);
   const recs = sharedRecommendations(state, student.id);
-  const showApoio = showSupport || recs.length > 0;
+  const hasInclusionPlan = getInclusionBadges(student.id, state).plan;
+  const showInclusion = canSeeInclusion(student.id, state);
+  const showApoio = (showSupport && !hasInclusionPlan) || recs.length > 0;
   const records = recordsOf(state, student.id);
   const showTestimonials = state.role !== "psicologa";
   const newTestimonials = showTestimonials ? getNewTestimonialsCount(state, student.id) : 0;
   const showGrades = canSeeAcademic(state);
   const showPortal = canReleaseToFamily(state);
-  const tabs = ["linha", ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
+  const tabs = ["linha", ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
   const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
@@ -118,14 +123,14 @@ function StudentPage() {
       <PageHeader
         title={student.name}
         description={`${klass.name} · ${klass.ageRange} · Professora ${teacher?.name} · Responsável: ${student.guardianName}`}
-        action={
-          showSupport ? (
+        action={<div className="flex flex-wrap gap-2"><InclusionBadges studentId={student.id} />{
+          showSupport && !hasInclusionPlan ? (
             <Badge className="gap-1.5 bg-secondary text-secondary-foreground">
               <HeartHandshake className="size-3.5" aria-hidden />
               {state.db.school.planName} ativo
             </Badge>
-          ) : undefined
-        }
+          ) : null
+        }</div>}
       />
 
       <FamilyCircleSection studentId={student.id} />
@@ -133,6 +138,7 @@ function StudentPage() {
       <Tabs key={`${student.id}-${initialTab}`} defaultValue={initialTab}>
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
+          {showInclusion && <TabsTrigger value="inclusao">Inclusão e cuidados</TabsTrigger>}
           {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
           {showGrades && <TabsTrigger value="notas">Notas e faltas</TabsTrigger>}
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
@@ -167,6 +173,7 @@ function StudentPage() {
           <Timeline studentId={student.id} />
         </TabsContent>
 
+        {showInclusion && <TabsContent value="inclusao"><InclusionSection studentId={student.id} /></TabsContent>}
         {showApoio && (
           <TabsContent value="apoio">
             {recs.length > 0 && (
@@ -176,7 +183,7 @@ function StudentPage() {
                 {recs.map((r) => <p key={r.id} className="mb-2 text-sm leading-relaxed">{r.text}</p>)}
               </section>
             )}
-            {showSupport && <SupportTab studentId={student.id} />}
+            {showSupport && !hasInclusionPlan && <SupportTab studentId={student.id} />}
           </TabsContent>
         )}
 

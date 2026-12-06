@@ -22,8 +22,8 @@ export function InclusionSection({ studentId }: { studentId: string }) {
   return (
     <div className="space-y-4">
       <section className="card-calm bg-surface p-4" aria-label="Princípios do módulo">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <ul className="min-w-0 flex-1 space-y-1.5 text-sm text-muted-foreground">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+          <ul className="min-w-0 w-full sm:flex-1 space-y-1.5 text-sm text-muted-foreground">
             {INCLUSION_PRINCIPLES.map((p) => (
               <li key={p} className="flex gap-2">
                 <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />

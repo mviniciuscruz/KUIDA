@@ -133,7 +133,7 @@ const stamp = (d: Date) => `${dayOf(d)}T${p2(d.getHours())}:${p2(d.getMinutes())
 
 function addDays(day: string, n: number) {
   const [y, m, d] = day.split("-").map(Number);
-  return dayOf(new Date(y!, m! - 1, d! + n));
+  return dayOf(new Date(y ?? 2026, (m ?? 1) - 1, (d ?? 1) + n));
 }
 
 export const formatInclusionDay = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
@@ -706,7 +706,7 @@ function prescriptionOf(care: HealthCare, med: SchoolMedication) {
 /** Por que a administração não pode ser registrada — ou null quando pode. */
 export function administrationBlock(care: HealthCare, med: SchoolMedication, today: string): string | null {
   const prescription = prescriptionOf(care, med);
-  if (!prescription || !med.authorization) return INCLUSION_MSG.noPrescription;
+  if (!prescription || !med.authorization?.signedAt || !med.authorization.guardianName.trim()) return INCLUSION_MSG.noPrescription;
   if (!prescription.validUntil || prescription.validUntil < today) return prescriptionExpiredMsg(prescription.validUntil ?? today);
   return null;
 }
@@ -852,6 +852,7 @@ export function addMedicalDocument(db: DB, a: Actor, studentId: string, input: M
 }
 
 export interface EmergencyPlanInput {
+  isExample?: boolean;
   warningSigns: string[];
   steps: string[];
   dontDo: string[];
@@ -874,6 +875,7 @@ export function saveEmergencyPlan(db: DB, a: Actor, studentId: string, input: Em
   if (!doc) fail(INCLUSION_MSG.emergencyNeedsDoc);
   const contacts = input.contacts.map((c) => ({ label: c.label.trim(), phone: c.phone.trim() })).filter((c) => c.label && c.phone);
   const plan: EmergencyPlan = {
+    ...(input.isExample ? { isExample: true } : {}),
     warningSigns: lines(input.warningSigns),
     steps: lines(input.steps),
     dontDo: lines(input.dontDo),
@@ -921,7 +923,7 @@ export function saveMedication(db: DB, a: Actor, studentId: string, input: Medic
   const fields = { name: input.name.trim(), dose: input.dose.trim(), time: input.time.trim(), route: input.route.trim(), location: input.location.trim() };
   let med = care.medications.find((m) => m.id === input.id);
   if (med) {
-    if (med.prescriptionDocId !== input.prescriptionDocId) delete med.authorization;
+    if (med.prescriptionDocId !== input.prescriptionDocId || med.name !== fields.name || med.dose !== fields.dose || med.time !== fields.time || med.route !== fields.route) delete med.authorization;
     Object.assign(med, fields);
     if (input.prescriptionDocId) med.prescriptionDocId = input.prescriptionDocId;
     else delete med.prescriptionDocId;
@@ -1033,7 +1035,8 @@ function expiringOf(care: HealthCare, today: string) {
     out.push({ label: `${what} ${expired ? "vencido em" : "vence em"} ${formatInclusionDay(doc.validUntil)}`.replace("Receita vencido", "Receita vencida"), expired });
   };
   care.medications.forEach((m) => check(prescriptionOf(care, m), "Receita"));
-  if (care.emergencyPlan) check(care.documents.find((d) => d.id === care.emergencyPlan!.documentId), "Plano de emergência");
+  const emergencyDocId = care.emergencyPlan?.documentId;
+  if (emergencyDocId) check(care.documents.find((d) => d.id === emergencyDocId), "Plano de emergência");
   return out;
 }
 
@@ -1249,7 +1252,8 @@ const SEED_HEALTH: SeedHealth[] = [
 ];
 
 function seedHealthCare(db: DB, student: Student, seed: SeedHealth, coordName: string): HealthCare {
-  const model = HEALTH_MODELS.find((m) => m.id === seed.model)!;
+  const model = HEALTH_MODELS.find((m) => m.id === seed.model);
+  if (!model) throw new Error("Modelo de exemplo não encontrado.");
   const planDoc: MedicalDocument = { id: `doc-${student.id}-plano`, kind: "plano_medico", title: `Plano de cuidado do médico — ${model.title}`, fileName: "plano-do-medico.pdf", validUntil: seed.planValidUntil, addedBy: coordName, addedAt: "2026-08-03T10:00" };
   const documents = [planDoc];
   const medications: SchoolMedication[] = [];
@@ -1351,13 +1355,13 @@ export function seedInclusion(db: DB) {
 
   if (active) {
     const g = (n: number) => `meta-${active.id}-${n}`;
-    const goalsV1: PeiGoal[] = [
+    const goalsV1: [PeiGoal, PeiGoal] = [
       { id: g(1), area: "comunicacao", objective: "Pedir ajuda com palavras ou com o cartão quando não conseguir fazer a tarefa", strategies: "Cartão “preciso de ajuda” na mesa; a professora espera o pedido antes de ajudar.", resources: "Cartões com figuras", who: "Professora da turma", howToTrack: "Anotar quantas vezes pediu ajuda na semana, e como.", reviewDate: "2026-09-18" },
       { id: g(2), area: "autonomia", objective: "Guardar o material e seguir para a atividade seguinte com um aviso", strategies: "Rotina visual na parede; aviso de 2 minutos antes da troca.", resources: "Quadro de rotina com figuras", who: "Professora e auxiliar", howToTrack: "Registro semanal das trocas de atividade.", reviewDate: "2026-09-18" },
     ];
     const goalsV2: PeiGoal[] = [
-      { ...goalsV1[0]!, reviewDate: "2026-11-20" },
-      { ...goalsV1[1]!, strategies: "Rotina visual na mesa da criança; aviso de 2 minutos com a ampulheta antes da troca.", resources: "Rotina visual individual e ampulheta", reviewDate: "2026-11-20" },
+      { ...goalsV1[0], reviewDate: "2026-11-20" },
+      { ...goalsV1[1], strategies: "Rotina visual na mesa da criança; aviso de 2 minutos com a ampulheta antes da troca.", resources: "Rotina visual individual e ampulheta", reviewDate: "2026-11-20" },
       { id: g(3), area: "aprendizagem", component: "Língua Portuguesa", objective: "Ler em voz alta para a professora uma frase curta por dia, no cantinho da leitura", strategies: "Leitura individual, longe da turma; texto com fonte ampliada; mais tempo para ler.", resources: "Fichas de leitura com fonte ampliada", who: "Professora da turma", howToTrack: "Registro semanal da leitura do dia.", reviewDate: "2026-11-20" },
     ];
     db.inclusionPlans.push({
@@ -1414,7 +1418,7 @@ export function seedInclusion(db: DB) {
     const areas: PeiArea[] = ["interacao", "comunicacao"];
     const goals: PeiGoal[] = (old?.goals.length ? old.goals : [{ id: "g1", title: "Participar da roda de conversa por 10 minutos seguidos", strategies: ["Lugar fixo ao lado da professora"], progress: [] }]).map((goal, i) => ({
       id: `meta-${late.id}-${i + 1}`,
-      area: areas[i % areas.length]!,
+      area: areas[i % areas.length] ?? "comunicacao",
       objective: goal.title,
       strategies: goal.strategies.join("; "),
       resources: "Objeto de apoio e cartões com figuras",
@@ -1457,7 +1461,8 @@ export function seedInclusion(db: DB) {
   const inKlass = (klassId: string | undefined, pos: number) => pool.filter((s) => s.klassId === klassId)[pos];
   const places: [string | undefined, number][] = [[demoKlassId, 5], [db.classes[0]?.id, 6], [db.classes[4]?.id, 7], [db.classes[5]?.id, 4]];
   SEED_HEALTH.forEach((seed, i) => {
-    const place = places[i]!;
+    const place = places[i];
+    if (!place) return;
     const student = take(inKlass(place[0], place[1]) ?? pool.find((s) => !taken.has(s.id)));
     if (student) db.healthCares.push(seedHealthCare(db, student, seed, coordName));
   });
@@ -1465,7 +1470,15 @@ export function seedInclusion(db: DB) {
 
 /** Dados salvos antes deste módulo ganham os exemplos, sem trocar a chave de armazenamento. */
 export function withInclusionDefaults(db: DB): DB {
-  if (!db.inclusionPlans || !db.healthCares) seedInclusion(db);
+  if (!db.inclusionPlans || !db.healthCares) {
+    const existingPlans = db.inclusionPlans;
+    const existingCares = db.healthCares;
+    const existingChecklist = db.legalChecklist;
+    seedInclusion(db);
+    if (existingPlans) db.inclusionPlans = existingPlans;
+    if (existingCares) db.healthCares = existingCares;
+    if (existingChecklist) db.legalChecklist = existingChecklist;
+  }
   if (!db.legalChecklist) db.legalChecklist = [];
   return db;
 }
