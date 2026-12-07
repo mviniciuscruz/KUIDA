@@ -1,2 +1,5 @@
 - Family-portal period comparison is familyComparison in portal.ts (real `familia_comparativo`); period and comparison ids come from the URL (?periodo, ?comparar) and any invalid id falls back to current month × previous month, so a shared link can never widen what the family sees.
 - Student-evolution indicators live in evolucao.ts as pure functions; the student page and the family portal both read them (the portal through FamilyComparison.evolution, gated by approved monthly summaries), so the two views can never show different numbers. Grades render through the shared GradesMatrix for the same reason.
+- New-report (Novo relato) rules live in src/data/relatos.ts as pure functions taking the DB, an Actor and a date; store.saveRecords only wraps writeReports, so who may write, the author stamp (authorId/authorRole) and the audio-metadata-only rule map to one SQL function later.
+- A report's audio is kept as Record_.audio metadata, never pushed to db.audioSubmissions, because those drive the Rodada rotation and counting.
+- Every "Gravar relato" entry point reuses NewReportDialog with its `student` prop instead of a second dialog, so saving stays identical.

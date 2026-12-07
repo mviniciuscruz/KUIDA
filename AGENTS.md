@@ -38,6 +38,3 @@
 - Inclusion rules live in inclusao.ts as pure DB/Actor/date functions; store wraps them so confidentiality, versions and medication checks survive SQL migration.
 - Inclusion extends existing support plans; upgraded students use only the inclusion tab, records use RecordTrack without changing the five summary tracks, and the portal receives only familyPeiView after ownChild validates access.
 - Demo medical files persist metadata only; views hide attachments outside management. EmergencyCardView shares physician-copied instructions.
-- New-report (Novo relato) rules live in src/data/relatos.ts as pure functions taking the DB, an Actor and a date; store.saveRecords only wraps writeReports, so who may write, the author stamp (authorId/authorRole) and the audio-metadata-only rule map to one SQL function later.
-- A report's audio is kept as Record_.audio metadata, never pushed to db.audioSubmissions, because those drive the Rodada rotation and counting.
-- NewReportDialog takes an optional `student` to open already bound to one child; every "Gravar relato" entry point reuses it instead of a second dialog.
