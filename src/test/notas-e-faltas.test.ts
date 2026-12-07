@@ -178,7 +178,7 @@ describe("Regra 4 — sem ranking", () => {
       .filter((rel) => !rel.startsWith("test/") && !ALLOWED.has(rel))
       .filter((rel) => /academicResults|academicLinks|academicImports/.test(read(rel)));
     expect(offenders).toEqual([]);
-    ["routes/radar.tsx", "routes/index.tsx", "routes/mcp.ts", "routes/alertas.tsx", "data/commute.ts"].forEach((rel) =>
+    ["routes/radar.tsx", "routes/index.tsx", "routes/alertas.tsx", "data/commute.ts"].forEach((rel) =>
       expect(read(rel)).not.toMatch(/academic|academico/i),
     );
   });
