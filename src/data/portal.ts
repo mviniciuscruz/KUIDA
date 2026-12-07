@@ -198,7 +198,7 @@ export function releaseBlockReason(db: Pick<DB, "students">, a: Actor, r: Record
   if (!canReleaseToFamily(a)) return PORTAL_MSG.onlyManagers;
   const reason = recordBlockReason(db, r);
   if (reason) return reason;
-  if (r.teacherId === a.userId) return PORTAL_MSG.ownRecord;
+  if (r.teacherId === a.userId || r.authorId === a.userId) return PORTAL_MSG.ownRecord;
   return null;
 }
 

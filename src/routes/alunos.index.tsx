@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, HeartHandshake, ChevronRight } from "lucide-react";
+import { Search, HeartHandshake, ChevronRight, Mic } from "lucide-react";
+import { NewReportDialog } from "@/components/NewReportDialog";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
@@ -157,6 +159,16 @@ function AlunosPage() {
                   </div>
                   <ChevronRight className="hidden size-5 shrink-0 text-muted-foreground sm:block" aria-hidden />
                 </Link>
+                <NewReportDialog
+                  student={s}
+                  startWith="audio"
+                  trigger={
+                    <Button className="min-h-12 shrink-0 flex-col gap-0.5 px-3 text-[11px] sm:flex-row sm:gap-2 sm:text-sm" aria-label={`Gravar relato sobre ${s.name}`}>
+                      <Mic className="size-5 sm:size-4" aria-hidden />
+                      Gravar
+                    </Button>
+                  }
+                />
                 <DailyNoteEnvelope studentId={s.id} />
               </li>
             );

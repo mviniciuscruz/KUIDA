@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Download, FileText, HeartHandshake, MessageCircleHeart, Minus, Send } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarClock, CalendarDays, CheckCircle2, Download, FileText, GitCompareArrows, GraduationCap, HeartHandshake, Home, MessageCircleHeart, MessageSquare, Minus, Send, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { GradesMatrix } from "@/components/academic/GradesMatrix";
@@ -44,13 +44,13 @@ import {
 import { DAILY_NOTE_REASONS, DAILY_NOTE_REASON_LABEL, type DailyNoteReason, type Situation } from "@/data/types";
 
 export const PORTAL_TABS = [
-  { id: "inicio", label: "Início" },
-  { id: "comparativo", label: "Comparativo" },
-  { id: "evolucao", label: "Evolução" },
-  { id: "notas", label: "Notas e faltas" },
-  { id: "documentos", label: "Documentos" },
-  { id: "recados", label: "Recados" },
-  { id: "reunioes", label: "Reuniões" },
+  { id: "inicio", label: "Início", icon: Home },
+  { id: "comparativo", label: "Comparativo", icon: GitCompareArrows },
+  { id: "evolucao", label: "Evolução", icon: TrendingUp },
+  { id: "notas", label: "Notas e faltas", icon: GraduationCap },
+  { id: "documentos", label: "Documentos", icon: FileText },
+  { id: "recados", label: "Recados", icon: MessageSquare },
+  { id: "reunioes", label: "Reuniões", icon: CalendarDays },
 ] as const;
 export type PortalTab = (typeof PORTAL_TABS)[number]["id"];
 
@@ -175,9 +175,14 @@ export function FamilyPortal({
           </div>
 
           <Tabs value={active} onValueChange={(v) => onTab(v as PortalTab)}>
-            <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto">
+            <TabsList aria-label="Menu do portal" className="grid h-auto w-full grid-cols-4 gap-1.5 bg-transparent p-0 sm:flex sm:flex-wrap sm:justify-start">
               {PORTAL_TABS.map((t) => (
-                <TabsTrigger key={t.id} value={t.id} className="min-h-11 shrink-0 px-3">
+                <TabsTrigger
+                  key={t.id}
+                  value={t.id}
+                  className="min-h-14 flex-col gap-1 whitespace-normal rounded-xl border border-border bg-card px-1.5 py-2 text-center text-[11px] leading-tight text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-raised sm:min-h-11 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm"
+                >
+                  <t.icon className="size-5 shrink-0 sm:size-4" aria-hidden />
                   {t.label}
                 </TabsTrigger>
               ))}

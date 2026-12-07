@@ -16,7 +16,7 @@ import {
   visibleClasses,
   visibleStudents,
 } from "@/data/store";
-import { trackLabel } from "@/data/types";
+import { ROLE_LABEL, trackLabel } from "@/data/types";
 
 export const Route = createFileRoute("/registros")({
   staticData: { sitemap: true },
@@ -91,7 +91,7 @@ function RegistrosPage() {
       {records.length === 0 ? (
         <EmptyState
           title="Nenhum relato por aqui ainda"
-          description="Use o botão Novo relato para simular a transcrição de um áudio da professora."
+          description="Use o botão Novo relato para escrever ou gravar um áudio."
           icon={<Mic className="size-6" aria-hidden />}
         />
       ) : (
@@ -111,7 +111,16 @@ function RegistrosPage() {
                   {trackLabel(r.track)}
                   {r.discipline ? ` · ${r.discipline}` : ""}
                 </span>
-                <p className="min-w-[200px] flex-1 text-sm">{r.text}</p>
+                <p className="min-w-[200px] flex-1 text-sm">
+                  {r.text}
+                  {(r.authorName || r.audio) && (
+                    <span className="mt-1 block text-xs text-muted-foreground">
+                      {r.audio ? "Relato em áudio" : "Relato escrito"}
+                      {r.authorName ? ` · por ${r.authorName}` : ""}
+                      {r.authorRole ? ` (${ROLE_LABEL[r.authorRole]})` : ""}
+                    </span>
+                  )}
+                </p>
               </li>
             );
           })}

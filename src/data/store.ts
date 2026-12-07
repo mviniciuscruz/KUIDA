@@ -1,3 +1,4 @@
+import { simulateTranscription, writeReports, type ReportInput } from "./relatos";
 import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
@@ -404,24 +405,23 @@ export function setPersonActive(personId: string, active: boolean) {
  * para a tela mostrar o cartão de emergência.
  * Banco real: INSERT em `registros`, com o Guardião no n8n e um gatilho que abre o alerta.
  */
-export function saveRecords(items: Omit<Record_, "id" | "status">[]): { crisisStudentIds: string[] } {
+export function saveRecords(items: ReportInput[]): { crisisStudentIds: string[] } {
   const actor = currentActor(state);
-  items.forEach((i) => {
-    const blocked = diagnosisGuard(i.text);
-    if (blocked) throw new Error(blocked);
-    if (i.track === "inclusao" || i.inclusionGoalId) checkInclusionRecord(state.db, actor, i.studentId, i.inclusionGoalId);
-  });
-  const crisisStudentIds: string[] = [];
+  let out!: { crisisStudentIds: string[] };
   setDb((db) => {
-    let n = db.records.length + 1;
-    items.forEach((i) => {
-      const inclusion = i.track === "inclusao" || !!i.inclusionGoalId;
-      // registro do plano de inclusão é dado de apoio: nunca vai para a família
-      db.records.push({ ...i, ...(inclusion ? { isSupportData: true } : {}), id: `reg-n${n++}`, status: "confirmado" });
-      if (openHealthCrisisAlert(db, i.studentId, i.text, demoNow())) crisisStudentIds.push(i.studentId);
+    const res = writeReports(db, actor, items, demoNow());
+    res.records.forEach((r) => {
+      const name = db.students.find((x) => x.id === r.studentId)?.name ?? "um aluno";
+      pushLog(db, `Registrou relato ${r.audio ? "em áudio" : "escrito"} sobre ${name}`);
     });
+    out = { crisisStudentIds: res.crisisStudentIds };
   });
-  return { crisisStudentIds };
+  return out;
+}
+
+/** Transcrição simulada do áudio de um relato (demonstração). */
+export function getSimulatedTranscription(where: { klassId: string; studentId?: string }, s: AppState = state) {
+  return simulateTranscription(s.db, where);
 }
 
 /** O que o Guardião diria deste texto antes de salvar; null = pode seguir. */

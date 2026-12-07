@@ -8,11 +8,13 @@ import {
   Mail,
   MailOpen,
   MessageSquare,
+  Mic,
   Printer,
   ShieldAlert,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
+import { NewReportDialog } from "@/components/NewReportDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { SituationBadge } from "@/components/SituationBadge";
 import { Badge } from "@/components/ui/badge";
@@ -43,7 +45,7 @@ import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { TestimonialsSection } from "@/components/family/TestimonialsSection";
 import { StudentDailyNotes } from "@/components/notes/DailyNotes";
 import { studentEvolution } from "@/data/evolucao";
-import { MONTHS, MONTH_LABEL, trackLabel } from "@/data/types";
+import { MONTHS, MONTH_LABEL, ROLE_LABEL, trackLabel } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/$id")({
   staticData: { sitemap: false },
@@ -124,7 +126,7 @@ function StudentPage() {
       <PageHeader
         title={student.name}
         description={`${klass.name} · ${klass.ageRange} · Professora ${teacher?.name} · Responsável: ${student.guardianName}`}
-        action={<div className="flex flex-wrap gap-2"><InclusionBadges studentId={student.id} />{
+        action={<div className="flex flex-wrap items-center gap-2"><NewReportDialog student={student} startWith="audio" trigger={<Button size="lg" className="min-h-12 text-base shadow-raised"><Mic className="size-5" aria-hidden />Gravar relato</Button>} /><InclusionBadges studentId={student.id} />{
           showSupport && !hasInclusionPlan ? (
             <Badge className="gap-1.5 bg-secondary text-secondary-foreground">
               <HeartHandshake className="size-3.5" aria-hidden />
@@ -242,7 +244,20 @@ function StudentPage() {
                 {trackLabel(r.track)}
                 {r.discipline ? ` · ${r.discipline}` : ""}
               </span>
-              <span className="min-w-[200px] flex-1">{r.text}</span>
+              {r.audio && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-secondary-foreground">
+                  <Mic className="size-3" aria-hidden />
+                  Áudio {Math.floor(r.audio.durationSec / 60)}:{String(r.audio.durationSec % 60).padStart(2, "0")}
+                </span>
+              )}
+              <span className="min-w-[200px] flex-1">
+                {r.text}
+                {r.authorName && (
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    Por {r.authorName}{r.authorRole ? ` · ${ROLE_LABEL[r.authorRole]}` : ""}
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>

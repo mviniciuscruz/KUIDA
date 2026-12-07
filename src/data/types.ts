@@ -89,7 +89,19 @@ export interface Record_ {
    * devolve só esta versão, nunca `registros.texto`.
    */
   familyRelease?: FamilyRelease;
+  /** Quem escreveu e com qual perfil estava. Banco real: `registros.autor_id` e `registros.autor_perfil`. */
+  authorId?: string;
+  authorName?: string;
+  authorRole?: Role;
+  /** Relato gravado em áudio: só os metadados; o arquivo não é guardado. */
+  audio?: RecordAudio;
 }
+
+/**
+ * Metadados do áudio de um relato — os mesmos de AudioSubmission (tipo, duração, quando).
+ * Banco real: `registros.audio_duracao_seg` e `registros.audio_em`.
+ */
+export type RecordAudio = { kind: "audio"; durationSec: number; at: string };
 
 export interface FamilyRelease {
   text: string;

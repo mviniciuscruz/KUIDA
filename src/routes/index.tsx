@@ -303,7 +303,7 @@ function RoleShortcuts({ role, counts }: { role: Role; counts: { alerts: number;
           <NewReportDialog trigger={
             <button type="button" className={`${tile} border-primary bg-mint text-mint-foreground`}>
               <Mic className="size-5" aria-hidden />
-              <span><span className="block font-semibold">Novo relato</span><span className="text-xs">Digite ou cole o áudio</span></span>
+              <span><span className="block font-semibold">Novo relato</span><span className="text-xs">Escreva ou grave um áudio</span></span>
             </button>
           } />
         )}
