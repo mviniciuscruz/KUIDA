@@ -1,25 +1,11 @@
 import { useEffect } from "react";
 import { AlertTriangle, Lock } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { MIN_ATTENDANCE, type AcademicCell } from "@/data/academico";
+import { MIN_ATTENDANCE } from "@/data/academico";
+import { GradesMatrix } from "./GradesMatrix";
 import { canSeeAcademic, getStudentAcademic, logAcademicRead, useAppState } from "@/data/store";
 
-const fmtGrade = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const fmtRate = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
-
-function Cell({ cell }: { cell: AcademicCell }) {
-  const main = cell.grade !== undefined ? fmtGrade(cell.grade) : (cell.concept ?? "—");
-  return (
-    <td className="px-3 py-2 text-center align-top">
-      <span className="block font-semibold tabular-nums">{main}</span>
-      {cell.absences !== undefined && (
-        <span className="block text-xs text-muted-foreground">
-          {cell.absences === 1 ? "1 falta" : `${cell.absences} faltas`}
-        </span>
-      )}
-    </td>
-  );
-}
 
 /** Aba "Notas e faltas" da ficha do aluno: cópia só para leitura do sistema acadêmico. */
 export function StudentGrades({ studentId }: { studentId: string }) {
@@ -71,27 +57,7 @@ export function StudentGrades({ studentId }: { studentId: string }) {
           </section>
 
           <section className="rounded-xl border border-border bg-card">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[34rem] text-sm">
-                <caption className="sr-only">Notas e faltas por disciplina e bimestre</caption>
-                <thead>
-                  <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th scope="col" className="sticky left-0 bg-card px-3 py-2.5 font-medium">Disciplina</th>
-                    {view.stages.map((st) => (
-                      <th key={st} scope="col" className="px-3 py-2.5 text-center font-medium">{st}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {view.subjects.map((row) => (
-                    <tr key={row.subject}>
-                      <th scope="row" className="sticky left-0 bg-card px-3 py-2 text-left font-medium">{row.subject}</th>
-                      {row.cells.map((c) => <Cell key={c.stage} cell={c} />)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <GradesMatrix view={view} />
             <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
               Notas de 0 a {view.gradeScaleMax}. "—" indica bimestre ainda sem nota lançada.
               {view.externalCode ? ` RA ${view.externalCode}.` : ""}

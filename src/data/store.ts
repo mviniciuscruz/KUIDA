@@ -1,3 +1,4 @@
+import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
 import type { FamilyFormSettings, FamilyResponse, FamilyTemplate } from "./family-form";
@@ -716,14 +717,9 @@ export function classMonthlySeries(s: AppState) {
   });
 }
 
+/** Mesma regra que o Portal da Família usa (evolucao.ts), para as duas visões baterem. */
 export function studentSituation(s: AppState, studentId: string, track: TrackId, month: string): Situation | null {
-  const items = s.db.monthTracks.filter(
-    (m) => m.studentId === studentId && m.track === track && m.month === month,
-  );
-  if (!items.length) return null;
-  if (items.some((i) => i.situation === "atencao")) return "atencao";
-  if (items.some((i) => i.situation === "avancou")) return "avancou";
-  return "estavel";
+  return trackSituation(s.db, studentId, track, month);
 }
 
 export function overview(s: AppState, month = "2026-10") {

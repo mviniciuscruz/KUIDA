@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Download, FileText, HeartHandshake, MessageCircleHeart, Minus, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { GradesMatrix } from "@/components/academic/GradesMatrix";
+import { SituationBadge } from "@/components/SituationBadge";
 import { FamilyPeiCard } from "@/components/inclusion/FamilyPeiCard";
 import { initialsOf } from "@/components/people/roles";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ import {
   type PortalMeeting,
   type PortalNote,
 } from "@/data/portal";
+import { FAMILY_SITUATION_LABEL, type FamilyMonthIndicator } from "@/data/evolucao";
 import { NOTE_TEXT_MAX } from "@/data/recados";
 import {
   currentPerson,
@@ -38,7 +41,7 @@ import {
   logFamilyPortalView,
   useAppState,
 } from "@/data/store";
-import { DAILY_NOTE_REASONS, DAILY_NOTE_REASON_LABEL, type DailyNoteReason } from "@/data/types";
+import { DAILY_NOTE_REASONS, DAILY_NOTE_REASON_LABEL, type DailyNoteReason, type Situation } from "@/data/types";
 
 export const PORTAL_TABS = [
   { id: "inicio", label: "Início" },
@@ -186,7 +189,7 @@ export function FamilyPortal({
               <ComparisonTab panel={panel} {...(period ? { period } : {})} {...(compare ? { compare } : {})} onCompare={onCompare} />
             </TabsContent>
             <TabsContent value="evolucao">
-              <EvolutionTab panel={panel} />
+              <EvolutionTab panel={panel} {...(period ? { period } : {})} {...(compare ? { compare } : {})} onCompare={onCompare} onTab={onTab} />
             </TabsContent>
             <TabsContent value="notas">
               <GradesTab panel={panel} />
@@ -319,23 +322,21 @@ function MetricCard({ m }: { m: ComparisonMetric }) {
   );
 }
 
-function ComparisonTab({
-  panel,
+/** Seletor de período e do período anterior. O Comparativo e a Evolução usam o mesmo, com a mesma escolha. */
+function PeriodPicker({
+  id,
+  data,
   period,
-  compare,
   onCompare,
 }: {
-  panel: FamilyPanel;
+  id: string;
+  data: FamilyComparison;
   period?: string;
-  compare?: string;
   onCompare: (period?: string, compare?: string) => void;
 }) {
-  const data = useFamilyComparison(panel.child.studentId, period, compare);
   const [pickDates, setPickDates] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  if (!data) return <Empty>Não foi possível montar o comparativo agora.</Empty>;
-
   const custom = pickDates || data.custom;
   const applyDates = () => {
     if (!from || !to || from > to) return toast.error("Escolha a data de início e a data de fim.");
@@ -344,17 +345,13 @@ function ComparisonTab({
     onCompare(customPeriodId(from, to));
     return undefined;
   };
-  const height = (b: { present: number; total: number }) => (b.total ? Math.max(6, (b.present / b.total) * 100) : 0);
-  const bar = (b: { present: number; total: number }) => (b.total ? `${b.present} de ${b.total}` : "—");
-
   return (
-    <div className="flex flex-col gap-4">
-      <Card title="Comparar períodos">
+    <>
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <Label htmlFor="comparativo-periodo">Período</Label>
+            <Label htmlFor={`${id}-periodo`}>Período</Label>
             <select
-              id="comparativo-periodo"
+              id={`${id}-periodo`}
               className={selectClass}
               value={custom ? CUSTOM : data.period.id}
               onChange={(e) => {
@@ -373,9 +370,9 @@ function ComparisonTab({
             </select>
           </div>
           <div>
-            <Label htmlFor="comparativo-anterior">Comparar com</Label>
+            <Label htmlFor={`${id}-anterior`}>Comparar com</Label>
             <select
-              id="comparativo-anterior"
+              id={`${id}-anterior`}
               className={selectClass}
               disabled={data.compareOptions.length < 2}
               value={data.previous?.id ?? ""}
@@ -395,18 +392,44 @@ function ComparisonTab({
         {custom && (
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <div>
-              <Label htmlFor="comparativo-de">De</Label>
-              <Input id="comparativo-de" type="date" className="mt-1 min-h-12" value={from || (data.custom ? data.period.from : "")} onChange={(e) => setFrom(e.target.value)} />
+              <Label htmlFor={`${id}-de`}>De</Label>
+              <Input id={`${id}-de`} type="date" className="mt-1 min-h-12" value={from || (data.custom ? data.period.from : "")} onChange={(e) => setFrom(e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="comparativo-ate">Até</Label>
-              <Input id="comparativo-ate" type="date" className="mt-1 min-h-12" value={to || (data.custom ? data.period.to : "")} onChange={(e) => setTo(e.target.value)} />
+              <Label htmlFor={`${id}-ate`}>Até</Label>
+              <Input id={`${id}-ate`} type="date" className="mt-1 min-h-12" value={to || (data.custom ? data.period.to : "")} onChange={(e) => setTo(e.target.value)} />
             </div>
             <Button className="col-span-2 min-h-12 sm:col-span-1" onClick={applyDates}>
               Comparar
             </Button>
           </div>
         )}
+
+    </>
+  );
+}
+
+function ComparisonTab({
+  panel,
+  period,
+  compare,
+  onCompare,
+}: {
+  panel: FamilyPanel;
+  period?: string;
+  compare?: string;
+  onCompare: (period?: string, compare?: string) => void;
+}) {
+  const data = useFamilyComparison(panel.child.studentId, period, compare);
+  if (!data) return <Empty>Não foi possível montar o comparativo agora.</Empty>;
+
+  const height = (b: { present: number; total: number }) => (b.total ? Math.max(6, (b.present / b.total) * 100) : 0);
+  const bar = (b: { present: number; total: number }) => (b.total ? `${b.present} de ${b.total}` : "—");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card title="Comparar períodos">
+        <PeriodPicker id="comparativo" data={data} {...(period ? { period } : {})} onCompare={onCompare} />
 
         <p className="mt-4 rounded-xl bg-gradient-calm p-3 text-sm font-semibold leading-snug" aria-live="polite">
           {data.headline}
@@ -474,10 +497,188 @@ function ComparisonTab({
 
 // ---------- Evolução ----------
 
-function EvolutionTab({ panel }: { panel: FamilyPanel }) {
-  const { attendance, moods, news, summaries } = panel;
+const TALLY: Situation[] = ["avancou", "estavel", "atencao"];
+
+function MonthBadges({ label, months, many }: { label: string; months: FamilyMonthIndicator[]; many: boolean }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      {months.length === 0 ? (
+        <p className="mt-1 text-xs text-muted-foreground">Ainda sem resumo liberado</p>
+      ) : (
+        <ul className="mt-1 flex flex-col gap-1.5">
+          {months.map((m) => (
+            <li key={m.month}>
+              <span className="flex flex-wrap items-center gap-1.5">
+                {many && <span className="text-xs text-muted-foreground">{m.label}:</span>}
+                <SituationBadge size="sm" situation={m.situation} label={FAMILY_SITUATION_LABEL[m.situation]} />
+              </span>
+              {m.items.length > 0 && (
+                <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground">
+                  {m.items.map((i) => (
+                    <li key={i.discipline ?? "geral"}>
+                      {i.discipline}: {FAMILY_SITUATION_LABEL[i.situation].toLowerCase()}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function TrackEvolutionCard({ data, firstName }: { data: FamilyComparison; firstName: string }) {
+  const ev = data.evolution;
+  const many = ev.tracks.some((t) => t.current.length > 1 || t.previous.length > 1);
+  return (
+    <Card title="Como foi em cada área">
+      {ev.pendingMonths.length > 0 && (
+        <p role="status" className="mb-3 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
+          A escola ainda está preparando o resumo de {ev.pendingMonths.join(" e ").toLowerCase()}. Assim que a coordenação aprovar, ele aparece aqui.
+        </p>
+      )}
+      {ev.empty ? (
+        <Empty>Ainda não há resumo aprovado pela escola neste período. Tente escolher outro mês acima.</Empty>
+      ) : (
+        <>
+          <dl className="mb-4 grid grid-cols-3 gap-2 text-center">
+            {TALLY.map((k) => (
+              <div key={k} className="rounded-xl bg-surface p-3">
+                <dd className="text-2xl font-semibold text-primary">{ev.tally.current[k]}</dd>
+                <dt className="text-xs text-muted-foreground">{FAMILY_SITUATION_LABEL[k]}</dt>
+                {ev.tally.previous && <p className="mt-0.5 text-[11px] text-muted-foreground">antes: {ev.tally.previous[k]}</p>}
+              </div>
+            ))}
+          </dl>
+          <ul className="flex flex-col gap-3">
+            {ev.tracks.map((t) => {
+              const news = data.evolution.newsByTrack[t.track] ?? 0;
+              const TrendIcon = t.trend === "melhor" ? ArrowUp : t.trend === "apoio" ? HeartHandshake : Minus;
+              return (
+                <li key={t.track} className="rounded-xl border border-border bg-surface p-3">
+                  <h3 className="text-sm font-semibold">{t.label}</h3>
+                  <p className="text-xs text-muted-foreground">{t.description}</p>
+                  <div className={`mt-3 grid gap-3 ${data.previous ? "grid-cols-2" : ""}`}>
+                    <MonthBadges label={data.period.label} months={t.current} many={many} />
+                    {data.previous && <MonthBadges label={data.previous.label} months={t.previous} many={many} />}
+                  </div>
+                  {t.trendText && (
+                    <p className={`mt-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${t.trend === "melhor" ? "bg-primary/10 text-primary" : t.trend === "apoio" ? "bg-honey/40 text-foreground" : "bg-muted text-muted-foreground"}`}>
+                      <TrendIcon className="size-3.5 shrink-0" aria-hidden />
+                      {t.trendText}
+                    </p>
+                  )}
+                  {news > 0 && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {news === 1 ? "1 novidade da escola nesta área" : `${news} novidades da escola nesta área`} neste período (veja abaixo).
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">
+            São as mesmas marcações que a professora faz todo mês, só de {firstName}. “Pede mais apoio” não é nota: é um convite para conversarmos.
+          </p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function GoalEvolutionCard({ data }: { data: FamilyComparison }) {
+  const goals = data.evolution.goals;
+  if (goals.length === 0) return null;
+  const times = (n: number) => (n === 1 ? "1 vez" : `${n} vezes`);
+  return (
+    <Card title="Evolução das metas combinadas">
+      <ul className="flex flex-col gap-3">
+        {goals.map((g) => (
+          <li key={g.objective} className="rounded-xl border border-border bg-surface p-3 text-sm">
+            <p className="text-xs font-semibold text-primary">{g.area}</p>
+            <p className="mt-0.5">{g.objective}</p>
+            <p className="mt-2 text-sm font-semibold">
+              {g.current.count === 0 ? "Sem anotação da professora neste período" : `A professora acompanhou esta meta ${times(g.current.count)} neste período`}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {g.previous ? `Antes: ${times(g.previous.count)}. ` : ""}
+              {g.current.last ? `Última anotação em ${formatPortalDay(g.current.last)}. ` : ""}
+              Vamos rever juntos em {formatPortalDay(g.reviewDate)}.
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-muted-foreground">Para saber como foi cada momento, converse com a professora ou peça uma reunião.</p>
+    </Card>
+  );
+}
+
+function EvolutionTab({
+  panel,
+  period,
+  compare,
+  onCompare,
+  onTab,
+}: {
+  panel: FamilyPanel;
+  period?: string;
+  compare?: string;
+  onCompare: (period?: string, compare?: string) => void;
+  onTab: (t: PortalTab) => void;
+}) {
+  const { attendance, moods, news, summaries, academic } = panel;
+  const data = useFamilyComparison(panel.child.studentId, period, compare);
+  const frequency = data?.metrics.filter((m) => m.key === "frequencia" || m.key === "faltas") ?? [];
   return (
     <div className="flex flex-col gap-4">
+      {data && (
+        <>
+          <Card title="Período da evolução">
+            <PeriodPicker id="evolucao" data={data} {...(period ? { period } : {})} onCompare={onCompare} />
+            <p className="mt-3 text-xs text-muted-foreground">
+              Aqui aparece só o que a coordenação já aprovou e compartilhou com a família. Sem escolha, mostramos este mês comparado com o mês anterior.
+            </p>
+          </Card>
+
+          <TrackEvolutionCard data={data} firstName={panel.child.firstName} />
+          <GoalEvolutionCard data={data} />
+
+          <Card title="Presença e faltas no período">
+            <ul className="grid grid-cols-2 gap-2">
+              {frequency.map((m) => (
+                <MetricCard key={m.key} m={m} />
+              ))}
+            </ul>
+            {data.warning && <SoftWarning>{data.warning}.</SoftWarning>}
+          </Card>
+        </>
+      )}
+
+      <Card
+        title="Notas e faltas do ano"
+        action={
+          <button type="button" onClick={() => onTab("notas")} className="focus-calm min-h-11 px-1 text-sm font-semibold text-primary">
+            Ver notas
+          </button>
+        }
+      >
+        {academic.kind === "infantil" ? (
+          <Empty>{academic.message}.</Empty>
+        ) : academic.attendance.rate === null ? (
+          <Empty>As notas aparecem aqui quando a escola fechar o bimestre.</Empty>
+        ) : (
+          <>
+            <p className="text-sm">
+              Frequência no ano: <strong>{Math.round(academic.attendance.rate)}%</strong> ({academic.attendance.absences} faltas em {academic.attendance.classesGiven} aulas).
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">As notas são fechadas por bimestre, por isso não mudam com o período escolhido acima.</p>
+          </>
+        )}
+      </Card>
+
       <Card title="Presença do mês">
         {attendance.weeks.length === 0 ? (
           <Empty>Ainda não há chamada registrada neste período.</Empty>
@@ -583,36 +784,7 @@ export function GradesTable({ panel }: { panel: FamilyPanel }) {
   const view = panel.academic;
   if (view.kind === "infantil") return <Empty>{view.message}.</Empty>;
   if (view.subjects.length === 0) return <Empty>As notas aparecem aqui quando a escola fechar o bimestre.</Empty>;
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[26rem] text-sm">
-        <caption className="sr-only">Notas e faltas por bimestre</caption>
-        <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            <th scope="col" className="py-2 pr-2 font-semibold">Disciplina</th>
-            {view.stages.map((st) => (
-              <th key={st} scope="col" className="px-2 py-2 text-center font-semibold">
-                {st.replace(" bimestre", " bim.")}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {view.subjects.map((sub) => (
-            <tr key={sub.subject} className="border-b border-border last:border-0">
-              <th scope="row" className="py-2 pr-2 text-left font-medium">{sub.subject}</th>
-              {sub.cells.map((c) => (
-                <td key={c.stage} className="px-2 py-2 text-center">
-                  <span className="font-semibold">{c.grade !== undefined ? c.grade.toLocaleString("pt-BR", { minimumFractionDigits: 1 }) : (c.concept ?? "—")}</span>
-                  {c.absences !== undefined && <span className="block text-[11px] text-muted-foreground">{c.absences} {c.absences === 1 ? "falta" : "faltas"}</span>}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  return <GradesMatrix view={view} compact />;
 }
 
 function GradesTab({ panel }: { panel: FamilyPanel }) {

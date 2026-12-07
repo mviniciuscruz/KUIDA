@@ -12,7 +12,8 @@
 
 import { MIN_ATTENDANCE, familyAcademicView, type StudentAcademicView } from "./academico";
 import { isCourtRestricted } from "./familia";
-import { familyPeiView, type FamilyPeiView } from "./inclusao";
+import { familyTrackEvolution, type FamilyTrackEvolution } from "./evolucao";
+import { familyGoalEvolution, familyPeiView, type FamilyGoalRow, type FamilyPeiView } from "./inclusao";
 import { DEMO_TODAY, detectGuardianFlags, receiveFamilyAppTestimonial } from "./depoimentos";
 import { answerConsent, currentMinutes, formatDayTime, type Actor } from "./meetings";
 import { NOTE_TEXT_MAX, familyStatus, sendDailyNote } from "./recados";
@@ -609,6 +610,11 @@ export interface FamilyComparison {
   /** presença lado a lado, por semana (ou por mês em períodos longos) */
   buckets: { label: string; current: { present: number; total: number }; previous: { present: number; total: number } }[];
   warning: string | null;
+  /**
+   * Indicadores de evolução no mesmo período: as trilhas (mesmo cálculo da ficha do aluno, só dos
+   * meses com resumo aprovado) e as metas do plano que a coordenação liberou.
+   */
+  evolution: FamilyTrackEvolution & { goals: FamilyGoalRow[]; newsByTrack: Record<string, number> };
 }
 
 const monthPeriod = (ym: string, currentMonth: string): ComparisonPeriod => ({
@@ -728,6 +734,13 @@ export function familyComparison(db: DB, a: FamilyActor, studentId: string, at: 
     metrics,
     buckets,
     warning: cur.frequencia !== null && cur.frequencia < MIN_ATTENDANCE ? PORTAL_MSG.attendance : null,
+    evolution: {
+      ...familyTrackEvolution(db, studentId, period, previous, today),
+      goals: familyGoalEvolution(db, studentId, period, previous),
+      newsByTrack: news
+        .filter((r) => r.date >= period.from && r.date <= period.to)
+        .reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.track]: (acc[r.track] ?? 0) + 1 }), {}),
+    },
   };
 }
 

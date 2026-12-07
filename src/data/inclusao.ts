@@ -600,17 +600,71 @@ export function reviewReminder(plan: Pick<InclusionPlan, "versions">, today: str
     : `A revisão do plano estava marcada para ${formatInclusionDay(next)}. Agende a revisão com a família e atualize as metas.`;
 }
 
+/** Cada registro ou áudio da professora ligado a uma meta: (meta, dia). Base de todo acompanhamento de meta. */
+function goalFollowUpDays(db: Pick<DB, "records" | "audioSubmissions">, studentId: string): { goalId: string; date: string }[] {
+  return [
+    ...db.records.flatMap((r) => (r.studentId === studentId && r.inclusionGoalId ? [{ goalId: r.inclusionGoalId, date: r.date.slice(0, 10) }] : [])),
+    ...db.audioSubmissions.flatMap((s) => (s.studentId === studentId && s.inclusionGoalId ? [{ goalId: s.inclusionGoalId, date: s.at.slice(0, 10) }] : [])),
+  ];
+}
+
 /** Metas vigentes sem registro nem áudio ligado a elas nos últimos 30 dias. */
 export function goalsWithoutRecentRecord(db: Pick<DB, "records" | "audioSubmissions">, plan: InclusionPlan, today: string): PeiGoal[] {
   const since = addDays(today, -GOAL_STALE_DAYS);
-  const recent = new Set<string>();
-  db.records.forEach((r) => {
-    if (r.studentId === plan.studentId && r.inclusionGoalId && r.date > since) recent.add(r.inclusionGoalId);
-  });
-  db.audioSubmissions.forEach((s) => {
-    if (s.studentId === plan.studentId && s.inclusionGoalId && s.at.slice(0, 10) > since) recent.add(s.inclusionGoalId);
-  });
+  const recent = new Set(goalFollowUpDays(db, plan.studentId).filter((f) => f.date > since).map((f) => f.goalId));
   return (currentVersion(plan)?.goals ?? []).filter((g) => !recent.has(g.id));
+}
+
+export interface GoalFollowUp {
+  goalId: string;
+  /** quantos registros e áudios da professora foram ligados à meta no intervalo */
+  count: number;
+  /** dia do mais recente, yyyy-mm-dd */
+  last: string | null;
+}
+
+/** Acompanhamentos de cada meta num intervalo de dias (os mesmos itens da linha do tempo do plano). */
+export function goalFollowUps(db: Pick<DB, "records" | "audioSubmissions">, studentId: string, goalIds: string[], from: string, to: string): GoalFollowUp[] {
+  const inside = goalFollowUpDays(db, studentId).filter((f) => f.date >= from && f.date <= to);
+  return goalIds.map((goalId) => {
+    const days = inside.filter((f) => f.goalId === goalId).map((f) => f.date).sort();
+    return { goalId, count: days.length, last: days[days.length - 1] ?? null };
+  });
+}
+
+export interface FamilyGoalRow {
+  area: string;
+  objective: string;
+  reviewDate: string;
+  current: { count: number; last: string | null };
+  previous: { count: number } | null;
+}
+
+/**
+ * Evolução das metas do jeito que a família vê: só as metas da versão que a coordenação liberou,
+ * com QUANTAS vezes a professora acompanhou cada uma no período. O texto dos registros de apoio,
+ * as estratégias e o estudo de caso nunca saem daqui.
+ * Banco real: parte de `familia_comparativo(...)`.
+ */
+export function familyGoalEvolution(
+  db: Pick<DB, "inclusionPlans" | "records" | "audioSubmissions">,
+  studentId: string,
+  period: { from: string; to: string },
+  previous: { from: string; to: string } | null,
+): FamilyGoalRow[] {
+  const plan = planOf(db, studentId);
+  const released = plan?.versions.find((v) => v.version === plan.familyRelease?.version);
+  if (!plan?.familyRelease || !released) return [];
+  const ids = released.goals.map((g) => g.id);
+  const cur = goalFollowUps(db, studentId, ids, period.from, period.to);
+  const prev = previous ? goalFollowUps(db, studentId, ids, previous.from, previous.to) : null;
+  return released.goals.map((g, i) => ({
+    area: g.area === "aprendizagem" && g.component ? `${PEI_AREA_LABEL[g.area]} · ${g.component}` : PEI_AREA_LABEL[g.area],
+    objective: g.objective,
+    reviewDate: g.reviewDate,
+    current: { count: cur[i]?.count ?? 0, last: cur[i]?.last ?? null },
+    previous: prev ? { count: prev[i]?.count ?? 0 } : null,
+  }));
 }
 
 export function planPhase(plan: InclusionPlan, today: string): string {

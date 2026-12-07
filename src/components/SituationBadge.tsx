@@ -18,10 +18,13 @@ export function SituationBadge({
   situation,
   className,
   size = "md",
+  label,
 }: {
   situation: Situation;
   className?: string;
   size?: "sm" | "md";
+  /** texto no lugar do padrão (o Portal da Família usa palavras mais simples) */
+  label?: string;
 }) {
   const Icon = ICONS[situation];
   return (
@@ -34,7 +37,7 @@ export function SituationBadge({
       )}
     >
       <Icon className="size-3.5 shrink-0" aria-hidden />
-      {SITUATION_LABEL[situation]}
+      {label ?? SITUATION_LABEL[situation]}
     </span>
   );
 }

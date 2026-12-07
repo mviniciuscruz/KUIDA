@@ -42,7 +42,8 @@ import { canReleaseToFamily, isVisibleToFamily } from "@/data/portal";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
 import { TestimonialsSection } from "@/components/family/TestimonialsSection";
 import { StudentDailyNotes } from "@/components/notes/DailyNotes";
-import { MONTHS, MONTH_LABEL, TRACKS, trackLabel } from "@/data/types";
+import { studentEvolution } from "@/data/evolucao";
+import { MONTHS, MONTH_LABEL, trackLabel } from "@/data/types";
 
 export const Route = createFileRoute("/alunos/$id")({
   staticData: { sitemap: false },
@@ -256,10 +257,7 @@ function Timeline({ studentId }: { studentId: string }) {
 
   return (
     <div className="space-y-5">
-      {[...MONTHS].reverse().map((month) => {
-        const tracks = state.db.monthTracks.filter(
-          (m) => m.studentId === studentId && m.month === month,
-        );
+      {studentEvolution(state.db, studentId, [...MONTHS].reverse()).map(({ month, tracks }) => {
         if (!tracks.length) {
           return (
             <section key={month} className="card-calm p-5">
@@ -275,14 +273,12 @@ function Timeline({ studentId }: { studentId: string }) {
           <section key={month} className="card-calm p-5">
             <h2 className="text-lg font-semibold">{MONTH_LABEL[month]} de 2026</h2>
             <div className="mt-4 space-y-4">
-              {TRACKS.map((t) => {
-                const items = tracks.filter((x) => x.track === t.id);
-                if (!items.length) return null;
+              {tracks.map(({ track, items, ...t }) => {
                 const facts = records.filter(
-                  (r) => r.track === t.id && r.date.startsWith(month),
+                  (r) => r.track === track && r.date.startsWith(month),
                 );
                 return (
-                  <div key={t.id} className="rounded-xl border border-border bg-surface p-4">
+                  <div key={track} className="rounded-xl border border-border bg-surface p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-base font-semibold">{t.label}</h3>
                       <span className="text-xs text-muted-foreground">{t.description}</span>
