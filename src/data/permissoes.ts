@@ -103,7 +103,11 @@ export const PERMISSION_MODULES: ModuleDef[] = [
   { id: "conversas", label: "Conversas", hint: "Pedidos das famílias encaminhados", path: "/conversas", actions: { ver: { roles: SCHOOL } } },
   {
     id: "inclusao", label: "Inclusão na escola", hint: "Painel da coordenação e gestão dos planos", path: "/inclusao",
-    actions: { ver: { roles: [D, C] }, editar: { roles: [D, C], hint: "Editar planos, cuidados de saúde e o checklist legal" } },
+    actions: {
+      ver: { roles: [D, C] },
+      editar: { roles: [D, C], hint: "Editar planos, cuidados de saúde e o checklist legal" },
+      compartilhar: { roles: [D, C], hint: "Liberar para a família a versão do PEI/PAEE (só metas e combinados)" },
+    },
   },
   { id: "notas", label: "Notas e faltas", hint: "Dados do sistema acadêmico, só leitura", actions: { ver: { roles: [D, C] } } },
   {

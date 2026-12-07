@@ -29,6 +29,7 @@ import {
   canOpen,
   canSeeCommute,
   canSeeRetention,
+  canSharePeiWithFamily,
   canShareWithFamily,
   canWriteReports,
   gateAccess,
@@ -125,6 +126,24 @@ describe("alterar a matriz", () => {
     expect(db.permissionLog[0]).toMatchObject({ by: "Diretora", at: NOW.toISOString() });
     expect(db.permissionLog.at(-1)!.what).toBe("Retirou “Aprovações — Aprovar” de Professora");
     expect(changedCells(db.permissionOverrides)).toHaveLength(4);
+  });
+
+  it("liberar o PEI para a família segue a matriz, separado da liberação de registros", () => {
+    const db = buildSeed();
+    // padrão: coordenação e direção
+    expect(canSharePeiWithFamily(as(db, "direcao"))).toBe(true);
+    expect(canSharePeiWithFamily(as(db, "coordenacao"))).toBe(true);
+    expect(canSharePeiWithFamily(as(db, "professora"))).toBe(false);
+    expect(canSharePeiWithFamily(as(db, "psicologa"))).toBe(false);
+    setPermission(db, DIRECAO, "coordenacao", "inclusao", "compartilhar", false, NOW);
+    expect(canSharePeiWithFamily(as(db, "coordenacao"))).toBe(false);
+    // registros e edição do plano não mudam; a direção também não
+    expect(canShareWithFamily(as(db, "coordenacao"))).toBe(true);
+    expect(canManageInclusion(as(db, "coordenacao"))).toBe(true);
+    expect(canSharePeiWithFamily(as(db, "direcao"))).toBe(true);
+    // não pode ser ampliado para quem não gere a inclusão
+    expect(() => setPermission(db, DIRECAO, "professora", "inclusao", "compartilhar", true, NOW)).toThrow(MSG.lockScope);
+    expect(canSharePeiWithFamily({ db: { ...db, permissionOverrides: everythingAllowed() }, role: "professora" })).toBe(false);
   });
 
   it("retirar o acesso a uma tela fecha o menu e a rota; liberar abre", () => {

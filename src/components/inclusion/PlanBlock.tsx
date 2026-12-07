@@ -22,6 +22,7 @@ import {
 } from "@/data/inclusao";
 import {
   addInclusionReview,
+  canSharePeiWithFamily,
   concludeCaseStudy,
   generateDeviceOpinion,
   releasePeiToFamily,
@@ -250,6 +251,7 @@ function GoalCard({ goal }: { goal: PeiVersion["goals"][number] }) {
 }
 
 function PeiStep({ studentId, view, canManage }: StepProps) {
+  const canShare = canSharePeiWithFamily(useAppState());
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState(false);
   const { current, plan, familyVersion } = view;
@@ -300,6 +302,11 @@ function PeiStep({ studentId, view, canManage }: StepProps) {
                 ? `A família vê a versão ${familyVersion.version} no Portal da Família${releasedCurrent ? "" : " — a versão atual ainda não foi liberada"}: só metas e combinados, sem o estudo de caso.`
                 : "Nada foi liberado. A família só vê metas e combinados depois que a coordenação libera."}
             </p>
+            {canManage && !canShare && (
+              <p className="mt-3 rounded-lg bg-attention-soft p-3 text-sm text-attention-foreground" role="note">
+                Seu perfil não tem permissão para liberar o plano para a família. Você ainda pode recolher o que já foi liberado; para liberar, fale com a direção.
+              </p>
+            )}
             <div className="mt-3 flex flex-wrap gap-2">
               {familyVersion && (
                 <Button variant="outline" className="min-h-11 h-auto whitespace-normal" onClick={() => setPreview(true)}>
@@ -307,7 +314,7 @@ function PeiStep({ studentId, view, canManage }: StepProps) {
                   Ver como a família
                 </Button>
               )}
-              {canManage && !releasedCurrent && (
+              {canManage && canShare && !releasedCurrent && (
                 <Button className="min-h-11 h-auto whitespace-normal" onClick={() => run(() => releasePeiToFamily(studentId), "Versão liberada para a família.")}>
                   Liberar a versão {current.version} para a família
                 </Button>

@@ -594,6 +594,8 @@ export const canApproveSummaries = (s: Access = state) => can("aprovacoes", "apr
 export const canCloseAlerts = (s: Access = state) => can("alertas", "editar", s);
 /** "Liberar para a família": a matriz e, por baixo, a regra do portal (coordenação e direção em uso). */
 export const canShareWithFamily = (s: Access = state) => can("registros", "compartilhar", s) && canReleaseToFamily(s);
+/** "Liberar a versão do PEI/PAEE para a família": a matriz e, por baixo, a regra da inclusão (coordenação e direção em uso). */
+export const canSharePeiWithFamily = (s: Access = state) => can("inclusao", "compartilhar", s) && canManageInclusionRule(s);
 /** Alterar dados em Configurações. */
 export const canEditSettings = (s: Access = state) => can("configuracoes", "editar", s);
 /** Aviso de acesso da tela atual (null = pode abrir). Mesma regra do porteiro. */
@@ -1787,6 +1789,7 @@ export function savePei(studentId: string, input: PeiInput) {
 }
 
 export function releasePeiToFamily(studentId: string) {
+  requireCan("inclusao", "compartilhar");
   inclusionAction((db, actor, at) => releasePeiToFamilyRule(db, actor, studentId, at));
 }
 
