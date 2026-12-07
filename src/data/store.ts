@@ -1,4 +1,4 @@
-import { simulateTranscription, writeReports, type ReportInput } from "./relatos";
+import { canWriteReport, simulateTranscription, writeReports, type ReportInput } from "./relatos";
 import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
@@ -13,7 +13,8 @@ import {
   withPermissionDefaults,
   type PermissionActor,
 } from "./permissoes";
-import { canOpenPath, sortRoles, type GateAccess } from "./pessoas";
+import { accessNotice, canOpenPath, sortRoles, type GateAccess } from "./pessoas";
+import { canReleaseToFamily } from "./portal";
 import type { PermissionAction, PermissionModule } from "./types";
 import {
   canEditQuestions,
@@ -422,6 +423,7 @@ export function setPersonActive(personId: string, active: boolean) {
  * Banco real: INSERT em `registros`, com o Guardião no n8n e um gatilho que abre o alerta.
  */
 export function saveRecords(items: ReportInput[]): { crisisStudentIds: string[] } {
+  requireCan("registros", "criar");
   const actor = currentActor(state);
   let out!: { crisisStudentIds: string[] };
   setDb((db) => {
@@ -446,6 +448,7 @@ export function guardRecordText(text: string) {
 }
 
 export function decideSummary(ids: string[], status: FamilySummary["status"], by: string, text?: string) {
+  requireCan("aprovacoes", "aprovar");
   setDb((db) => {
     db.summaries.forEach((s) => {
       if (!ids.includes(s.id)) return;
@@ -458,6 +461,7 @@ export function decideSummary(ids: string[], status: FamilySummary["status"], by
 }
 
 export function updateSummaryText(id: string, text: string) {
+  requireCan("aprovacoes", "aprovar");
   setDb((db) => {
     const s = db.summaries.find((x) => x.id === id);
     if (s) s.text = text;
@@ -465,6 +469,7 @@ export function updateSummaryText(id: string, text: string) {
 }
 
 export function closeAlert(id: string, note: string, by: string) {
+  requireCan("alertas", "editar");
   setDb((db) => {
     const a = db.alerts.find((x) => x.id === id);
     if (a) {
@@ -506,6 +511,7 @@ export function escalateConversation(id: string) {
 }
 
 export function updateSchool(patch: Partial<DB["school"]>) {
+  requireCan("configuracoes", "editar");
   setDb((db) => {
     // a opção do humor da chegada só muda por setShowMoodToFamily (só a direção)
     const { showArrivalMoodToFamily: _onlyDirection, ...rest } = patch;
@@ -514,6 +520,7 @@ export function updateSchool(patch: Partial<DB["school"]>) {
 }
 
 export function importStudentsCsv(csv: string): { added: number; errors: string[] } {
+  requireCan("configuracoes", "editar");
   const errors: string[] = [];
   let added = 0;
   setDb((db) => {
@@ -578,6 +585,19 @@ export function canOpen(pathname: string, s: Access = state): boolean {
 export function gateAccess(s: Access = state): GateAccess {
   return { roles: activeRoles(s), ...(s.db?.permissionOverrides ? { overrides: s.db.permissionOverrides } : {}) };
 }
+
+/** Botão "Novo relato" / "Gravar relato": a matriz e, por baixo, a regra de quem escreve. */
+export const canWriteReports = (s: Access = state) => can("registros", "criar", s) && canWriteReport(s.role);
+/** Aprovar, editar ou rejeitar resumos do mês. */
+export const canApproveSummaries = (s: Access = state) => can("aprovacoes", "aprovar", s);
+/** Registrar a providência e encerrar alertas. */
+export const canCloseAlerts = (s: Access = state) => can("alertas", "editar", s);
+/** "Liberar para a família": a matriz e, por baixo, a regra do portal (coordenação e direção em uso). */
+export const canShareWithFamily = (s: Access = state) => can("registros", "compartilhar", s) && canReleaseToFamily(s);
+/** Alterar dados em Configurações. */
+export const canEditSettings = (s: Access = state) => can("configuracoes", "editar", s);
+/** Aviso de acesso da tela atual (null = pode abrir). Mesma regra do porteiro. */
+export const getAccessNotice = (pathname: string, s: AppState = state) => accessNotice(s.session, pathname, gateAccess(s));
 
 function requireCan(module: PermissionModule, action: PermissionAction) {
   if (!can(module, action, state)) throw new Error("Seu perfil não tem permissão para esta ação. Fale com a direção.");
@@ -1684,6 +1704,7 @@ export function getReleaseBlockReason(record: Record_, s: AppState = state) {
 }
 
 export function releaseRecordToFamily(recordId: string, text: string) {
+  requireCan("registros", "compartilhar");
   return portalSchoolAction((db, actor, at) => releaseRecordRule(db, actor, recordId, text, at));
 }
 

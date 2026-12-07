@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { currentUserName, getSimulatedTranscription, saveRecords, splitReport, suggestTrack, useAppState, visibleClasses } from "@/data/store";
-import { canWriteReport } from "@/data/relatos";
+import { canWriteReports, currentUserName, getSimulatedTranscription, saveRecords, splitReport, suggestTrack, useAppState, visibleClasses } from "@/data/store";
 import { ROLE_LABEL, TRACKS, type RecordTrack, type Student } from "@/data/types";
 import { getEmergencyCard, getInclusionGoals, guardRecordText, getInclusionBadges } from "@/data/store";
 import { EmergencyCardView } from "@/components/inclusion/EmergencyCard";
@@ -106,7 +105,7 @@ export function NewReportDialog({
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); }
   }
 
-  if (!canWriteReport(state.role) || (!student && !classes.length)) return null;
+  if (!canWriteReports(state) || (!student && !classes.length)) return null;
   if (student && !classes.some((k) => k.id === student.klassId)) return null;
 
   const example =

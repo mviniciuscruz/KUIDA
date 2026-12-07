@@ -18,57 +18,151 @@ import {
   MapPin,
   UserCog,
   HeartPulse,
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  type LucideIcon,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { KuidaLogo } from "@/components/KuidaLogo";
 import { NewReportDialog } from "@/components/NewReportDialog";
+import { SETTINGS_SECTIONS } from "@/components/settings/sections";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserMenu } from "@/components/UserMenu";
-import { canManagePeople, canSeeCommute, canSeeRetention, overview, useAppState } from "@/data/store";
+import { can, canOpen, overview, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
+
+/** Cada item aparece só para quem a matriz de permissões deixa abrir a tela (canOpen). */
 const NAV = [
-  { to: "/", label: "Visão geral", icon: LayoutDashboard, mobile: true },
-  { to: "/turmas", label: "Turmas", icon: GraduationCap, mobile: false },
-  { to: "/alunos", label: "Alunos", icon: Users, mobile: true },
-  { to: "/registros", label: "Registros", icon: Mic, mobile: true },
-  { to: "/rodada", label: "Rodada de áudios", icon: AudioLines, mobile: true, roundRoles: true },
-  { to: "/reunioes", label: "Reuniões com a família", icon: Handshake, mobile: false, roundRoles: true },
-  { to: "/aprovacoes", label: "Aprovações", icon: CheckCheck, mobile: false },
-  { to: "/alertas", label: "Alertas", icon: Bell, mobile: true },
-  { to: "/ficha-familia", label: "Ficha da família", icon: NotebookTabs, mobile: false },
-  { to: "/avaliacoes", label: "Avaliações", icon: ClipboardList, mobile: false },
-  { to: "/radar", label: "Radar de rematrícula", icon: Radar, mobile: false, retentionOnly: true },
-  { to: "/deslocamento", label: "Deslocamento", icon: MapPin, mobile: false, directionOnly: true },
-  { to: "/conversas", label: "Conversas", icon: MessageCircle, mobile: false },
-  { to: "/inclusao", label: "Inclusão na escola", icon: HeartPulse, mobile: false, peopleOnly: true },
-  { to: "/pessoas", label: "Pessoas", icon: UserCog, mobile: false, peopleOnly: true },
-  { to: "/configuracoes", label: "Configurações", icon: Settings, mobile: false },
+  { to: "/", label: "Visão geral", icon: LayoutDashboard },
+  { to: "/turmas", label: "Turmas", icon: GraduationCap },
+  { to: "/alunos", label: "Alunos", icon: Users },
+  { to: "/registros", label: "Registros", icon: Mic },
+  { to: "/rodada", label: "Rodada de áudios", icon: AudioLines },
+  { to: "/reunioes", label: "Reuniões com a família", icon: Handshake },
+  { to: "/aprovacoes", label: "Aprovações", icon: CheckCheck },
+  { to: "/alertas", label: "Alertas", icon: Bell },
+  { to: "/ficha-familia", label: "Ficha da família", icon: NotebookTabs },
+  { to: "/avaliacoes", label: "Avaliações", icon: ClipboardList },
+  { to: "/radar", label: "Radar de rematrícula", icon: Radar },
+  { to: "/deslocamento", label: "Deslocamento", icon: MapPin },
+  { to: "/conversas", label: "Conversas", icon: MessageCircle },
+  { to: "/inclusao", label: "Inclusão na escola", icon: HeartPulse },
+  { to: "/pessoas", label: "Pessoas", icon: UserCog },
+  { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
+
+/** A escolha de recolher o menu lateral fica guardada neste navegador. */
+const SIDEBAR_KEY = "kuida-sidebar-recolhido-v1";
+
+function readCollapsed() {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+const itemBase = "focus-calm flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors";
+const itemIdle = "text-sidebar-foreground/80 hover:bg-sidebar-accent/60";
+const itemActive = "bg-sidebar-accent text-sidebar-accent-foreground";
+const itemFeatured = "bg-gradient-calm font-semibold text-primary ring-1 ring-primary/25";
+
+/** Só o ícone, com o nome da tela numa dica ao passar o mouse ou focar. */
+function IconTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent side="right" sideOffset={8}>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function SideLink({
+  to,
+  label,
+  icon: Icon,
+  active,
+  featured,
+  count,
+  collapsed,
+}: {
+  to: (typeof NAV)[number]["to"];
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  featured: boolean;
+  count: number;
+  collapsed: boolean;
+}) {
+  if (collapsed) {
+    return (
+      <IconTip label={count > 0 ? `${label} (${count})` : label}>
+        <Link
+          to={to}
+          aria-label={label}
+          aria-current={active ? "page" : undefined}
+          className={cn(itemBase, "relative justify-center px-0", active ? itemActive : itemIdle, featured && itemFeatured)}
+        >
+          <Icon className="size-5 shrink-0" aria-hidden />
+          {(count > 0 || featured) && (
+            <span className={cn("absolute right-2 top-2 size-2 rounded-full", featured ? "bg-honey" : "bg-attention")} aria-hidden />
+          )}
+        </Link>
+      </IconTip>
+    );
+  }
+  return (
+    <Link to={to} aria-current={active ? "page" : undefined} className={cn(itemBase, active ? itemActive : itemIdle, featured && itemFeatured)}>
+      <Icon className="size-4 shrink-0" aria-hidden />
+      <span className="min-w-0 flex-1 leading-snug">{label}</span>
+      {featured && (
+        <span className="shrink-0 rounded-full bg-honey px-1.5 py-0.5 text-[11px] font-semibold text-honey-foreground">Sua vez</span>
+      )}
+      {count > 0 && (
+        <span className="shrink-0 rounded-full bg-attention-soft px-1.5 py-0.5 text-[11px] font-semibold text-attention-foreground">{count}</span>
+      )}
+    </Link>
+  );
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const state = useAppState();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const inSettings = pathname === "/configuracoes" || pathname.startsWith("/configuracoes/");
+  const [settingsOpen, setSettingsOpen] = useState(inSettings);
   const ov = overview(state);
 
-  const items = NAV.filter(
-    (n) =>
-      (!("retentionOnly" in n && n.retentionOnly) || canSeeRetention(state)) &&
-      (!("directionOnly" in n && n.directionOnly) || canSeeCommute(state)) &&
-      (!("peopleOnly" in n && n.peopleOnly) || canManagePeople(state)) &&
-      (!("roundRoles" in n && n.roundRoles) || state.role !== "psicologa"),
-  );
+  useEffect(() => {
+    if (inSettings) setSettingsOpen(true);
+  }, [inSettings]);
+
+  const toggleCollapsed = () =>
+    setCollapsed((prev) => {
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, prev ? "0" : "1");
+      } catch {
+        // sem armazenamento local, a escolha vale só até recarregar
+      }
+      return !prev;
+    });
+
+  const items = NAV.filter((n) => canOpen(n.to, state));
+  const settingsItems = SETTINGS_SECTIONS.filter((x) => can(x.module, "ver", state));
   /** A rodada é a tarefa principal da professora: fica em destaque para ela. */
   const featured = (to: string) => to === "/rodada" && state.role === "professora";
-  const mobileThird = featured("/rodada")
+  const mobileThird = featured("/rodada") && items.some((n) => n.to === "/rodada")
     ? ({ to: "/rodada", label: "Rodada", icon: AudioLines } as const)
     : ({ to: "/registros", label: "Registros", icon: Mic } as const);
 
   const badgeFor = (to: string) =>
     to === "/alertas" ? ov.openAlerts : to === "/aprovacoes" ? ov.pending : 0;
 
-  const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
 
   return (
     <div className="min-h-screen bg-background">
@@ -77,56 +171,100 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <div className="flex pt-8 print:pt-0">
-        {/* Navegação lateral (computador) */}
-        <aside className="sticky top-8 hidden print:hidden! h-[calc(100vh-2rem)] w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 lg:flex">
-          <div className="mb-6 px-2">
-            <Link to="/" className="focus-calm inline-flex">
-              <KuidaLogo size="lg" />
-            </Link>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              acolhe o aluno, ajuda a professora, aproxima a família
-            </p>
-            <p className="mt-2 text-xs text-muted-foreground">{state.db.school.name}</p>
-          </div>
-
-          <NewReportDialog trigger={<Button className="mb-5 w-full"><Plus className="size-4" aria-hidden />Novo relato</Button>} />
-          <nav className="flex flex-1 flex-col gap-1" aria-label="Navegação principal">
-            {items.map((n) => {
-              const count = badgeFor(n.to);
-              return (
-                <Link
-                  key={n.to}
-                  to={n.to}
-                  className={cn(
-                     "focus-calm flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                    isActive(n.to)
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/80 hover:bg-sidebar-accent/60",
-                    featured(n.to) && "bg-gradient-calm font-semibold text-primary ring-1 ring-primary/25",
-                  )}
-                >
-                  <n.icon className="size-4 shrink-0" aria-hidden />
-                  <span className="flex-1">{n.label}</span>
-                  {featured(n.to) && (
-                    <span className="rounded-full bg-honey px-1.5 py-0.5 text-[11px] font-semibold text-honey-foreground">
-                      Sua vez
-                    </span>
-                  )}
-                  {count > 0 && (
-                    <span className="rounded-full bg-attention-soft px-1.5 py-0.5 text-[11px] font-semibold text-attention-foreground">
-                      {count}
-                    </span>
-                  )}
+        {/* Navegação lateral (computador): fixa na altura da janela, com rolagem própria na lista */}
+        <TooltipProvider delayDuration={150}>
+          <aside
+            data-collapsed={collapsed}
+            className={cn(
+              "sticky top-8 hidden h-[calc(100dvh-2rem)] shrink-0 flex-col border-r border-sidebar-border bg-sidebar py-4 transition-[width] duration-200 lg:flex print:hidden!",
+              collapsed ? "w-[4.5rem] px-2" : "w-64 px-3 xl:w-72",
+            )}
+          >
+            <div className={cn("mb-4 shrink-0", collapsed ? "flex flex-col items-center gap-2" : "px-2")}>
+              <div className={cn("flex items-start gap-2", collapsed ? "flex-col items-center" : "justify-between")}>
+                <Link to="/" className="focus-calm inline-flex" aria-label="Kuida — Visão geral">
+                  <KuidaLogo size={collapsed ? "sm" : "lg"} className={collapsed ? "[&_.kuida-logo-name]:hidden" : undefined} />
                 </Link>
-              );
-            })}
-          </nav>
+                {collapsed ? (
+                  <IconTip label="Expandir menu">
+                    <Button variant="ghost" size="icon" className="size-10 text-muted-foreground" aria-label="Expandir menu" aria-expanded={false} onClick={toggleCollapsed}>
+                      <PanelLeftOpen className="size-5" aria-hidden />
+                    </Button>
+                  </IconTip>
+                ) : (
+                  <IconTip label="Recolher menu (só ícones)">
+                    <Button variant="ghost" size="icon" className="size-10 shrink-0 text-muted-foreground" aria-label="Recolher menu" aria-expanded onClick={toggleCollapsed}>
+                      <PanelLeftClose className="size-5" aria-hidden />
+                    </Button>
+                  </IconTip>
+                )}
+              </div>
+              {!collapsed && (
+                <>
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">acolhe o aluno, ajuda a professora, aproxima a família</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{state.db.school.name}</p>
+                </>
+              )}
+            </div>
 
-          <p className="px-3 pt-4 text-xs text-muted-foreground">
-            Decisões sobre crianças são sempre de uma pessoa. O sistema só organiza o que foi
-            observado.
-          </p>
-        </aside>
+            <div className="mb-4 shrink-0">
+              <NewReportDialog
+                trigger={
+                  collapsed ? (
+                    <Button size="icon" className="mx-auto flex size-11" aria-label="Novo relato" title="Novo relato"><Plus className="size-5" aria-hidden /></Button>
+                  ) : (
+                    <Button className="w-full"><Plus className="size-4" aria-hidden />Novo relato</Button>
+                  )
+                }
+              />
+            </div>
+
+            <nav className="-mr-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain pr-1" aria-label="Navegação principal">
+              {items.map((n) => {
+                if (n.to !== "/configuracoes" || collapsed) {
+                  return <SideLink key={n.to} to={n.to} label={n.label} icon={n.icon} active={isActive(n.to)} featured={featured(n.to)} count={badgeFor(n.to)} collapsed={collapsed} />;
+                }
+                return (
+                  <div key={n.to}>
+                    <button
+                      type="button"
+                      aria-expanded={settingsOpen}
+                      aria-controls="menu-configuracoes"
+                      onClick={() => setSettingsOpen((v) => !v)}
+                      className={cn(itemBase, "w-full text-left", inSettings && !settingsOpen ? itemActive : itemIdle)}
+                    >
+                      <n.icon className="size-4 shrink-0" aria-hidden />
+                      <span className="min-w-0 flex-1 leading-snug">{n.label}</span>
+                      <ChevronDown className={cn("size-4 shrink-0 transition-transform", settingsOpen && "rotate-180")} aria-hidden />
+                    </button>
+                    {settingsOpen && (
+                      <ul id="menu-configuracoes" className="ml-5 mt-1 flex flex-col gap-0.5 border-l border-sidebar-border pl-2">
+                        {settingsItems.map((x) => (
+                          <li key={x.to}>
+                            <Link
+                              to={x.to}
+                              aria-current={isActive(x.to) ? "page" : undefined}
+                              className={cn(itemBase, "min-h-10 gap-2.5 px-2.5 py-1.5", isActive(x.to) ? itemActive : itemIdle)}
+                            >
+                              <x.icon className="size-4 shrink-0" aria-hidden />
+                              <span className="min-w-0 flex-1 leading-snug">{x.label}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
+
+            {!collapsed && (
+              <p className="shrink-0 px-3 pt-3 text-xs text-muted-foreground">
+                Decisões sobre crianças são sempre de uma pessoa. O sistema só organiza o que foi observado.
+              </p>
+            )}
+          </aside>
+        </TooltipProvider>
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-8 z-40 flex print:hidden items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:px-8">

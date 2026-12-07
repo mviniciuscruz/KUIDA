@@ -26,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { canSeeRetention, coverage, overview, useAppState, visibleClasses } from "@/data/store";
+import { canOpen, canSeeRetention, coverage, overview, useAppState, visibleClasses } from "@/data/store";
 import { MONTHS, MONTH_LABEL } from "@/data/types";
 
 export const Route = createFileRoute("/")({
@@ -307,7 +307,7 @@ function RoleShortcuts({ role, counts }: { role: Role; counts: { alerts: number;
             </button>
           } />
         )}
-        {map[role].map((s) => (
+        {map[role].filter((s) => canOpen(s.to)).map((s) => (
           <Link key={s.label} to={s.to} className={tile}>
             <span className="flex items-center justify-between"><s.icon className="size-5 text-primary" aria-hidden />{s.count ? <span className="rounded-full bg-honey px-2 text-xs font-semibold text-honey-foreground">{s.count}</span> : <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />}</span>
             <span><span className="block font-semibold">{s.label}</span><span className="text-xs text-muted-foreground">{s.hint}</span></span>

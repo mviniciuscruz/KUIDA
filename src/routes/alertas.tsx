@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { closeAlert, currentUserName, useAppState, visibleAlerts } from "@/data/store";
+import { canCloseAlerts, closeAlert, currentUserName, useAppState, visibleAlerts } from "@/data/store";
 import type { AlertRule } from "@/data/types";
 
 export const Route = createFileRoute("/alertas")({
@@ -109,7 +109,7 @@ function AlertasPage() {
                   </div>
                 </dl>
 
-                <div className="mt-4">
+                {canCloseAlerts(state) && <div className="mt-4">
                   <label className="mb-1.5 block text-sm font-medium" htmlFor={`prov-${a.id}`}>
                     Providência tomada (obrigatória para encerrar)
                   </label>
@@ -131,7 +131,7 @@ function AlertasPage() {
                   >
                     Encerrar alerta
                   </Button>
-                </div>
+                </div>}
               </li>
             );
           })}

@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatPeopleDate } from "@/data/pessoas";
 import { RELEASE_MAX, canReleaseToFamily, formatPortalDay, formatPortalMoment, isVisibleToFamily, suggestFamilyVersion } from "@/data/portal";
 import {
+  canShareWithFamily,
   getFamilyAccess,
   getReleaseBlockReason,
   invitePerson,
@@ -161,6 +162,7 @@ function InviteGuardianDialog({ studentId, open, onClose }: { studentId: string;
 function ReleaseBlock({ studentId }: { studentId: string }) {
   const state = useAppState();
   const records = recordsOf(state, studentId);
+  const canShare = canShareWithFamily(state);
   const [shown, setShown] = useState(PAGE);
   const [editing, setEditing] = useState<Record_ | null>(null);
 
@@ -220,18 +222,18 @@ function ReleaseBlock({ studentId }: { studentId: string }) {
                         <EyeOff className="size-4" aria-hidden />
                         Recolher
                       </Button>
-                      {!reason && (
+                      {!reason && canShare && (
                         <Button variant="ghost" className="min-h-11" onClick={() => setEditing(r)}>
                           Editar versão
                         </Button>
                       )}
                     </>
-                  ) : (
+                  ) : canShare ? (
                     <Button className="min-h-11" disabled={!!reason} onClick={() => setEditing(r)}>
                       Liberar para a família
                     </Button>
-                  )}
-                  {reason && <span className="text-xs text-muted-foreground">{reason}</span>}
+                  ) : null}
+                  {reason && canShare && <span className="text-xs text-muted-foreground">{reason}</span>}
                 </div>
               </li>
             );

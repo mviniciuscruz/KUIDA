@@ -10,8 +10,8 @@
 // Na demonstração não há autenticação real: a senha é uma só e a sessão fica no estado local.
 
 import { ensureLegalGuardian, legalGuardianAt } from "./familia";
-import { pathAllowed } from "./permissoes";
-import type { DB, Invite, Person, PersonChild, PermissionOverride, Role } from "./types";
+import { moduleForPath, pathAllowed } from "./permissoes";
+import type { DB, Invite, Person, PersonChild, PermissionModule, PermissionOverride, Role } from "./types";
 
 export const DEMO_PASSWORD = "kuida-demo";
 export const INVITE_DAYS = 7;
@@ -191,7 +191,20 @@ export const homePath = (role: Role): GatePath => (role === "responsavel" ? "/fa
 export function gateFor(session: Session | null | undefined, pathname: string, access: GateAccess = {}): GatePath | null {
   if (!session || !session.role) return isLoginPath(pathname) ? null : "/login";
   if (isLoginPath(pathname)) return homePath(session.role);
-  return canOpenPath(session.role, pathname, access) ? null : homePath(session.role);
+  // Portal da Família e telas da escola nunca se misturam: aí a pessoa é levada à sua tela inicial.
+  if (session.role === "responsavel" || isFamilyPath(pathname)) return canOpenPath(session.role, pathname, access) ? null : homePath(session.role);
+  // Tela da escola fechada pela matriz: a pessoa fica onde está e vê o aviso de acesso (accessNotice).
+  return null;
+}
+
+export interface AccessNotice {
+  module: PermissionModule | null;
+}
+
+/** Aviso de "sem acesso" para quem trabalha na escola e abriu uma tela que a matriz fecha; null = pode abrir. */
+export function accessNotice(session: Session | null | undefined, pathname: string, access: GateAccess = {}): AccessNotice | null {
+  if (!session?.role || session.role === "responsavel" || isLoginPath(pathname) || isFamilyPath(pathname)) return null;
+  return canOpenPath(session.role, pathname, access) ? null : { module: moduleForPath(pathname) };
 }
 
 // ---------- quem pode o quê ----------

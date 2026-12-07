@@ -14,11 +14,12 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AccessDenied } from "../components/AccessDenied";
 import { AppShell } from "../components/AppShell";
 import { FamilyShell } from "../components/FamilyShell";
 import { KuidaLogo } from "../components/KuidaLogo";
 import { gateFor, isLoginPath } from "../data/pessoas";
-import { gateAccess, useAppState } from "../data/store";
+import { gateAccess, getAccessNotice, useAppState } from "../data/store";
 import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
@@ -146,7 +147,8 @@ function Splash() {
 
 /**
  * Porteiro da demonstração: sem login, qualquer rota leva para /login; com o perfil
- * Responsável em uso, só o Portal da Família abre. A regra está em gateFor (pessoas.ts).
+ * Responsável em uso, só o Portal da Família abre; tela da escola fechada pela matriz mostra
+ * um aviso de acesso. As regras estão em gateFor e accessNotice (pessoas.ts).
  */
 function Gate() {
   const state = useAppState();
@@ -168,11 +170,9 @@ function Gate() {
       </FamilyShell>
     );
   }
-  return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
-  );
+  // tela da escola que a matriz de permissões fecha para esta pessoa: aviso em vez da tela
+  const denied = getAccessNotice(pathname, state);
+  return <AppShell>{denied ? <AccessDenied module={denied.module} /> : <Outlet />}</AppShell>;
 }
 
 function RootComponent() {

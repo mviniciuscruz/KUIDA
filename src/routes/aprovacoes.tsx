@@ -14,6 +14,7 @@ import {
   updateSummaryText,
   useAppState,
   visibleStudents,
+  canApproveSummaries,
 } from "@/data/store";
 import { MONTH_LABEL } from "@/data/types";
 
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/aprovacoes")({
 function AprovacoesPage() {
   const state = useAppState();
   const user = currentUserName(state);
+  const canApprove = canApproveSummaries(state);
   const ids = useMemo(() => new Set(visibleStudents(state).map((s) => s.id)), [state]);
   const queue = state.db.summaries.filter((s) => s.status === "aguardando" && ids.has(s.studentId));
   const [selected, setSelected] = useState<string[]>([]);
@@ -71,7 +73,12 @@ function AprovacoesPage() {
         description="Nada vai para a família sem a aprovação de uma pessoa."
       />
 
-      <div className="card-calm mb-5 flex flex-wrap items-center gap-3 p-4">
+      {!canApprove && (
+        <p className="card-calm mb-5 p-4 text-sm text-muted-foreground">
+          Seu perfil pode ler os resumos, mas não aprovar, editar nem rejeitar. Quem define isso é a direção.
+        </p>
+      )}
+      {canApprove && <div className="card-calm mb-5 flex flex-wrap items-center gap-3 p-4">
         <Checkbox
           id="todos"
           checked={selected.length === queue.length}
@@ -105,7 +112,7 @@ function AprovacoesPage() {
             Aprovar em lote
           </Button>
         </div>
-      </div>
+      </div>}
 
       <ul className="space-y-4">
         {queue.map((s) => {
@@ -114,11 +121,11 @@ function AprovacoesPage() {
           return (
             <li key={s.id} className="card-calm p-5">
               <div className="flex flex-wrap items-start gap-3">
-                <Checkbox
+                {canApprove && <Checkbox
                   checked={selected.includes(s.id)}
                   onCheckedChange={() => toggle(s.id)}
                   aria-label={`Selecionar resumo de ${student.name}`}
-                />
+                />}
                 <div className="min-w-[180px] flex-1">
                   <p className="font-semibold">{student.name}</p>
                   <p className="text-xs text-muted-foreground">
@@ -157,7 +164,7 @@ function AprovacoesPage() {
                 </p>
               )}
 
-              <div className="mt-3 flex flex-wrap gap-2">
+              {canApprove && <div className="mt-3 flex flex-wrap gap-2">
                 <Button
                   size="sm"
                   onClick={() => {
@@ -187,7 +194,7 @@ function AprovacoesPage() {
                 >
                   Rejeitar
                 </Button>
-              </div>
+              </div>}
             </li>
           );
         })}

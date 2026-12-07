@@ -29,6 +29,14 @@ import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
 import { Route as AlunosIdRouteImport } from './routes/alunos.$id'
 import { Route as AvaliacoesIndexRouteImport } from './routes/avaliacoes.index'
 import { Route as AvaliacoesIdRouteImport } from './routes/avaliacoes.$id'
+import { Route as ConfiguracoesIndexRouteImport } from './routes/configuracoes.index'
+import { Route as ConfiguracoesComunicacaoComFamiliasRouteImport } from './routes/configuracoes.comunicacao-com-familias'
+import { Route as ConfiguracoesEscolaRouteImport } from './routes/configuracoes.escola'
+import { Route as ConfiguracoesIntegracoesRouteImport } from './routes/configuracoes.integracoes'
+import { Route as ConfiguracoesPerguntasDeRecorrenciaRouteImport } from './routes/configuracoes.perguntas-de-recorrencia'
+import { Route as ConfiguracoesPermissoesRouteImport } from './routes/configuracoes.permissoes'
+import { Route as ConfiguracoesTurmasEAlunosRouteImport } from './routes/configuracoes.turmas-e-alunos'
+import { Route as ConfiguracoesUsuariosEPerfisRouteImport } from './routes/configuracoes.usuarios-e-perfis'
 import { Route as FamiliaDossieRouteImport } from './routes/familia_.dossie'
 import { Route as ReunioesIndexRouteImport } from './routes/reunioes.index'
 import { Route as ReunioesIdRouteImport } from './routes/reunioes.$id'
@@ -134,6 +142,51 @@ const AvaliacoesIdRoute = AvaliacoesIdRouteImport.update({
   path: '/avaliacoes/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfiguracoesIndexRoute = ConfiguracoesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ConfiguracoesRoute,
+} as any)
+const ConfiguracoesComunicacaoComFamiliasRoute =
+  ConfiguracoesComunicacaoComFamiliasRouteImport.update({
+    id: '/comunicacao-com-familias',
+    path: '/comunicacao-com-familias',
+    getParentRoute: () => ConfiguracoesRoute,
+  } as any)
+const ConfiguracoesEscolaRoute = ConfiguracoesEscolaRouteImport.update({
+  id: '/escola',
+  path: '/escola',
+  getParentRoute: () => ConfiguracoesRoute,
+} as any)
+const ConfiguracoesIntegracoesRoute =
+  ConfiguracoesIntegracoesRouteImport.update({
+    id: '/integracoes',
+    path: '/integracoes',
+    getParentRoute: () => ConfiguracoesRoute,
+  } as any)
+const ConfiguracoesPerguntasDeRecorrenciaRoute =
+  ConfiguracoesPerguntasDeRecorrenciaRouteImport.update({
+    id: '/perguntas-de-recorrencia',
+    path: '/perguntas-de-recorrencia',
+    getParentRoute: () => ConfiguracoesRoute,
+  } as any)
+const ConfiguracoesPermissoesRoute = ConfiguracoesPermissoesRouteImport.update({
+  id: '/permissoes',
+  path: '/permissoes',
+  getParentRoute: () => ConfiguracoesRoute,
+} as any)
+const ConfiguracoesTurmasEAlunosRoute =
+  ConfiguracoesTurmasEAlunosRouteImport.update({
+    id: '/turmas-e-alunos',
+    path: '/turmas-e-alunos',
+    getParentRoute: () => ConfiguracoesRoute,
+  } as any)
+const ConfiguracoesUsuariosEPerfisRoute =
+  ConfiguracoesUsuariosEPerfisRouteImport.update({
+    id: '/usuarios-e-perfis',
+    path: '/usuarios-e-perfis',
+    getParentRoute: () => ConfiguracoesRoute,
+  } as any)
 const FamiliaDossieRoute = FamiliaDossieRouteImport.update({
   id: '/familia_/dossie',
   path: '/familia/dossie',
@@ -159,7 +212,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
-  '/configuracoes': typeof ConfiguracoesRoute
+  '/configuracoes': typeof ConfiguracoesRouteWithChildren
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
   '/familia': typeof FamiliaRoute
@@ -174,10 +227,18 @@ export interface FileRoutesByFullPath {
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/configuracoes/comunicacao-com-familias': typeof ConfiguracoesComunicacaoComFamiliasRoute
+  '/configuracoes/escola': typeof ConfiguracoesEscolaRoute
+  '/configuracoes/integracoes': typeof ConfiguracoesIntegracoesRoute
+  '/configuracoes/perguntas-de-recorrencia': typeof ConfiguracoesPerguntasDeRecorrenciaRoute
+  '/configuracoes/permissoes': typeof ConfiguracoesPermissoesRoute
+  '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
+  '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
   '/familia/dossie': typeof FamiliaDossieRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
+  '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/reunioes/': typeof ReunioesIndexRoute
   '/reunioes/$id/ata': typeof ReunioesIdAtaRoute
 }
@@ -185,7 +246,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
-  '/configuracoes': typeof ConfiguracoesRoute
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
   '/familia': typeof FamiliaRoute
@@ -200,10 +260,18 @@ export interface FileRoutesByTo {
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/configuracoes/comunicacao-com-familias': typeof ConfiguracoesComunicacaoComFamiliasRoute
+  '/configuracoes/escola': typeof ConfiguracoesEscolaRoute
+  '/configuracoes/integracoes': typeof ConfiguracoesIntegracoesRoute
+  '/configuracoes/perguntas-de-recorrencia': typeof ConfiguracoesPerguntasDeRecorrenciaRoute
+  '/configuracoes/permissoes': typeof ConfiguracoesPermissoesRoute
+  '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
+  '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
   '/familia/dossie': typeof FamiliaDossieRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos': typeof AlunosIndexRoute
   '/avaliacoes': typeof AvaliacoesIndexRoute
+  '/configuracoes': typeof ConfiguracoesIndexRoute
   '/reunioes': typeof ReunioesIndexRoute
   '/reunioes/$id/ata': typeof ReunioesIdAtaRoute
 }
@@ -212,7 +280,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
-  '/configuracoes': typeof ConfiguracoesRoute
+  '/configuracoes': typeof ConfiguracoesRouteWithChildren
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
   '/familia': typeof FamiliaRoute
@@ -227,10 +295,18 @@ export interface FileRoutesById {
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
+  '/configuracoes/comunicacao-com-familias': typeof ConfiguracoesComunicacaoComFamiliasRoute
+  '/configuracoes/escola': typeof ConfiguracoesEscolaRoute
+  '/configuracoes/integracoes': typeof ConfiguracoesIntegracoesRoute
+  '/configuracoes/perguntas-de-recorrencia': typeof ConfiguracoesPerguntasDeRecorrenciaRoute
+  '/configuracoes/permissoes': typeof ConfiguracoesPermissoesRoute
+  '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
+  '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
   '/familia_/dossie': typeof FamiliaDossieRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
+  '/configuracoes/': typeof ConfiguracoesIndexRoute
   '/reunioes/': typeof ReunioesIndexRoute
   '/reunioes/$id_/ata': typeof ReunioesIdAtaRoute
 }
@@ -255,10 +331,18 @@ export interface FileRouteTypes {
     | '/turmas'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/configuracoes/comunicacao-com-familias'
+    | '/configuracoes/escola'
+    | '/configuracoes/integracoes'
+    | '/configuracoes/perguntas-de-recorrencia'
+    | '/configuracoes/permissoes'
+    | '/configuracoes/turmas-e-alunos'
+    | '/configuracoes/usuarios-e-perfis'
     | '/familia/dossie'
     | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
+    | '/configuracoes/'
     | '/reunioes/'
     | '/reunioes/$id/ata'
   fileRoutesByTo: FileRoutesByTo
@@ -266,7 +350,6 @@ export interface FileRouteTypes {
     | '/'
     | '/alertas'
     | '/aprovacoes'
-    | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
     | '/familia'
@@ -281,10 +364,18 @@ export interface FileRouteTypes {
     | '/turmas'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/configuracoes/comunicacao-com-familias'
+    | '/configuracoes/escola'
+    | '/configuracoes/integracoes'
+    | '/configuracoes/perguntas-de-recorrencia'
+    | '/configuracoes/permissoes'
+    | '/configuracoes/turmas-e-alunos'
+    | '/configuracoes/usuarios-e-perfis'
     | '/familia/dossie'
     | '/reunioes/$id'
     | '/alunos'
     | '/avaliacoes'
+    | '/configuracoes'
     | '/reunioes'
     | '/reunioes/$id/ata'
   id:
@@ -307,10 +398,18 @@ export interface FileRouteTypes {
     | '/turmas'
     | '/alunos/$id'
     | '/avaliacoes/$id'
+    | '/configuracoes/comunicacao-com-familias'
+    | '/configuracoes/escola'
+    | '/configuracoes/integracoes'
+    | '/configuracoes/perguntas-de-recorrencia'
+    | '/configuracoes/permissoes'
+    | '/configuracoes/turmas-e-alunos'
+    | '/configuracoes/usuarios-e-perfis'
     | '/familia_/dossie'
     | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
+    | '/configuracoes/'
     | '/reunioes/'
     | '/reunioes/$id_/ata'
   fileRoutesById: FileRoutesById
@@ -319,7 +418,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlertasRoute: typeof AlertasRoute
   AprovacoesRoute: typeof AprovacoesRoute
-  ConfiguracoesRoute: typeof ConfiguracoesRoute
+  ConfiguracoesRoute: typeof ConfiguracoesRouteWithChildren
   ConversasRoute: typeof ConversasRoute
   DeslocamentoRoute: typeof DeslocamentoRoute
   FamiliaRoute: typeof FamiliaRoute
@@ -484,6 +583,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AvaliacoesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/configuracoes/': {
+      id: '/configuracoes/'
+      path: '/'
+      fullPath: '/configuracoes/'
+      preLoaderRoute: typeof ConfiguracoesIndexRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
+    '/configuracoes/comunicacao-com-familias': {
+      id: '/configuracoes/comunicacao-com-familias'
+      path: '/comunicacao-com-familias'
+      fullPath: '/configuracoes/comunicacao-com-familias'
+      preLoaderRoute: typeof ConfiguracoesComunicacaoComFamiliasRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
+    '/configuracoes/escola': {
+      id: '/configuracoes/escola'
+      path: '/escola'
+      fullPath: '/configuracoes/escola'
+      preLoaderRoute: typeof ConfiguracoesEscolaRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
+    '/configuracoes/integracoes': {
+      id: '/configuracoes/integracoes'
+      path: '/integracoes'
+      fullPath: '/configuracoes/integracoes'
+      preLoaderRoute: typeof ConfiguracoesIntegracoesRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
+    '/configuracoes/perguntas-de-recorrencia': {
+      id: '/configuracoes/perguntas-de-recorrencia'
+      path: '/perguntas-de-recorrencia'
+      fullPath: '/configuracoes/perguntas-de-recorrencia'
+      preLoaderRoute: typeof ConfiguracoesPerguntasDeRecorrenciaRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
+    '/configuracoes/permissoes': {
+      id: '/configuracoes/permissoes'
+      path: '/permissoes'
+      fullPath: '/configuracoes/permissoes'
+      preLoaderRoute: typeof ConfiguracoesPermissoesRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
+    '/configuracoes/turmas-e-alunos': {
+      id: '/configuracoes/turmas-e-alunos'
+      path: '/turmas-e-alunos'
+      fullPath: '/configuracoes/turmas-e-alunos'
+      preLoaderRoute: typeof ConfiguracoesTurmasEAlunosRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
+    '/configuracoes/usuarios-e-perfis': {
+      id: '/configuracoes/usuarios-e-perfis'
+      path: '/usuarios-e-perfis'
+      fullPath: '/configuracoes/usuarios-e-perfis'
+      preLoaderRoute: typeof ConfiguracoesUsuariosEPerfisRouteImport
+      parentRoute: typeof ConfiguracoesRoute
+    }
     '/familia_/dossie': {
       id: '/familia_/dossie'
       path: '/familia/dossie'
@@ -515,11 +670,39 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface ConfiguracoesRouteChildren {
+  ConfiguracoesComunicacaoComFamiliasRoute: typeof ConfiguracoesComunicacaoComFamiliasRoute
+  ConfiguracoesEscolaRoute: typeof ConfiguracoesEscolaRoute
+  ConfiguracoesIntegracoesRoute: typeof ConfiguracoesIntegracoesRoute
+  ConfiguracoesPerguntasDeRecorrenciaRoute: typeof ConfiguracoesPerguntasDeRecorrenciaRoute
+  ConfiguracoesPermissoesRoute: typeof ConfiguracoesPermissoesRoute
+  ConfiguracoesTurmasEAlunosRoute: typeof ConfiguracoesTurmasEAlunosRoute
+  ConfiguracoesUsuariosEPerfisRoute: typeof ConfiguracoesUsuariosEPerfisRoute
+  ConfiguracoesIndexRoute: typeof ConfiguracoesIndexRoute
+}
+
+const ConfiguracoesRouteChildren: ConfiguracoesRouteChildren = {
+  ConfiguracoesComunicacaoComFamiliasRoute:
+    ConfiguracoesComunicacaoComFamiliasRoute,
+  ConfiguracoesEscolaRoute: ConfiguracoesEscolaRoute,
+  ConfiguracoesIntegracoesRoute: ConfiguracoesIntegracoesRoute,
+  ConfiguracoesPerguntasDeRecorrenciaRoute:
+    ConfiguracoesPerguntasDeRecorrenciaRoute,
+  ConfiguracoesPermissoesRoute: ConfiguracoesPermissoesRoute,
+  ConfiguracoesTurmasEAlunosRoute: ConfiguracoesTurmasEAlunosRoute,
+  ConfiguracoesUsuariosEPerfisRoute: ConfiguracoesUsuariosEPerfisRoute,
+  ConfiguracoesIndexRoute: ConfiguracoesIndexRoute,
+}
+
+const ConfiguracoesRouteWithChildren = ConfiguracoesRoute._addFileChildren(
+  ConfiguracoesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlertasRoute: AlertasRoute,
   AprovacoesRoute: AprovacoesRoute,
-  ConfiguracoesRoute: ConfiguracoesRoute,
+  ConfiguracoesRoute: ConfiguracoesRouteWithChildren,
   ConversasRoute: ConversasRoute,
   DeslocamentoRoute: DeslocamentoRoute,
   FamiliaRoute: FamiliaRoute,

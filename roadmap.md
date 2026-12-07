@@ -35,3 +35,7 @@
 - [x] Student tab, school panel, library, emergency cards, teacher record/round goals and released family PEI.
 - [x] Rule tests (28 new), full suite (261 passing) and signed-in desktop/mobile central-flow verification.
 - [x] Emergency cards on Rodada and the class student list; no dedicated Chamada screen exists in this prototype.
+# Sidebar, settings submenus and permissions
+- [x] Desktop sidebar: own scroll, collapse to icons with tooltips, remembered choice; phone unchanged.
+- [x] Settings split into seven child screens; Permissões matrix with locks, restore default and history.
+- [x] Menu, buttons and routes follow the matrix; access notice; 22 matrix/lock tests (312 passing); checked as Direção, Professora and Psicóloga on desktop and phone.

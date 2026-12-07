@@ -229,6 +229,8 @@ describe("regra 4 — sem filtros nem relatórios por tipo de família", () => {
     "test/login-e-perfis.test.ts",
     // só registra uma restrição judicial para provar que ela bloqueia o portal da família
     "test/portal-familia.test.ts",
+    // idem: prova que a matriz de permissões não derruba a restrição judicial
+    "test/permissoes.test.ts",
     // idem: prova que a restrição judicial também bloqueia os indicadores de evolução
     "test/evolucao-portal.test.ts",
   ]);
