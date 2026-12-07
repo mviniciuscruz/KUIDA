@@ -1,0 +1,1 @@
+- Family-portal period comparison is familyComparison in portal.ts (real `familia_comparativo`); period and comparison ids come from the URL (?periodo, ?comparar) and any invalid id falls back to current month × previous month, so a shared link can never widen what the family sees.
