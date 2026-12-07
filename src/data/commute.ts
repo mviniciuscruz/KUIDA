@@ -1,6 +1,7 @@
 // Deslocamento até a escola: regras puras, sem UI.
 // Banco real: função `painel_deslocamento(periodo, turma)` sobre `alunos.faixa_distancia`
 // e `chamada_marcacoes`. Só sai número agrupado por faixa; nome, CEP e endereço nunca saem daqui.
+import { roleAllows } from "./permissoes";
 import {
   DISTANCE_BANDS,
   DISTANCE_BAND_LABEL,
@@ -76,8 +77,9 @@ export interface CommuteReport {
   highlights: string[];
 }
 
-export function canSeeCommute(a: { role: Role }) {
-  return a.role === "direcao";
+/** No padrão, só a direção; a matriz de permissões da escola pode liberar a outros perfis. */
+export function canSeeCommute(a: { role: Role }, db: Pick<Partial<DB>, "permissionOverrides"> = {}) {
+  return roleAllows(db.permissionOverrides, a.role, "deslocamento", "ver");
 }
 
 /** 0 = segunda … 4 = sexta; -1 para fim de semana. Usa UTC para dar igual no servidor e no navegador. */
@@ -123,11 +125,11 @@ function numbersOf(studentIds: Set<string>, marks: AttendanceMark[]): CommuteNum
  * O resultado não carrega id nem nome de aluno, só contagens e percentuais por faixa.
  */
 export function commuteReport(
-  db: Pick<DB, "students" | "attendance">,
+  db: Pick<DB, "students" | "attendance"> & Pick<Partial<DB>, "permissionOverrides">,
   actor: { role: Role },
   filters: CommuteFilters,
 ): CommuteReport {
-  if (!canSeeCommute(actor)) throw new Error(COMMUTE_MSG.onlyDirection);
+  if (!canSeeCommute(actor, db)) throw new Error(COMMUTE_MSG.onlyDirection);
 
   const inScope = db.students.filter((s) => !filters.klassId || s.klassId === filters.klassId);
   const withBand = inScope.filter((s) => s.distanceBand);

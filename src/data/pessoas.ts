@@ -10,7 +10,8 @@
 // Na demonstração não há autenticação real: a senha é uma só e a sessão fica no estado local.
 
 import { ensureLegalGuardian, legalGuardianAt } from "./familia";
-import type { DB, Invite, Person, PersonChild, Role } from "./types";
+import { pathAllowed } from "./permissoes";
+import type { DB, Invite, Person, PersonChild, PermissionOverride, Role } from "./types";
 
 export const DEMO_PASSWORD = "kuida-demo";
 export const INVITE_DAYS = 7;
@@ -167,20 +168,30 @@ export const isLoginPath = (pathname: string) => pathname === "/login" || pathna
  * abre — mesmo que a pessoa também seja da direção: ela precisa trocar de perfil.
  * Banco real: as políticas de acesso (RLS) usam o perfil em uso, não o mais forte.
  */
-export function canOpenPath(role: Role | null, pathname: string): boolean {
+/** O que a matriz de permissões diz agora; sem isso, vale a matriz padrão do perfil em uso. */
+export interface GateAccess {
+  overrides?: readonly PermissionOverride[];
+  /** perfis da pessoa na escola: vale a soma */
+  roles?: readonly Role[];
+}
+
+export function canOpenPath(role: Role | null, pathname: string, access: GateAccess = {}): boolean {
   if (isLoginPath(pathname)) return true;
   if (!role) return false;
-  if (pathname === "/inclusao") return role === "coordenacao" || role === "direcao";
-  return role === "responsavel" ? isFamilyPath(pathname) : !isFamilyPath(pathname);
+  if (role === "responsavel") return isFamilyPath(pathname);
+  if (isFamilyPath(pathname)) return false;
+  // as demais telas seguem a matriz de permissões (soma dos perfis da pessoa na escola)
+  const roles = (access.roles?.length ? access.roles : [role]).filter((r) => r !== "responsavel");
+  return pathAllowed(access.overrides, roles, pathname);
 }
 
 export const homePath = (role: Role): GatePath => (role === "responsavel" ? "/familia" : "/");
 
 /** Para onde mandar a pessoa, ou null quando ela pode ficar onde está. */
-export function gateFor(session: Session | null | undefined, pathname: string): GatePath | null {
+export function gateFor(session: Session | null | undefined, pathname: string, access: GateAccess = {}): GatePath | null {
   if (!session || !session.role) return isLoginPath(pathname) ? null : "/login";
   if (isLoginPath(pathname)) return homePath(session.role);
-  return canOpenPath(session.role, pathname) ? null : homePath(session.role);
+  return canOpenPath(session.role, pathname, access) ? null : homePath(session.role);
 }
 
 // ---------- quem pode o quê ----------

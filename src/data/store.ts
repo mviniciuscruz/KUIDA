@@ -3,7 +3,18 @@ import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
 import type { FamilyFormSettings, FamilyResponse, FamilyTemplate } from "./family-form";
-import { canEditTemplate, defaultTemplate } from "./family-form";
+import { canEditTemplate as canEditTemplateRule, defaultTemplate } from "./family-form";
+import {
+  allows,
+  canEditPermissions,
+  restoreDefaultPermissions,
+  roleThatAllows,
+  setPermission,
+  withPermissionDefaults,
+  type PermissionActor,
+} from "./permissoes";
+import { canOpenPath, sortRoles, type GateAccess } from "./pessoas";
+import type { PermissionAction, PermissionModule } from "./types";
 import {
   canEditQuestions,
   clampPerStudent,
@@ -243,7 +254,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -356,7 +367,7 @@ export function getDemoAccounts(s: AppState = state) {
 // ---------- Pessoas da escola (regras em pessoas.ts) ----------
 
 function peopleActor(s: AppState = state): PeopleActor {
-  return { personId: s.session?.personId ?? currentActor(s).userId, role: s.role };
+  return { personId: s.session?.personId ?? currentActor(s).userId, role: roleFor("pessoas", "ver", s) ?? s.role };
 }
 
 function peopleAction<T>(run: (db: DB, actor: PeopleActor, at: Date) => T): T {
@@ -368,8 +379,10 @@ function peopleAction<T>(run: (db: DB, actor: PeopleActor, at: Date) => T): T {
   return out;
 }
 
-export function canManagePeople(s: Pick<AppState, "role">) {
-  return canManagePeopleRule(s.role);
+/** A tela Pessoas segue a matriz; quem convida e edita continua nas regras de pessoas.ts. */
+export function canManagePeople(s: Access) {
+  const role = roleFor("pessoas", "ver", s);
+  return !!role && canManagePeopleRule(role);
 }
 
 /** Banco real: SELECT em `usuarios`, `usuario_perfis` e `convites`. */
@@ -378,6 +391,7 @@ export function getPeopleRows(filters: PeopleFilters = {}, s: AppState = state) 
 }
 
 export function invitePerson(input: PersonInput) {
+  requireCan("pessoas", "criar");
   return peopleAction((db, actor, at) => invitePersonRule(db, actor, input, at));
 }
 
@@ -390,10 +404,12 @@ export function cancelInvite(inviteId: string) {
 }
 
 export function editPersonRoles(personId: string, input: RolesInput) {
+  requireCan("pessoas", "editar");
   peopleAction((db, actor, at) => editPersonRolesRule(db, actor, personId, input, at));
 }
 
 export function setPersonActive(personId: string, active: boolean) {
+  requireCan("pessoas", "excluir");
   peopleAction((db, actor, at) => setPersonActiveRule(db, actor, personId, active, at));
 }
 
@@ -527,6 +543,71 @@ export function importStudentsCsv(csv: string): { added: number; errors: string[
 }
 
 // ---------- permissões ----------
+// A matriz (permissoes.ts) decide menu, telas e botões. As regras de sigilo de cada módulo
+// continuam valendo por baixo dela, com o perfil em uso.
+
+/** O mínimo para consultar a matriz; os testes de regra passam só o perfil. */
+type Access = Pick<AppState, "role"> & { db?: Pick<Partial<DB>, "permissionOverrides" | "people">; session?: Session | null };
+
+/**
+ * Perfis que valem agora: o perfil em uso primeiro e, depois, os outros perfis da pessoa na
+ * escola (vale a soma). Com o perfil Responsável em uso, só ele — nenhuma tela da escola abre.
+ */
+export function activeRoles(s: Access = state): Role[] {
+  if (s.role === "responsavel") return ["responsavel"];
+  const person = s.session ? s.db?.people?.find((p) => p.id === s.session?.personId && p.active) : undefined;
+  const others = person ? sortRoles(person.roles).filter((r) => r !== "responsavel" && r !== s.role) : [];
+  return [s.role, ...others];
+}
+
+/** A pessoa pode esta ação neste módulo? Banco real: função `pode(modulo, acao)`. */
+export function can(module: PermissionModule, action: PermissionAction, s: Access = state): boolean {
+  return allows(s.db?.permissionOverrides, activeRoles(s), module, action);
+}
+
+/** Com qual dos perfis dela a pessoa age no módulo: o em uso, se ele puder; senão outro dela. */
+export function roleFor(module: PermissionModule, action: PermissionAction, s: Access = state): Role | null {
+  return roleThatAllows(s.db?.permissionOverrides, activeRoles(s), module, action);
+}
+
+/** A tela abre para esta pessoa? Mesma regra do porteiro (gateFor). */
+export function canOpen(pathname: string, s: Access = state): boolean {
+  return canOpenPath(s.role, pathname, gateAccess(s));
+}
+
+export function gateAccess(s: Access = state): GateAccess {
+  return { roles: activeRoles(s), ...(s.db?.permissionOverrides ? { overrides: s.db.permissionOverrides } : {}) };
+}
+
+function requireCan(module: PermissionModule, action: PermissionAction) {
+  if (!can(module, action, state)) throw new Error("Seu perfil não tem permissão para esta ação. Fale com a direção.");
+}
+
+function permissionActor(s: AppState = state): PermissionActor {
+  return { roles: activeRoles(s), name: currentUserName(s) };
+}
+
+export function canChangePermissions(s: Access = state) {
+  return canEditPermissions({ roles: activeRoles(s) });
+}
+
+/** Banco real: `definir_permissao(perfil, modulo, acao, permitido)` — só a direção. */
+export function setRolePermission(role: Role, module: PermissionModule, action: PermissionAction, allowed: boolean) {
+  const actor = permissionActor(state);
+  setDb((db) => {
+    const change = setPermission(db, actor, role, module, action, allowed, new Date());
+    if (change) pushLog(db, `Permissões: ${change.what}`);
+  });
+}
+
+/** Banco real: `restaurar_permissoes_padrao()` — só a direção. */
+export function restorePermissions() {
+  const actor = permissionActor(state);
+  setDb((db) => {
+    const change = restoreDefaultPermissions(db, actor, new Date());
+    pushLog(db, `Permissões: ${change.what}`);
+  });
+}
 
 export function visibleClasses(s: AppState) {
   // com o perfil Responsável em uso, nenhuma tela da escola abre — nem os dados delas
@@ -582,8 +663,8 @@ export function sharedRecommendations(s: AppState, studentId: string) {
     .map((a) => ({ id: a.id, text: a.recommendations.text, by: s.db.psychologist.name }));
 }
 
-export function canRequestAssessment(s: Pick<AppState, "role">) {
-  return s.role === "coordenacao";
+export function canRequestAssessment(s: Access) {
+  return can("avaliacoes", "criar", s);
 }
 
 export function canScheduleSession(a: Assessment) {
@@ -671,8 +752,8 @@ function today() {
   return now().slice(0, 10);
 }
 
-export function canSeeRetention(s: AppState) {
-  return s.role === "direcao" || s.role === "coordenacao";
+export function canSeeRetention(s: Access) {
+  return can("radar", "ver", s);
 }
 
 export function currentUserName(s: AppState) {
@@ -805,7 +886,7 @@ export function splitReport(s: AppState, klassId: string, text: string) {
 
 
 export function updateFamilyTemplate(mutate: (t: FamilyTemplate) => void) {
-  if (!canEditTemplate(state)) return false;
+  if (!canEditFamilyTemplate(state)) return false;
   setDb((db) => {
     mutate(db.familyForm.template);
     db.familyForm.template.questions.forEach((q) => {
@@ -816,15 +897,20 @@ export function updateFamilyTemplate(mutate: (t: FamilyTemplate) => void) {
 }
 
 export function restoreFamilyTemplate() {
-  if (!canEditTemplate(state)) return false;
+  if (!canEditFamilyTemplate(state)) return false;
   setDb((db) => {
     db.familyForm.template = defaultTemplate();
   });
   return true;
 }
 
+/** Modelo e envio da ficha: a matriz e a regra da ficha (coordenação e direção). */
+export function canEditFamilyTemplate(s: Access = state) {
+  return can("ficha_familia", "editar", s) && canEditTemplateRule(s);
+}
+
 export function updateFamilySettings(patch: Partial<FamilyFormSettings>) {
-  if (!canEditTemplate(state)) return false;
+  if (!canEditFamilyTemplate(state)) return false;
   setDb((db) => {
     db.familyForm.settings = { ...db.familyForm.settings, ...patch };
   });
@@ -1176,8 +1262,8 @@ export function simulateSignature(meetingId: string, participantId: string, even
 // As regras ficam em commute.ts; aqui só entra o perfil de quem está logado.
 
 /** Só a direção vê o painel de deslocamento. */
-export function canSeeCommute(s: Pick<AppState, "role"> = state) {
-  return canSeeCommuteRule({ role: s.role });
+export function canSeeCommute(s: Access = state) {
+  return can("deslocamento", "ver", s);
 }
 
 /**
@@ -1185,7 +1271,7 @@ export function canSeeCommute(s: Pick<AppState, "role"> = state) {
  * e `chamada_marcacoes`, devolve só números agrupados e recusa quem não é da direção.
  */
 export function getCommuteReport(filters: CommuteFilters, s: AppState = state) {
-  return commuteReport(s.db, { role: s.role }, filters);
+  return commuteReport(s.db, { role: roleFor("deslocamento", "ver", s) ?? s.role }, filters);
 }
 
 // ---------- Depoimentos da família ----------
@@ -1454,7 +1540,8 @@ export function logDatesPlanningRead(klassId: string) {
 // aqui não existe função de alterar nota, e nada devolve alunos ordenados por nota ou falta.
 
 function academicAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
-  const actor = currentActor(state);
+  // a mesma pessoa age com o perfil dela que tem acesso às notas (soma dos perfis)
+  const actor = { ...currentActor(state), role: roleFor("notas", "ver", state) ?? state.role };
   let out!: T;
   setDb((db) => {
     out = run(db, actor, demoNow());
@@ -1463,13 +1550,14 @@ function academicAction<T>(run: (db: DB, actor: Actor, at: Date) => T): T {
 }
 
 /** Só coordenação e direção. Banco real: RLS nas tabelas `academico_*`. */
-export function canSeeAcademic(s: Pick<AppState, "role"> = state) {
-  return canSeeAcademicRule(s);
+export function canSeeAcademic(s: Access = state) {
+  const role = roleFor("notas", "ver", s);
+  return !!role && canSeeAcademicRule({ role });
 }
 
 /** Notas e faltas de um aluno. Banco real: SELECT em `academico_resultados` do aluno. */
 export function getStudentAcademic(studentId: string, s: AppState = state) {
-  return studentAcademicView(s.db, { role: s.role }, studentId);
+  return studentAcademicView(s.db, { role: roleFor("notas", "ver", s) ?? s.role }, studentId);
 }
 
 /** Toda leitura entra no histórico de acesso. */
@@ -1636,8 +1724,8 @@ export function canSeeInclusion(studentId: string, s: AppState = state) {
   return canSeeInclusionRule(s.db, currentActor(s), studentId);
 }
 
-export function canManageInclusion(s: Pick<AppState, "role"> = state) {
-  return canManageInclusionRule(s);
+export function canManageInclusion(s: Access = state) {
+  return can("inclusao", "editar", s) && canManageInclusionRule(s);
 }
 
 /** Selos "Plano de inclusão" e "Cuidados de saúde" — nunca dizem a condição. */

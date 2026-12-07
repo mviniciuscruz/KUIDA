@@ -245,6 +245,10 @@ export interface DB {
   instruments: Instrument[];
   assessments: Assessment[];
   accessLog: AccessLogEntry[];
+  /** Só as diferenças em relação ao padrão da matriz. Banco real: `perfil_permissoes`. */
+  permissionOverrides: PermissionOverride[];
+  /** Quem mudou o quê e quando na matriz. Banco real: `perfil_permissoes_historico`. */
+  permissionLog: PermissionChange[];
   people: Person[];
   invites: Invite[];
   familyAccess: FamilyAccess[];
@@ -361,6 +365,34 @@ export interface Assessment {
   report: Record<ReportKey, string>;
   feedback?: { date: string; participants: string };
   recommendations: { text: string; shared: boolean };
+}
+
+export type PermissionAction = "ver" | "criar" | "editar" | "aprovar" | "excluir" | "compartilhar";
+
+export type PermissionModule =
+  | "visao_geral" | "turmas" | "alunos" | "registros" | "rodada" | "reunioes" | "aprovacoes" | "alertas"
+  | "ficha_familia" | "avaliacoes" | "caderno" | "radar" | "deslocamento" | "conversas" | "inclusao" | "notas"
+  | "pessoas" | "configuracoes" | "permissoes" | "portal_familia";
+
+/**
+ * Uma célula da matriz que a direção mudou em relação ao padrão.
+ * Banco real: `perfil_permissoes` (escola, perfil, modulo, acao, permitido); as travas
+ * ficam nas políticas de acesso (RLS) e não dependem desta tabela.
+ */
+export interface PermissionOverride {
+  role: Role;
+  module: PermissionModule;
+  action: PermissionAction;
+  allowed: boolean;
+}
+
+/** Banco real: `perfil_permissoes_historico` (quem, quando, o quê). */
+export interface PermissionChange {
+  id: string;
+  /** data e hora em ISO */
+  at: string;
+  by: string;
+  what: string;
 }
 
 export interface AccessLogEntry {

@@ -18,7 +18,7 @@ import { AppShell } from "../components/AppShell";
 import { FamilyShell } from "../components/FamilyShell";
 import { KuidaLogo } from "../components/KuidaLogo";
 import { gateFor, isLoginPath } from "../data/pessoas";
-import { useAppState } from "../data/store";
+import { gateAccess, useAppState } from "../data/store";
 import { Toaster } from "../components/ui/sonner";
 
 function NotFoundComponent() {
@@ -153,7 +153,7 @@ function Gate() {
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
-  const target = hydrated ? gateFor(state.session, pathname) : null;
+  const target = hydrated ? gateFor(state.session, pathname, gateAccess(state)) : null;
 
   useEffect(() => {
     if (target) void navigate({ to: target, replace: true });
