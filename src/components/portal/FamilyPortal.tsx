@@ -1,19 +1,24 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, CheckCircle2, Download, FileText, HeartHandshake, MessageCircleHeart, Send } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarClock, CheckCircle2, Download, FileText, HeartHandshake, MessageCircleHeart, Minus, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { FamilyPeiCard } from "@/components/inclusion/FamilyPeiCard";
 import { initialsOf } from "@/components/people/roles";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  COMPARISON_MAX_DAYS,
   TESTIMONIAL_MAX,
+  customPeriodId,
   familyAttendanceWarning,
   formatPortalDay,
   formatPortalMoment,
+  type ComparisonMetric,
+  type FamilyComparison,
   type FamilyPanel,
   type PortalChild,
   type PortalDocument,
@@ -28,6 +33,7 @@ import {
   familySendNote,
   familySendTestimonial,
   getFamilyChildren,
+  getFamilyComparison,
   getFamilyPanel,
   logFamilyPortalView,
   useAppState,
@@ -36,6 +42,7 @@ import { DAILY_NOTE_REASONS, DAILY_NOTE_REASON_LABEL, type DailyNoteReason } fro
 
 export const PORTAL_TABS = [
   { id: "inicio", label: "Início" },
+  { id: "comparativo", label: "Comparativo" },
   { id: "evolucao", label: "Evolução" },
   { id: "notas", label: "Notas e faltas" },
   { id: "documentos", label: "Documentos" },
@@ -81,13 +88,21 @@ export function useLogFamilyView(studentId: string | undefined, what: string) {
 export function FamilyPortal({
   childId,
   tab,
+  period,
+  compare,
   onChild,
   onTab,
+  onCompare,
 }: {
   childId?: string;
   tab?: string;
+  /** período escolhido no comparativo; sem escolha, o mês atual */
+  period?: string;
+  /** período anterior escolhido; sem escolha, o imediatamente anterior */
+  compare?: string;
   onChild: (id: string) => void;
   onTab: (tab: PortalTab) => void;
+  onCompare: (period?: string, compare?: string) => void;
 }) {
   const state = useAppState();
   const person = currentPerson(state);
@@ -167,6 +182,9 @@ export function FamilyPortal({
             <TabsContent value="inicio">
               <HomeTab panel={panel} onTab={onTab} />
             </TabsContent>
+            <TabsContent value="comparativo">
+              <ComparisonTab panel={panel} {...(period ? { period } : {})} {...(compare ? { compare } : {})} onCompare={onCompare} />
+            </TabsContent>
             <TabsContent value="evolucao">
               <EvolutionTab panel={panel} />
             </TabsContent>
@@ -242,12 +260,213 @@ function HomeTab({ panel, onTab }: { panel: FamilyPanel; onTab: (t: PortalTab) =
         </dl>
       </section>
 
+      <button
+        type="button"
+        onClick={() => onTab("comparativo")}
+        className="focus-calm min-h-12 rounded-2xl border border-border bg-card px-4 py-3 text-left text-sm font-semibold text-primary"
+      >
+        Comparar este mês com o mês anterior
+      </button>
+
       <Card title="Próxima reunião" action={more("reunioes", "Ver reuniões")}>
         {home.nextMeeting ? <MeetingCard meeting={home.nextMeeting} compact /> : <Empty>Nenhuma reunião marcada por enquanto.</Empty>}
       </Card>
 
       <Card title="Seu último recado" action={more("recados", "Enviar recado")}>
         {home.lastNote ? <NoteItem note={home.lastNote} /> : <Empty>Você ainda não enviou recados pelo portal.</Empty>}
+      </Card>
+    </div>
+  );
+}
+
+// ---------- Comparativo ----------
+
+function useFamilyComparison(studentId: string, period?: string, compare?: string): FamilyComparison | null {
+  const state = useAppState();
+  try {
+    return getFamilyComparison(studentId, { ...(period ? { period } : {}), ...(compare ? { compare } : {}) }, state);
+  } catch {
+    return null;
+  }
+}
+
+const selectClass = "focus-calm mt-1 min-h-12 w-full rounded-xl border border-border bg-card px-3 text-sm";
+const CUSTOM = "datas";
+
+function deltaText(m: ComparisonMetric) {
+  if (m.delta === null) return m.previous === null ? "sem dado anterior" : "sem chamada";
+  if (m.delta === 0) return "igual";
+  const n = Math.abs(m.delta);
+  if (m.unit === "%") return `${n} ${n === 1 ? "ponto" : "pontos"} ${m.delta > 0 ? "a mais" : "a menos"}`;
+  return `${n} ${m.delta > 0 ? "a mais" : "a menos"}`;
+}
+
+function MetricCard({ m }: { m: ComparisonMetric }) {
+  const show = (n: number | null) => (n === null ? "—" : `${n}${m.unit}`);
+  const good = m.delta !== null && m.delta !== 0 && ((m.sense === "mais" && m.delta > 0) || (m.sense === "menos" && m.delta < 0));
+  const care = m.delta !== null && m.delta !== 0 && m.sense !== "neutro" && !good;
+  const Icon = m.delta === null || m.delta === 0 ? Minus : m.delta > 0 ? ArrowUp : ArrowDown;
+  return (
+    <li className="rounded-xl border border-border bg-surface p-3">
+      <p className="text-xs font-semibold text-muted-foreground">{m.label}</p>
+      <p className="mt-1 text-2xl font-semibold text-primary">{show(m.current)}</p>
+      <p className="text-xs text-muted-foreground">antes: {show(m.previous)}</p>
+      <p className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${good ? "bg-primary/10 text-primary" : care ? "bg-honey/40 text-foreground" : "bg-muted text-muted-foreground"}`}>
+        <Icon className="size-3.5 shrink-0" aria-hidden />
+        {deltaText(m)}
+      </p>
+    </li>
+  );
+}
+
+function ComparisonTab({
+  panel,
+  period,
+  compare,
+  onCompare,
+}: {
+  panel: FamilyPanel;
+  period?: string;
+  compare?: string;
+  onCompare: (period?: string, compare?: string) => void;
+}) {
+  const data = useFamilyComparison(panel.child.studentId, period, compare);
+  const [pickDates, setPickDates] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  if (!data) return <Empty>Não foi possível montar o comparativo agora.</Empty>;
+
+  const custom = pickDates || data.custom;
+  const applyDates = () => {
+    if (!from || !to || from > to) return toast.error("Escolha a data de início e a data de fim.");
+    const days = Math.round((new Date(`${to}T00:00`).getTime() - new Date(`${from}T00:00`).getTime()) / 86_400_000);
+    if (days >= COMPARISON_MAX_DAYS) return toast.error(`Escolha um período de até ${COMPARISON_MAX_DAYS} dias.`);
+    onCompare(customPeriodId(from, to));
+    return undefined;
+  };
+  const height = (b: { present: number; total: number }) => (b.total ? Math.max(6, (b.present / b.total) * 100) : 0);
+  const bar = (b: { present: number; total: number }) => (b.total ? `${b.present} de ${b.total}` : "—");
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card title="Comparar períodos">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="comparativo-periodo">Período</Label>
+            <select
+              id="comparativo-periodo"
+              className={selectClass}
+              value={custom ? CUSTOM : data.period.id}
+              onChange={(e) => {
+                if (e.target.value === CUSTOM) return setPickDates(true);
+                setPickDates(false);
+                // o mês atual é o padrão: não precisa ficar no endereço
+                return onCompare(e.target.value === data.periods[0]?.id ? undefined : e.target.value);
+              }}
+            >
+              {data.periods.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+              <option value={CUSTOM}>Escolher datas…</option>
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="comparativo-anterior">Comparar com</Label>
+            <select
+              id="comparativo-anterior"
+              className={selectClass}
+              disabled={data.compareOptions.length < 2}
+              value={data.previous?.id ?? ""}
+              onChange={(e) => onCompare(period, e.target.value === data.compareOptions[0]?.id ? undefined : e.target.value)}
+            >
+              {data.compareOptions.length === 0 && <option value="">Sem período anterior</option>}
+              {data.compareOptions.map((p, i) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                  {i === 0 && data.compareOptions.length > 1 ? " — mês anterior" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {custom && (
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+            <div>
+              <Label htmlFor="comparativo-de">De</Label>
+              <Input id="comparativo-de" type="date" className="mt-1 min-h-12" value={from || (data.custom ? data.period.from : "")} onChange={(e) => setFrom(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="comparativo-ate">Até</Label>
+              <Input id="comparativo-ate" type="date" className="mt-1 min-h-12" value={to || (data.custom ? data.period.to : "")} onChange={(e) => setTo(e.target.value)} />
+            </div>
+            <Button className="col-span-2 min-h-12 sm:col-span-1" onClick={applyDates}>
+              Comparar
+            </Button>
+          </div>
+        )}
+
+        <p className="mt-4 rounded-xl bg-gradient-calm p-3 text-sm font-semibold leading-snug" aria-live="polite">
+          {data.headline}
+        </p>
+        {data.warning && <SoftWarning>{data.warning}.</SoftWarning>}
+      </Card>
+
+      <Card title={data.previous ? `${data.period.label} × ${data.previous.label}` : data.period.label}>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {data.metrics.map((m) => (
+            <MetricCard key={m.key} m={m} />
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-muted-foreground">Os números são só de {panel.child.firstName}. Não há comparação com outras crianças.</p>
+      </Card>
+
+      <Card title="Presença lado a lado">
+        {data.buckets.length === 0 ? (
+          <Empty>Ainda não há chamada registrada nestes períodos.</Empty>
+        ) : (
+          <>
+            <ul className="flex items-end gap-3 overflow-x-auto pb-1" aria-label="Presenças nos dois períodos">
+              {data.buckets.map((b) => (
+                <li key={b.label} className="flex min-w-16 flex-1 flex-col items-center gap-1 text-center">
+                  <span className="sr-only">
+                    {b.label}: {bar(b.current)} em {data.period.label}
+                    {data.previous ? `; ${bar(b.previous)} em ${data.previous.label}` : ""}
+                  </span>
+                  <span aria-hidden className="text-[11px] font-semibold leading-tight">
+                    {bar(b.current)}
+                    {data.previous && <span className="block font-normal text-muted-foreground">{bar(b.previous)}</span>}
+                  </span>
+                  <span aria-hidden className="flex h-24 w-full items-end justify-center gap-1">
+                    <span className="flex h-full w-5 items-end overflow-hidden rounded-md bg-muted">
+                      <span className="w-full rounded-md bg-primary" style={{ height: `${height(b.current)}%` }} />
+                    </span>
+                    {data.previous && (
+                      <span className="flex h-full w-5 items-end overflow-hidden rounded-md bg-muted">
+                        <span className="w-full rounded-md bg-primary/35" style={{ height: `${height(b.previous)}%` }} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[11px] leading-tight text-muted-foreground">{b.label}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5">
+                <span aria-hidden className="size-3 rounded-sm bg-primary" />
+                {data.period.label}
+              </span>
+              {data.previous && (
+                <span className="inline-flex items-center gap-1.5">
+                  <span aria-hidden className="size-3 rounded-sm bg-primary/35" />
+                  {data.previous.label}
+                </span>
+              )}
+            </p>
+          </>
+        )}
       </Card>
     </div>
   );

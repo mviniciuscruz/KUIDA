@@ -553,6 +553,184 @@ export function familyPanel(db: DB, a: FamilyActor, studentId: string, at: Date)
   };
 }
 
+// ---------- comparativo por período ----------
+//
+// A família escolhe um período e compara com um período anterior. Sem escolha, é sempre o mês
+// atual comparado com o mês anterior. Só entram números da PRÓPRIA criança que a família já vê no
+// portal (chamada, novidades liberadas, recados que ela enviou, reuniões de que participou).
+// Nunca há contagem de humor, comparação com outras crianças ou com a turma.
+
+const MONTH_NAMES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const monthName = (ym: string) => MONTH_NAMES[Number(ym.slice(5, 7)) - 1] ?? ym;
+const addMonths = (ym: string, n: number) => {
+  const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1);
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
+};
+const monthEnd = (ym: string) => dayOf(new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0));
+const shortDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const daysBetween = (from: string, to: string) => Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000);
+const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && dayOf(parseDay(day)) === day;
+
+/** Maior intervalo que a família pode escolher em "Escolher datas". */
+export const COMPARISON_MAX_DAYS = 92;
+export const COMPARISON_LAST3 = "ultimos-3-meses";
+export const customPeriodId = (from: string, to: string) => `d-${from}_${to}`;
+
+export interface ComparisonPeriod {
+  id: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
+export interface ComparisonMetric {
+  key: "frequencia" | "presencas" | "faltas" | "novidades" | "recados" | "reunioes";
+  label: string;
+  unit: "%" | "";
+  /** null = sem chamada no período */
+  current: number | null;
+  previous: number | null;
+  delta: number | null;
+  /** como ler a diferença: mais é bom, menos é bom, ou só informa */
+  sense: "mais" | "menos" | "neutro";
+}
+
+export interface FamilyComparison {
+  /** períodos que a família pode escolher (meses com chamada + últimos 3 meses) */
+  periods: { id: string; label: string }[];
+  /** períodos anteriores com que dá para comparar; o primeiro é o padrão */
+  compareOptions: { id: string; label: string }[];
+  period: ComparisonPeriod;
+  /** null = não existe período anterior com dados */
+  previous: ComparisonPeriod | null;
+  custom: boolean;
+  headline: string;
+  metrics: ComparisonMetric[];
+  /** presença lado a lado, por semana (ou por mês em períodos longos) */
+  buckets: { label: string; current: { present: number; total: number }; previous: { present: number; total: number } }[];
+  warning: string | null;
+}
+
+const monthPeriod = (ym: string, currentMonth: string): ComparisonPeriod => ({
+  id: `m-${ym}`,
+  label: ym === currentMonth ? `Este mês (${monthName(ym).toLowerCase()})` : `${monthName(ym)} de ${ym.slice(0, 4)}`,
+  from: `${ym}-01`,
+  to: monthEnd(ym),
+});
+
+/**
+ * Comparativo de UM filho entre dois períodos. Padrão: mês atual × mês anterior.
+ * Banco real: função `familia_comparativo(aluno, inicio, fim, inicio_anterior, fim_anterior)`
+ * (SECURITY DEFINER, mesmas conferências de `familia_painel`); devolve só os totais abaixo.
+ */
+export function familyComparison(db: DB, a: FamilyActor, studentId: string, at: Date, choice: { period?: string; compare?: string } = {}): FamilyComparison {
+  const { person } = ownChild(db, a, studentId);
+  const today = dayOf(at);
+  const currentMonth = today.slice(0, 7);
+  const marks = db.attendance.filter((m) => m.studentId === studentId && m.date <= today);
+  const firstMonth = marks.reduce((min, m) => (m.date.slice(0, 7) < min ? m.date.slice(0, 7) : min), currentMonth);
+
+  const months: string[] = [];
+  for (let ym = currentMonth; ym >= firstMonth && months.length < 24; ym = addMonths(ym, -1)) months.push(ym);
+
+  // período escolhido (qualquer valor inválido volta ao mês atual)
+  let period = monthPeriod(currentMonth, currentMonth);
+  let previous: ComparisonPeriod | null = null;
+  let compareOptions: ComparisonPeriod[] = [];
+  const asked = choice.period ?? "";
+  const custom = /^d-(\d{4}-\d{2}-\d{2})_(\d{4}-\d{2}-\d{2})$/.exec(asked);
+  if (asked === COMPARISON_LAST3) {
+    period = { id: COMPARISON_LAST3, label: "Últimos 3 meses", from: `${addMonths(currentMonth, -2)}-01`, to: monthEnd(currentMonth) };
+    const [pf, pt] = [addMonths(currentMonth, -5), addMonths(currentMonth, -3)];
+    compareOptions = [{ id: "anterior", label: `3 meses anteriores (${monthName(pf).toLowerCase()} a ${monthName(pt).toLowerCase()})`, from: `${pf}-01`, to: monthEnd(pt) }];
+  } else if (custom && isDay(custom[1]!) && isDay(custom[2]!) && custom[1]! <= custom[2]! && custom[2]! <= monthEnd(currentMonth) && daysBetween(custom[1]!, custom[2]!) < COMPARISON_MAX_DAYS) {
+    const [from, to] = [custom[1]!, custom[2]!];
+    const days = daysBetween(from, to) + 1;
+    period = { id: asked, label: `${shortDay(from)} a ${shortDay(to)}`, from, to };
+    const [pf, pt] = [addDays(from, -days), addDays(from, -1)];
+    compareOptions = [{ id: "anterior", label: `Período anterior (${shortDay(pf)} a ${shortDay(pt)})`, from: pf, to: pt }];
+  } else {
+    const ym = months.find((m) => `m-${m}` === asked) ?? currentMonth;
+    period = monthPeriod(ym, currentMonth);
+    // padrão: o mês imediatamente anterior; a família pode escolher outro mês mais antigo
+    compareOptions = months.filter((m) => m < ym).map((m) => monthPeriod(m, currentMonth));
+  }
+  previous = compareOptions.find((o) => o.id === choice.compare) ?? compareOptions[0] ?? null;
+
+  const news = db.records.filter((r) => r.studentId === studentId && isVisibleToFamily(db, r));
+  const notes = db.dailyNotes.filter((n) => n.studentId === studentId && n.authorPersonId === person.id);
+  const held = myMeetings(db, person, studentId).filter(({ meeting }) => !UPCOMING.includes(meeting.status) && meeting.status !== "cancelada");
+  const measure = (p: ComparisonPeriod | null) => {
+    if (!p) return null;
+    const inside = (day: string) => day.slice(0, 10) >= p.from && day.slice(0, 10) <= p.to;
+    const mine = marks.filter((m) => inside(m.date));
+    const present = mine.filter((m) => m.present).length;
+    return {
+      marks: mine,
+      frequencia: mine.length ? Math.round((present / mine.length) * 100) : null,
+      presencas: mine.length ? present : null,
+      faltas: mine.length ? mine.length - present : null,
+      novidades: news.filter((r) => inside(r.date)).length,
+      recados: notes.filter((n) => inside(n.sentAt)).length,
+      reunioes: held.filter(({ meeting }) => inside(meeting.scheduledAt)).length,
+    };
+  };
+  const cur = measure(period)!;
+  const prev = measure(previous);
+
+  const METRICS: Pick<ComparisonMetric, "key" | "label" | "unit" | "sense">[] = [
+    { key: "frequencia", label: "Frequência", unit: "%", sense: "mais" },
+    { key: "presencas", label: "Presenças", unit: "", sense: "neutro" },
+    { key: "faltas", label: "Faltas", unit: "", sense: "menos" },
+    { key: "novidades", label: "Novidades da escola", unit: "", sense: "neutro" },
+    { key: "recados", label: "Recados que você enviou", unit: "", sense: "neutro" },
+    { key: "reunioes", label: "Reuniões com a escola", unit: "", sense: "neutro" },
+  ];
+  const metrics = METRICS.map((m): ComparisonMetric => {
+    const [c, p] = [cur[m.key], prev ? prev[m.key] : null];
+    return { ...m, current: c, previous: p, delta: c !== null && p !== null ? c - p : null };
+  });
+
+  // presença lado a lado: semana 1 com semana 1, ou mês 1 com mês 1 em períodos longos
+  const byMonth = daysBetween(period.from, period.to) > 35;
+  const bucketOf = (p: ComparisonPeriod, day: string) =>
+    byMonth ? (Number(day.slice(0, 4)) - Number(p.from.slice(0, 4))) * 12 + Number(day.slice(5, 7)) - Number(p.from.slice(5, 7)) : Math.floor(daysBetween(p.from, day) / 7);
+  const tally = (p: ComparisonPeriod | null, list: typeof marks) => {
+    const out = new Map<number, { present: number; total: number }>();
+    if (p) list.forEach((m) => {
+      const i = bucketOf(p, m.date);
+      const n = out.get(i) ?? { present: 0, total: 0 };
+      n.total++;
+      if (m.present) n.present++;
+      out.set(i, n);
+    });
+    return out;
+  };
+  const [curB, prevB] = [tally(period, cur.marks), tally(previous, prev?.marks ?? [])];
+  const size = Math.max(-1, ...curB.keys(), ...prevB.keys()) + 1;
+  const empty = { present: 0, total: 0 };
+  const buckets = Array.from({ length: size }, (_, i) => ({
+    label: byMonth ? `${i + 1}º mês` : `Semana ${i + 1}`,
+    current: curB.get(i) ?? empty,
+    previous: prevB.get(i) ?? empty,
+  }));
+
+  const say = (p: ComparisonPeriod, rate: number | null) => (rate === null ? `${p.label}: ainda sem chamada registrada` : `${p.label}: ${rate}% de presença`);
+  const headline = previous ? `${say(period, cur.frequencia)}. ${say(previous, prev?.frequencia ?? null)}.` : `${say(period, cur.frequencia)}. Ainda não há período anterior para comparar.`;
+
+  return {
+    periods: [...months.map((m) => monthPeriod(m, currentMonth)), { id: COMPARISON_LAST3, label: "Últimos 3 meses" }].map(({ id, label }) => ({ id, label })),
+    compareOptions: compareOptions.map(({ id, label }) => ({ id, label })),
+    period,
+    previous,
+    custom: !!custom && period.id === asked,
+    headline,
+    metrics,
+    buckets,
+    warning: cur.frequencia !== null && cur.frequencia < MIN_ATTENDANCE ? PORTAL_MSG.attendance : null,
+  };
+}
+
 /** Mensagem do aviso de frequência da aba Notas e faltas, na voz da família. */
 export const familyAttendanceWarning = (view: StudentAcademicView) =>
   view.kind === "fundamental" && view.attendance.belowMinimum ? PORTAL_MSG.attendance : null;
@@ -646,6 +824,17 @@ export function seedFamilyPortal(db: DB) {
         .forEach((r) => {
           r.familyRelease = { text: suggestFamilyVersion(db, r), by: coordName, byId: coordId, at: `${r.date}T16:20` };
         });
+      // e algumas de meses anteriores, para o comparativo por período ter histórico
+      [1, 2].forEach((back) => {
+        const ym = addMonths(DEMO_TODAY.slice(0, 7), -back);
+        db.records
+          .filter((r) => r.studentId === student.id && r.date.startsWith(ym) && !r.familyRelease && r.status === "confirmado" && r.teacherId !== coordId && !recordBlockReason(db, r))
+          .sort((x, y) => x.date.localeCompare(y.date))
+          .slice(0, 3 - back + (ci % 2))
+          .forEach((r) => {
+            r.familyRelease = { text: suggestFamilyVersion(db, r), by: coordName, byId: coordId, at: `${r.date}T16:20` };
+          });
+      });
 
       // o resumo aprovado mais recente fica sem leitura, para a família abrir no portal
       const summary = db.summaries.filter((s) => s.studentId === student.id && s.status === "aprovado").sort((x, y) => y.month.localeCompare(x.month))[0];

@@ -7,6 +7,7 @@ import {
   familyAccessOf,
   familyAnswerConsent,
   familyChildren,
+  familyComparison,
   familyPanel,
   familySendNote,
   familySendTestimonial,
@@ -416,5 +417,81 @@ describe("Responsável + Direção na mesma pessoa", () => {
     expect(() => releaseRecord(db, { role: "responsavel", userId: person.id }, r.id, FAMILY_TEXT, NOW)).toThrow(MSG.onlyManagers);
     // ao trocar para Direção, as telas da escola voltam
     expect(gateFor(chooseRole(db, person.id, "direcao", NOW, "responsavel"), "/alunos")).toBeNull();
+  });
+});
+
+describe("Comparativo por período", () => {
+  const compare = (db: DB, choice: { period?: string; compare?: string } = {}, email = "familia@demo.kuida") =>
+    familyComparison(db, family(db, email), childOf(db, email), NOW, choice);
+  const metric = (c: ReturnType<typeof compare>, key: string) => c.metrics.find((m) => m.key === key)!;
+
+  it("sem escolha, compara o mês atual com o mês anterior", () => {
+    const c = compare(buildSeed());
+    expect(c.period).toMatchObject({ id: "m-2026-10", from: "2026-10-01", to: "2026-10-31" });
+    expect(c.previous).toMatchObject({ id: "m-2026-09", from: "2026-09-01", to: "2026-09-30" });
+    expect(c.compareOptions[0]!.id).toBe("m-2026-09");
+  });
+
+  it("conta só a chamada da criança dentro de cada período", () => {
+    const db = buildSeed();
+    const id = childOf(db);
+    const count = (ym: string, present: boolean) => db.attendance.filter((m) => m.studentId === id && m.date.startsWith(ym) && m.present === present).length;
+    const c = compare(db);
+    expect(metric(c, "presencas")).toMatchObject({ current: count("2026-10", true), previous: count("2026-09", true) });
+    expect(metric(c, "faltas")).toMatchObject({ current: count("2026-10", false), previous: count("2026-09", false) });
+    expect(metric(c, "faltas").delta).toBe(count("2026-10", false) - count("2026-09", false));
+    const total = count("2026-10", true) + count("2026-10", false);
+    expect(metric(c, "frequencia").current).toBe(Math.round((count("2026-10", true) / total) * 100));
+  });
+
+  it("a família escolhe outro período e outro mês anterior", () => {
+    const db = buildSeed();
+    const september = compare(db, { period: "m-2026-09" });
+    expect(september.period.id).toBe("m-2026-09");
+    expect(september.previous!.id).toBe("m-2026-08");
+    expect(compare(db, { compare: "m-2026-08" }).previous!.id).toBe("m-2026-08");
+    // não compara com um período posterior nem com um valor inventado
+    expect(compare(db, { period: "m-2026-09", compare: "m-2026-10" }).previous!.id).toBe("m-2026-08");
+    expect(compare(db, { period: "qualquer-coisa" }).period.id).toBe("m-2026-10");
+  });
+
+  it("datas escolhidas comparam com o mesmo número de dias logo antes", () => {
+    const c = compare(buildSeed(), { period: "d-2026-09-16_2026-09-30" });
+    expect(c.period).toMatchObject({ from: "2026-09-16", to: "2026-09-30" });
+    expect(c.previous).toMatchObject({ from: "2026-09-01", to: "2026-09-15" });
+    // intervalo maior que o limite volta ao padrão
+    expect(compare(buildSeed(), { period: "d-2026-01-01_2026-09-30" }).period.id).toBe("m-2026-10");
+  });
+
+  it("últimos 3 meses comparam com os 3 meses anteriores", () => {
+    const c = compare(buildSeed(), { period: "ultimos-3-meses" });
+    expect(c.period).toMatchObject({ from: "2026-08-01", to: "2026-10-31" });
+    expect(c.previous).toMatchObject({ from: "2026-05-01", to: "2026-07-31" });
+  });
+
+  it("novidades contam só o que foi liberado; registro interno não entra", () => {
+    const db = buildSeed();
+    const before = metric(compare(db), "novidades").current!;
+    const r = addRecord(db, childOf(db));
+    expect(metric(compare(db), "novidades").current).toBe(before);
+    releaseRecord(db, COORD, r.id, FAMILY_TEXT, NOW);
+    expect(metric(compare(db), "novidades").current).toBe(before + 1);
+    expect(JSON.stringify(compare(db))).not.toContain("TEXTO-INTERNO");
+  });
+
+  it("nunca traz humor nem dados de outra criança", () => {
+    const db = buildSeed();
+    setShowMoodToFamily(db, DIR, true, NOW);
+    const text = JSON.stringify(compare(db));
+    ["humor", "triste", "feliz", "mood"].forEach((w) => expect(text.toLowerCase()).not.toContain(w));
+    const other = db.students.find((s) => !byEmail(db, "familia@demo.kuida").children.some((c) => c.studentId === s.id))!;
+    expect(() => familyComparison(db, family(db), other.id, NOW)).toThrow(MSG.notYourChild);
+  });
+
+  it("acesso suspenso ou restrição judicial também bloqueiam o comparativo", () => {
+    const db = buildSeed();
+    const person = byEmail(db, "familia@demo.kuida");
+    setFamilyAccessSuspended(db, COORD, person.id, childOf(db), true, NOW);
+    expect(() => compare(db)).toThrow(MSG.notYourChild);
   });
 });

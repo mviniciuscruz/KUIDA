@@ -80,6 +80,7 @@ import {
   familyAccessOf,
   familyAnswerConsent as familyAnswerConsentRule,
   familyChildren,
+  familyComparison,
   familyPanel,
   familySendNote as familySendNoteRule,
   familySendTestimonial as familySendTestimonialRule,
@@ -1552,6 +1553,11 @@ export function getFamilyChildren(s: AppState = state) {
 /** Banco real: função `familia_painel(aluno)`. */
 export function getFamilyPanel(studentId: string, s: AppState = state) {
   return familyPanel(s.db, familyActor(s), studentId, noteDemoNow());
+}
+
+/** Comparativo por período (padrão: mês atual × mês anterior). Banco real: função `familia_comparativo(...)`. */
+export function getFamilyComparison(studentId: string, choice: { period?: string; compare?: string } = {}, s: AppState = state) {
+  return familyComparison(s.db, familyActor(s), studentId, noteDemoNow(), choice);
 }
 
 /** Toda visualização do portal grava "Família visualizou" no histórico de acessos. */
