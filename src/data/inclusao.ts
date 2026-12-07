@@ -428,14 +428,18 @@ export function releasePeiToFamily(db: DB, a: Actor, studentId: string, at: Date
   const plan = mustPlan(db, studentId);
   const current = currentVersion(plan) ?? fail(INCLUSION_MSG.noVersion);
   plan.familyRelease = { version: current.version, by: actorName(db, a), byId: a.userId, at: stamp(at) };
-  log(db, a, at, `Liberou para a família a versão ${current.version} do ${current.kind} de ${studentOf(db, studentId).name}`);
+  const what = `Liberou para a família a versão ${current.version} do ${current.kind} de ${studentOf(db, studentId).name}`;
+  log(db, a, at, what);
+  return what;
 }
 
 export function withdrawPeiFromFamily(db: DB, a: Actor, studentId: string, at: Date) {
   mustManage(db, a, studentId);
   const plan = mustPlan(db, studentId);
   delete plan.familyRelease;
-  log(db, a, at, `Recolheu a versão para a família do plano de inclusão de ${studentOf(db, studentId).name}`);
+  const what = `Recolheu a versão para a família do plano de inclusão de ${studentOf(db, studentId).name}`;
+  log(db, a, at, what);
+  return what;
 }
 
 // ---------- apoios e adaptações razoáveis ----------

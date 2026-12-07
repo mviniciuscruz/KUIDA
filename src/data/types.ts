@@ -393,7 +393,14 @@ export interface PermissionChange {
   at: string;
   by: string;
   what: string;
+  /** perfil com que a pessoa agiu (entradas antigas não têm) */
+  role?: Role;
+  /** "matriz" = marcação na matriz de permissões; "pei" = liberar/recolher o PEI para a família. Sem valor = matriz. */
+  kind?: PermissionAuditKind;
 }
+
+/** Banco real: coluna `tipo` de `permissoes_auditoria`. */
+export type PermissionAuditKind = "matriz" | "pei";
 
 export interface AccessLogEntry {
   id: string;

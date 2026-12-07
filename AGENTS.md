@@ -38,3 +38,4 @@
 - Inclusion rules live in inclusao.ts as pure DB/Actor/date functions; store wraps them so confidentiality, versions and medication checks survive SQL migration.
 - Inclusion extends existing support plans; upgraded students use only the inclusion tab, records use RecordTrack without changing the five summary tracks, and the portal receives only familyPeiView after ownChild validates access.
 - Demo medical files persist metadata only; views hide attachments outside management. EmergencyCardView shares physician-copied instructions.
+- The permissions audit lives in db.permissionLog (kind "matriz" | "pei") and screens read it only through getPermissionAudit/permissionAudit, because entries that name a child are filtered there for profiles without access to Inclusão.

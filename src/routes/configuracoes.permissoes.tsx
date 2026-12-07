@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { History, Lock, RotateCcw, ShieldCheck } from "lucide-react";
+import { HeartHandshake, History, Lock, RotateCcw, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   ACTION_LABEL,
+  AUDIT_KIND_LABEL,
   PERMISSION_ACTIONS,
   PERMISSION_MSG,
   PERMISSION_ROLES,
@@ -28,8 +29,8 @@ import {
   type MatrixCell,
   type MatrixRow,
 } from "@/data/permissoes";
-import { canChangePermissions, restorePermissions, setRolePermission, useAppState } from "@/data/store";
-import { ROLE_LABEL, type Role } from "@/data/types";
+import { can, canChangePermissions, getPermissionAudit, restorePermissions, setRolePermission, useAppState } from "@/data/store";
+import { ROLE_LABEL, type PermissionAuditKind, type Role } from "@/data/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/configuracoes/permissoes")({
@@ -62,7 +63,6 @@ function PermissionsPage() {
   const editable = canChangePermissions(state);
   const rows = permissionMatrix(overrides, role);
   const changes = changedCells(overrides);
-  const log = state.db.permissionLog;
 
   const toggle = (row: MatrixRow, cell: MatrixCell, allowed: boolean) => {
     try {
@@ -234,24 +234,84 @@ function PermissionsPage() {
       </p>
 
       <div className="mt-6">
-        <Section title="Histórico de alterações" description="Quem mudou o quê e quando.">
-          {log.length === 0 ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground"><ShieldCheck className="size-4" aria-hidden />Nenhuma alteração: a matriz está no padrão.</p>
-          ) : (
-            <ol className="divide-y divide-border text-sm" aria-label="Histórico de alterações das permissões">
-              {log.slice(0, 50).map((c) => (
-                <li key={c.id} className="flex items-start gap-3 py-2.5">
-                  <History className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <span className="min-w-0">
-                    <span className="block">{c.what}</span>
-                    <span className="block text-xs text-muted-foreground">{c.by} · {formatWhen(c.at)}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Section>
+        <AuditLog />
       </div>
     </div>
+  );
+}
+
+const AUDIT_FILTERS: { id: PermissionAuditKind | "todas"; label: string }[] = [
+  { id: "todas", label: "Tudo" },
+  { id: "matriz", label: AUDIT_KIND_LABEL.matriz },
+  { id: "pei", label: AUDIT_KIND_LABEL.pei },
+];
+const AUDIT_PAGE = 20;
+
+/** Registro de auditoria: quem mudou o quê e quando, na matriz e na liberação do PEI para a família. */
+function AuditLog() {
+  const state = useAppState();
+  const [filter, setFilter] = useState<PermissionAuditKind | "todas">("todas");
+  const [shown, setShown] = useState(AUDIT_PAGE);
+  const all = getPermissionAudit(undefined, state);
+  const entries = filter === "todas" ? all : all.filter((e) => e.kind === filter);
+  // as entradas do PEI citam a criança: o filtro só aparece para quem pode ver a Inclusão
+  const filters = AUDIT_FILTERS.filter((f) => f.id !== "pei" || can("inclusao", "ver", state));
+
+  return (
+    <Section
+      title="Registro de auditoria"
+      description="Quem alterou as permissões e quando, incluindo liberar ou recolher o PEI para a família. O registro não pode ser editado nem apagado."
+    >
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar o registro de auditoria">
+        {filters.map((f) => (
+          <Button
+            key={f.id}
+            type="button"
+            variant={filter === f.id ? "default" : "outline"}
+            className="min-h-11 h-auto whitespace-normal"
+            aria-pressed={filter === f.id}
+            onClick={() => {
+              setFilter(f.id);
+              setShown(AUDIT_PAGE);
+            }}
+          >
+            {f.label}
+          </Button>
+        ))}
+      </div>
+
+      {entries.length === 0 ? (
+        <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+          <ShieldCheck className="size-4 shrink-0" aria-hidden />
+          {filter === "pei" ? "Nenhuma liberação ou recolhimento de PEI registrado ainda." : "Nenhuma alteração registrada ainda."}
+        </p>
+      ) : (
+        <>
+          <ol className="mt-4 divide-y divide-border text-sm" aria-label="Registro de auditoria das permissões">
+            {entries.slice(0, shown).map((c) => {
+              const Icon = c.kind === "pei" ? HeartHandshake : SlidersHorizontal;
+              return (
+                <li key={c.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-3">
+                  <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="break-words">{c.what}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      <span className="font-semibold text-foreground">{c.by}</span>
+                      {c.role ? ` (${ROLE_LABEL[c.role]})` : ""} · <time dateTime={c.at}>{formatWhen(c.at)}</time> · {AUDIT_KIND_LABEL[c.kind]}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          {entries.length > shown && (
+            <Button variant="outline" className="mt-3 min-h-11" onClick={() => setShown((n) => n + AUDIT_PAGE)}>
+              <History className="size-4" aria-hidden />
+              Mostrar mais registros
+            </Button>
+          )}
+        </>
+      )}
+    </Section>
   );
 }

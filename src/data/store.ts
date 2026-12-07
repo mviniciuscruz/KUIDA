@@ -7,6 +7,8 @@ import { canEditTemplate as canEditTemplateRule, defaultTemplate } from "./famil
 import {
   allows,
   canEditPermissions,
+  permissionAudit,
+  recordPeiFamilyAudit,
   restoreDefaultPermissions,
   roleThatAllows,
   setPermission,
@@ -15,7 +17,7 @@ import {
 } from "./permissoes";
 import { accessNotice, canOpenPath, sortRoles, type GateAccess } from "./pessoas";
 import { canReleaseToFamily } from "./portal";
-import type { PermissionAction, PermissionModule } from "./types";
+import type { PermissionAction, PermissionAuditKind, PermissionModule } from "./types";
 import {
   canEditQuestions,
   clampPerStudent,
@@ -607,6 +609,11 @@ function requireCan(module: PermissionModule, action: PermissionAction) {
 
 function permissionActor(s: AppState = state): PermissionActor {
   return { roles: activeRoles(s), name: currentUserName(s) };
+}
+
+/** Registro de auditoria da tela Permissões; as entradas do PEI só para quem vê a Inclusão. */
+export function getPermissionAudit(kind?: PermissionAuditKind, s: AppState = state) {
+  return permissionAudit(s.db.permissionLog, { canSeeInclusion: can("inclusao", "ver", s), kind });
 }
 
 export function canChangePermissions(s: Access = state) {
@@ -1788,13 +1795,20 @@ export function savePei(studentId: string, input: PeiInput) {
   return inclusionAction((db, actor, at) => savePeiRule(db, actor, studentId, input, at));
 }
 
+/** Quem agiu, para o registro de auditoria: a hora é a real, como nas mudanças da matriz. */
+const auditBy = () => ({ name: currentUserName(state), role: state.role });
+
 export function releasePeiToFamily(studentId: string) {
   requireCan("inclusao", "compartilhar");
-  inclusionAction((db, actor, at) => releasePeiToFamilyRule(db, actor, studentId, at));
+  inclusionAction((db, actor, at) => {
+    recordPeiFamilyAudit(db, auditBy(), new Date(), releasePeiToFamilyRule(db, actor, studentId, at));
+  });
 }
 
 export function withdrawPeiFromFamily(studentId: string) {
-  inclusionAction((db, actor, at) => withdrawPeiFromFamilyRule(db, actor, studentId, at));
+  inclusionAction((db, actor, at) => {
+    recordPeiFamilyAudit(db, auditBy(), new Date(), withdrawPeiFromFamilyRule(db, actor, studentId, at));
+  });
 }
 
 export function saveInclusionSupports(studentId: string, input: SupportsInput) {

@@ -9,6 +9,8 @@ import {
   cellState,
   changedCells,
   moduleForPath,
+  permissionAudit,
+  recordPeiFamilyAudit,
   permissionMatrix,
   restoreDefaultPermissions,
   roleAllows,
@@ -196,6 +198,43 @@ describe("alterar a matriz", () => {
     expect(() => setPermission(db, DIRECAO, "professora", "inclusao", "editar", true, NOW)).toThrow(MSG.lockScope);
     // ação que não existe no módulo
     expect(() => setPermission(db, DIRECAO, "professora", "turmas", "excluir", true, NOW)).toThrow(MSG.notApplicable);
+  });
+});
+
+describe("registro de auditoria", () => {
+  it("mostra quem alterou a matriz, com qual perfil e quando, do mais novo para o mais antigo", () => {
+    const db = buildSeed();
+    const later = new Date(NOW.getTime() + 60_000);
+    setPermission(db, DIRECAO, "professora", "aprovacoes", "aprovar", false, NOW);
+    setPermission(db, DIRECAO, "coordenacao", "inclusao", "compartilhar", false, later);
+    const audit = permissionAudit(db.permissionLog, { canSeeInclusion: false });
+    expect(audit).toHaveLength(2);
+    expect(audit[0]).toMatchObject({
+      by: "Diretora", role: "direcao", kind: "matriz", at: later.toISOString(),
+      what: "Retirou “Inclusão na escola — Compartilhar com a família” de Coordenação",
+    });
+    expect(audit[1]!.at).toBe(NOW.toISOString());
+  });
+
+  it("registra liberar e recolher o PEI para a família, visível só para quem vê a Inclusão", () => {
+    const db = buildSeed();
+    setPermission(db, DIRECAO, "professora", "aprovacoes", "aprovar", false, NOW);
+    recordPeiFamilyAudit(db, { name: "Coordenadora", role: "coordenacao" }, new Date(NOW.getTime() + 1000), "Liberou para a família a versão 1 do PEI de Fulana");
+    recordPeiFamilyAudit(db, { name: "Coordenadora", role: "coordenacao" }, new Date(NOW.getTime() + 2000), "Recolheu a versão para a família do plano de inclusão de Fulana");
+    const full = permissionAudit(db.permissionLog, { canSeeInclusion: true });
+    expect(full.map((e) => e.kind)).toEqual(["pei", "pei", "matriz"]);
+    expect(full[0]).toMatchObject({ by: "Coordenadora", role: "coordenacao", what: "Recolheu a versão para a família do plano de inclusão de Fulana" });
+    expect(permissionAudit(db.permissionLog, { canSeeInclusion: true, kind: "pei" })).toHaveLength(2);
+    // quem não vê a Inclusão não lê o nome da criança no registro
+    const limited = permissionAudit(db.permissionLog, { canSeeInclusion: false });
+    expect(limited.map((e) => e.kind)).toEqual(["matriz"]);
+    expect(JSON.stringify(limited)).not.toContain("Fulana");
+    expect(permissionAudit(db.permissionLog, { canSeeInclusion: false, kind: "pei" })).toEqual([]);
+  });
+
+  it("entradas antigas, sem tipo nem perfil, continuam aparecendo como mudança da matriz", () => {
+    const audit = permissionAudit([{ id: "x", at: NOW.toISOString(), by: "Diretora", what: "Restaurou as permissões padrão (1 alteração desfeita)" }], { canSeeInclusion: false });
+    expect(audit).toEqual([{ id: "x", at: NOW.toISOString(), by: "Diretora", role: null, kind: "matriz", what: "Restaurou as permissões padrão (1 alteração desfeita)" }]);
   });
 });
 

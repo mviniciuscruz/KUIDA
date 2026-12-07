@@ -8,6 +8,7 @@ import {
   ROLE_LABEL,
   type DB,
   type PermissionAction,
+  type PermissionAuditKind,
   type PermissionChange,
   type PermissionModule,
   type PermissionOverride,
@@ -210,10 +211,53 @@ export const canEditPermissions = (a: Pick<PermissionActor, "roles">) => allows(
 
 type PermDb = Pick<DB, "permissionOverrides" | "permissionLog">;
 
+function pushAudit(db: PermDb, at: Date, entry: Pick<PermissionChange, "by" | "what" | "role" | "kind">): PermissionChange {
+  const full: PermissionChange = { id: `perm-${at.getTime()}-${db.permissionLog.length}`, at: at.toISOString(), ...entry };
+  db.permissionLog.unshift(full);
+  return full;
+}
+
 function pushChange(db: PermDb, a: PermissionActor, at: Date, what: string): PermissionChange {
-  const entry = { id: `perm-${at.getTime()}-${db.permissionLog.length}`, at: at.toISOString(), by: a.name, what };
-  db.permissionLog.unshift(entry);
-  return entry;
+  const role = roleThatAllows(undefined, a.roles, "permissoes", "editar");
+  return pushAudit(db, at, { by: a.name, what, kind: "matriz", ...(role ? { role } : {}) });
+}
+
+/**
+ * Registro de auditoria: a escola liberou ou recolheu a versão do PEI/PAEE para a família.
+ * Quem pode fazer isso é decidido antes (matriz + regra da inclusão); aqui só fica o registro.
+ * Banco real: gatilho em `inclusao_planos.liberacao_familia` grava em `permissoes_auditoria`.
+ */
+export function recordPeiFamilyAudit(db: PermDb, by: { name: string; role: Role }, at: Date, what: string): PermissionChange {
+  return pushAudit(db, at, { by: by.name, role: by.role, what, kind: "pei" });
+}
+
+export const AUDIT_KIND_LABEL: Record<PermissionAuditKind, string> = {
+  matriz: "Matriz de permissões",
+  pei: "Liberação do PEI para a família",
+};
+
+export interface PermissionAuditEntry {
+  id: string;
+  at: string;
+  by: string;
+  role: Role | null;
+  kind: PermissionAuditKind;
+  what: string;
+}
+
+/**
+ * Registro de auditoria que a tela mostra, do mais novo para o mais antigo. As entradas do PEI
+ * citam a criança, então só aparecem para quem pode ver a Inclusão (sigilo do módulo).
+ * Banco real: view `permissoes_auditoria_visivel`.
+ */
+export function permissionAudit(
+  log: readonly PermissionChange[] | undefined,
+  opts: { canSeeInclusion: boolean; kind?: PermissionAuditKind | undefined },
+): PermissionAuditEntry[] {
+  return (log ?? [])
+    .map((c) => ({ id: c.id, at: c.at, by: c.by, role: c.role ?? null, kind: c.kind ?? ("matriz" as const), what: c.what }))
+    .filter((c) => (c.kind !== "pei" || opts.canSeeInclusion) && (!opts.kind || c.kind === opts.kind))
+    .sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /**
