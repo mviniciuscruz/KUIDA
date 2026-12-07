@@ -179,8 +179,13 @@ function ReleaseBlock({ studentId }: { studentId: string }) {
     <section className="card-calm p-5" aria-labelledby="liberar-familia">
       <h2 id="liberar-familia" className="text-lg font-semibold">O que a família vê dos registros</h2>
       <p className="text-sm text-muted-foreground">
-        A família nunca lê o texto da professora: só a versão para a família que você liberar. Quem escreveu o registro não libera o próprio.
+        A família nunca lê o texto da professora: só a versão para a família liberada pela escola. Quem escreveu o registro não libera o próprio.
       </p>
+      {!canShare && (
+        <p className="mt-3 rounded-lg bg-attention-soft p-3 text-sm text-attention-foreground" role="note">
+          Seu perfil não tem permissão para liberar registros para a família. Você ainda pode recolher o que já foi liberado; para liberar, fale com a direção.
+        </p>
+      )}
 
       {records.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">Ainda não há registros desta criança.</p>
