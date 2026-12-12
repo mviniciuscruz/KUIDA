@@ -41,7 +41,7 @@ function MonthlyChart({ data, lines }: { data: Record<string, string | number | 
           <Tooltip contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 12, fontSize: 12 }} />
           <Legend wrapperStyle={{ fontSize: 12 }} />
           {lines.map((l) => (
-            <Line key={l.key} type="monotone" dataKey={l.key} name={l.name} stroke={l.color} strokeWidth={2} dot={{ r: 3 }} connectNulls unit={l.unit ?? ""} />
+            <Line key={l.key} type="monotone" dataKey={l.key} name={l.name} stroke={l.color} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} unit={l.unit ?? ""} />
           ))}
         </LineChart>
       </ResponsiveContainer>
