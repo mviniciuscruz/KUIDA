@@ -228,6 +228,7 @@ describe("Diário do integral", () => {
     const child = familyChildren(db, guardian).find((c) => !c.blocked)!;
     // desligado (padrão): a família não recebe nada, mesmo que existam lançamentos antigos
     db.diarySettings = db.diarySettings.filter((x) => x.studentId !== child.studentId);
+    db.diaryEntries = db.diaryEntries.filter((e) => e.studentId !== child.studentId);
     db.diaryEntries.push({ id: "dia-teste-1", studentId: child.studentId, klassId: "k", date: "2026-10-09", time: "09:00", item: "xixi", authorId: "prof-2", authorName: "Professora Teste" });
     expect(familyPanel(db, guardian, child.studentId, NOW).diary).toBeNull();
     expect(familyDiaryDays(db, child.studentId, TODAY)).toBeNull();
