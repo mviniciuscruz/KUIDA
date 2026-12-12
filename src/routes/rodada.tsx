@@ -26,8 +26,10 @@ import { ClassEmergencyCards, EmergencyCardView } from "@/components/inclusion/E
 import { getEmergencyCard, getInclusionGoals, guardRecordText } from "@/data/store";
 import { healthCrisisMention } from "@/data/inclusao";
 import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
+import { ClassAgreementsBlock } from "@/components/suggestions/Suggestions";
 import { ROUND_TITLE, type RoundDone } from "@/data/rounds";
 import {
+  getGuideQuestions,
   getQuestionsForStudent,
   getRoundStudents,
   submitRound,
@@ -106,6 +108,8 @@ function RodadaPage() {
   const teacherId = isTeacher ? state.currentTeacherId : (klass?.teacherId ?? "");
   const teacherName = state.db.teachers.find((t) => t.id === teacherId)?.name;
   const round = klass ? getRoundStudents(klass.id, teacherId, state) : null;
+  /** pergunta guia da semana, só das sugestões que a coordenação já decidiu */
+  const guide = klass ? getGuideQuestions(klass.id, state) : {};
 
   if (state.role === "psicologa") {
     return (
@@ -253,6 +257,17 @@ function RodadaPage() {
                 />
               </section>
 
+              <ClassAgreementsBlock klassId={klass.id} />
+
+              {listed.length > 0 && (
+                <div className="mb-3">
+                  <h2 className="text-lg font-semibold">
+                    {round.cycle === "semanal" ? "Ainda não comentados esta semana" : "Ainda não comentados nesta rodada"}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">Que tal olhar para eles hoje?</p>
+                </div>
+              )}
+
               {listed.length === 0 ? (
                 <div className="card-calm flex flex-col items-center gap-3 bg-gradient-peach px-6 py-12 text-center">
                   <PartyPopper className="size-10 text-primary" aria-hidden />
@@ -297,6 +312,11 @@ function RodadaPage() {
                               {s.nickname && (
                                 <span className="block text-sm text-muted-foreground">
                                   {s.nickname}
+                                </span>
+                              )}
+                              {guide[s.id] && (
+                                <span className="mt-0.5 block text-sm text-muted-foreground">
+                                  <span className="font-medium text-primary">Pergunta guia:</span> {guide[s.id]}
                                 </span>
                               )}
                             </span>
@@ -399,6 +419,12 @@ function RodadaPage() {
                 </div>
               ) : (
                 <>
+                  {guide[opened.id] && (
+                    <section aria-labelledby="pergunta-guia" className="rounded-xl bg-gradient-peach p-4">
+                      <h3 id="pergunta-guia" className="text-sm font-semibold">Pergunta guia da semana</h3>
+                      <p className="mt-1 text-base">{guide[opened.id]}</p>
+                    </section>
+                  )}
                   {openQuestions.length > 0 && (
                     <section aria-labelledby="perguntas-da-vez">
                       <h3 id="perguntas-da-vez" className="text-sm font-semibold">

@@ -1,3 +1,19 @@
+import {
+  acceptSuggestion,
+  adjustSuggestion,
+  classAgreements,
+  discardSuggestion,
+  guideQuestions,
+  markAgreementDone,
+  newSuggestionsCount,
+  studentSuggestions,
+  suggestionBoard,
+  withSuggestionDefaults,
+  nextFriday,
+  type AdjustedAction,
+  type SuggestionTab,
+} from "./sugestoes";
+import type { SuggestionDiscardReason } from "./types";
 import { canWriteReport, simulateTranscription, writeReports, type ReportInput } from "./relatos";
 import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
@@ -257,7 +273,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -1893,3 +1909,90 @@ export function getLegalChecklist(s: AppState = state) {
 export function setLegalChecklistItem(id: string, input: { checked: boolean; evidence?: string }) {
   return inclusionAction((db, actor, at) => setChecklistItemRule(db, actor, id, input, at));
 }
+
+// ---------- Sugestão semanal (copiloto pedagógico) ----------
+// As regras ficam em src/data/sugestoes.ts. Só direção e coordenação veem e decidem (trava na
+// matriz); a professora recebe apenas os combinados e a pergunta guia, na Rodada de áudios.
+// A semana é a do relógio da demonstração, para combinar com o histórico fictício.
+
+/** Com qual perfil a pessoa age nas sugestões: o em uso, se ele puder; senão outro perfil dela. */
+function suggestionActor(s: AppState = state): Actor {
+  const base = currentActor(s);
+  const role = roleFor("sugestoes", "ver", s);
+  return role && role !== base.role ? { ...base, role } : base;
+}
+
+function suggestionAction<T>(run: (db: DB, actor: Actor, at: Date) => T, actor: Actor = suggestionActor(state)): T {
+  const db = cloneDb();
+  const out = run(db, actor, demoNow());
+  state = { ...state, db };
+  persist();
+  emit();
+  return out;
+}
+
+export const canSeeWeeklySuggestions = (s: Access = state) => can("sugestoes", "ver", s);
+export const canDecideSuggestions = (s: Access = state) => can("sugestoes", "editar", s);
+
+/** Banco real: view `sugestoes_da_semana(semana, turma)`. */
+export function getSuggestionBoard(f: { week?: string | undefined; klassId?: string | undefined; tab: SuggestionTab }, s: AppState = state) {
+  return suggestionBoard(s.db, suggestionActor(s), f);
+}
+
+export function getNewSuggestionsCount(s: AppState = state) {
+  return canSeeWeeklySuggestions(s) ? newSuggestionsCount(s.db, suggestionActor(s).role) : 0;
+}
+
+export function getStudentSuggestions(studentId: string, s: AppState = state) {
+  return canSeeWeeklySuggestions(s) ? studentSuggestions(s.db, suggestionActor(s), studentId) : [];
+}
+
+const suggestionWho = (db: DB, id: string) => db.students.find((x) => x.id === db.weeklySuggestions.find((g) => g.id === id)?.studentId)?.name ?? "aluno";
+
+/** Banco real: `aceitar_sugestao(id)`. */
+export function acceptWeeklySuggestion(id: string) {
+  requireCan("sugestoes", "editar");
+  suggestionAction((db, a, at) => {
+    acceptSuggestion(db, a, id, at);
+    pushLog(db, `Sugestão da semana: aceitou a sugestão sobre ${suggestionWho(db, id)}`);
+  });
+}
+
+/** Banco real: `ajustar_sugestao(id, acoes)`. */
+export function adjustWeeklySuggestion(id: string, actions: AdjustedAction[]) {
+  requireCan("sugestoes", "editar");
+  suggestionAction((db, a, at) => {
+    adjustSuggestion(db, a, id, actions, at);
+    pushLog(db, `Sugestão da semana: ajustou a sugestão sobre ${suggestionWho(db, id)}`);
+  });
+}
+
+/** Banco real: `descartar_sugestao(id, motivo, texto)`. */
+export function discardWeeklySuggestion(id: string, input: { reason?: SuggestionDiscardReason | undefined; text?: string | undefined }) {
+  requireCan("sugestoes", "editar");
+  suggestionAction((db, a, at) => {
+    discardSuggestion(db, a, id, input, at);
+    pushLog(db, `Sugestão da semana: descartou a sugestão sobre ${suggestionWho(db, id)}`);
+  });
+}
+
+/** Combinados para a professora, ainda não feitos, da turma escolhida na Rodada. Banco real: `combinados_da_turma(turma)`. */
+export function getClassAgreements(klassId: string, s: AppState = state) {
+  return classAgreements(s.db, suggestionActor(s), klassId);
+}
+
+/** Pergunta guia por aluno da turma. Banco real: `perguntas_guia(turma)`. */
+export function getGuideQuestions(klassId: string, s: AppState = state) {
+  return guideQuestions(s.db, suggestionActor(s), klassId, demoNow());
+}
+
+/** "Feito" + "Como foi?". Banco real: `marcar_combinado_feito(id, como_foi)`. */
+export function markWeeklyAgreementDone(suggestionId: string, agreementId: string, howItWent: string) {
+  suggestionAction((db, a, at) => {
+    markAgreementDone(db, a, suggestionId, agreementId, howItWent, at);
+    pushLog(db, `Combinado da semana: marcou como feito o combinado sobre ${suggestionWho(db, suggestionId)}`);
+  });
+}
+
+/** Prazo sugerido ao ajustar: a próxima sexta-feira no relógio da demonstração. */
+export const getDefaultAgreementDue = () => nextFriday(demoNow());

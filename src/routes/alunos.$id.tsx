@@ -35,9 +35,10 @@ import {
   useAppState,
 } from "@/data/store";
 import { StudentGrades } from "@/components/academic/StudentGrades";
+import { StudentSuggestionsSection } from "@/components/suggestions/Suggestions";
 import { InclusionSection } from "@/components/inclusion/InclusionSection";
 import { InclusionBadges } from "@/components/inclusion/InclusionBadges";
-import { canSeeInclusion, getInclusionBadges } from "@/data/store";
+import { canSeeInclusion, canSeeWeeklySuggestions, getInclusionBadges } from "@/data/store";
 import { FamilyCircleSection } from "@/components/family/FamilyCircleSection";
 import { FamilyPortalAdmin } from "@/components/family/FamilyPortalAdmin";
 import { canReleaseToFamily, isVisibleToFamily } from "@/data/portal";
@@ -109,7 +110,7 @@ function StudentPage() {
   const newTestimonials = showTestimonials ? getNewTestimonialsCount(state, student.id) : 0;
   const showGrades = canSeeAcademic(state);
   const showPortal = canReleaseToFamily(state);
-  const tabs = ["linha", ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
+  const tabs = ["linha", ...(canSeeWeeklySuggestions(state) ? ["sugestoes"] : []), ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
   const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
@@ -141,6 +142,7 @@ function StudentPage() {
       <Tabs key={`${student.id}-${initialTab}`} defaultValue={initialTab}>
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
+          {canSeeWeeklySuggestions(state) && <TabsTrigger value="sugestoes">Sugestões e combinados</TabsTrigger>}
           {showInclusion && <TabsTrigger value="inclusao">Inclusão e cuidados</TabsTrigger>}
           {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
           {showGrades && <TabsTrigger value="notas">Notas e faltas</TabsTrigger>}
@@ -176,6 +178,7 @@ function StudentPage() {
           <Timeline studentId={student.id} />
         </TabsContent>
 
+        {canSeeWeeklySuggestions(state) && <TabsContent value="sugestoes"><StudentSuggestionsSection studentId={student.id} /></TabsContent>}
         {showInclusion && <TabsContent value="inclusao"><InclusionSection studentId={student.id} /></TabsContent>}
         {showApoio && (
           <TabsContent value="apoio">

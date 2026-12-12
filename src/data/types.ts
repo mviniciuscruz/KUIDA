@@ -272,6 +272,8 @@ export interface DB {
   inclusionPlans: InclusionPlan[];
   healthCares: HealthCare[];
   legalChecklist: LegalChecklistMark[];
+  /** Sugestão semanal (copiloto pedagógico). Banco real: `sugestoes_semanais` + `combinados`. */
+  weeklySuggestions: WeeklySuggestion[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -372,7 +374,7 @@ export type PermissionAction = "ver" | "criar" | "editar" | "aprovar" | "excluir
 export type PermissionModule =
   | "visao_geral" | "turmas" | "alunos" | "registros" | "rodada" | "reunioes" | "aprovacoes" | "alertas"
   | "ficha_familia" | "avaliacoes" | "caderno" | "radar" | "deslocamento" | "conversas" | "inclusao" | "notas"
-  | "pessoas" | "configuracoes" | "permissoes" | "portal_familia";
+  | "pessoas" | "configuracoes" | "permissoes" | "portal_familia" | "sugestoes";
 
 /**
  * Uma célula da matriz que a direção mudou em relação ao padrão.
@@ -1336,4 +1338,71 @@ export interface LegalChecklistMark {
   evidence?: string;
   by?: string;
   at?: string;
+}
+
+// ---------- Sugestão semanal (copiloto pedagógico) ----------
+// Regras em src/data/sugestoes.ts. A família nunca lê nada daqui.
+
+export type SuggestionSignal = "trilha_repetida" | "para_acolher" | "frequencia_abaixo_75" | "frequencia_caindo" | "acompanhar_acao";
+export type SuggestionAudience = "professora" | "coordenacao" | "familia";
+export type SuggestionStatus = "nova" | "aceita" | "ajustada" | "descartada" | "expirada";
+export type SuggestionDiscardReason = "ja_cuidando" | "nao_faz_sentido" | "outro";
+
+/** Uma frase do "O que o Kuida viu", ligada aos registros que a sustentam (quando existem). */
+export interface SuggestionSeen {
+  text: string;
+  recordIds: string[];
+}
+
+/** Banco real: coluna JSON `sugestoes_semanais.acoes` ({texto, para_quem, porque, fonte}). */
+export interface SuggestionAction {
+  text: string;
+  forWhom: SuggestionAudience;
+  why: string;
+  source: string;
+}
+
+/** Combinado: ação que uma pessoa aceitou ou ajustou. Banco real: tabela `combinados`. */
+export interface WeeklyAgreement {
+  id: string;
+  text: string;
+  forWhom: SuggestionAudience;
+  /** prazo, yyyy-mm-dd */
+  dueDate: string;
+  why?: string;
+  source?: string;
+  doneAt?: string;
+  doneBy?: string;
+  /** "Como foi?" — opcional */
+  howItWent?: string;
+}
+
+export interface SuggestionDecision {
+  by: string;
+  role: Role;
+  /** data e hora local, ISO sem fuso */
+  at: string;
+  reason?: SuggestionDiscardReason;
+  reasonText?: string;
+}
+
+/** Banco real: tabela `sugestoes_semanais` (uma por aluno e semana). */
+export interface WeeklySuggestion {
+  id: string;
+  studentId: string;
+  klassId: string;
+  /** segunda-feira da semana, yyyy-mm-dd */
+  week: string;
+  signals: SuggestionSignal[];
+  /** 1 a 3 frases */
+  seen: SuggestionSeen[];
+  /** até 3 ações */
+  actions: SuggestionAction[];
+  /** pergunta para a próxima rodada */
+  question: string;
+  /** usou registros que ainda aguardam aprovação */
+  usesPendingRecords: boolean;
+  status: SuggestionStatus;
+  decision?: SuggestionDecision;
+  agreements: WeeklyAgreement[];
 }

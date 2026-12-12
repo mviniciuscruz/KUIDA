@@ -24,6 +24,7 @@ import { Route as RadarRouteImport } from './routes/radar'
 import { Route as RegistrosRouteImport } from './routes/registros'
 import { Route as RodadaRouteImport } from './routes/rodada'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SugestoesRouteImport } from './routes/sugestoes'
 import { Route as TurmasRouteImport } from './routes/turmas'
 import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
 import { Route as AlunosIdRouteImport } from './routes/alunos.$id'
@@ -115,6 +116,11 @@ const RodadaRoute = RodadaRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SugestoesRoute = SugestoesRouteImport.update({
+  id: '/sugestoes',
+  path: '/sugestoes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TurmasRoute = TurmasRouteImport.update({
@@ -224,6 +230,7 @@ export interface FileRoutesByFullPath {
   '/registros': typeof RegistrosRoute
   '/rodada': typeof RodadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sugestoes': typeof SugestoesRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
@@ -257,6 +264,7 @@ export interface FileRoutesByTo {
   '/registros': typeof RegistrosRoute
   '/rodada': typeof RodadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sugestoes': typeof SugestoesRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
@@ -292,6 +300,7 @@ export interface FileRoutesById {
   '/registros': typeof RegistrosRoute
   '/rodada': typeof RodadaRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sugestoes': typeof SugestoesRoute
   '/turmas': typeof TurmasRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/registros'
     | '/rodada'
     | '/sitemap.xml'
+    | '/sugestoes'
     | '/turmas'
     | '/alunos/$id'
     | '/avaliacoes/$id'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/registros'
     | '/rodada'
     | '/sitemap.xml'
+    | '/sugestoes'
     | '/turmas'
     | '/alunos/$id'
     | '/avaliacoes/$id'
@@ -395,6 +406,7 @@ export interface FileRouteTypes {
     | '/registros'
     | '/rodada'
     | '/sitemap.xml'
+    | '/sugestoes'
     | '/turmas'
     | '/alunos/$id'
     | '/avaliacoes/$id'
@@ -430,6 +442,7 @@ export interface RootRouteChildren {
   RegistrosRoute: typeof RegistrosRoute
   RodadaRoute: typeof RodadaRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SugestoesRoute: typeof SugestoesRoute
   TurmasRoute: typeof TurmasRoute
   AlunosIdRoute: typeof AlunosIdRoute
   AvaliacoesIdRoute: typeof AvaliacoesIdRoute
@@ -546,6 +559,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sugestoes': {
+      id: '/sugestoes'
+      path: '/sugestoes'
+      fullPath: '/sugestoes'
+      preLoaderRoute: typeof SugestoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/turmas': {
@@ -714,6 +734,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegistrosRoute: RegistrosRoute,
   RodadaRoute: RodadaRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SugestoesRoute: SugestoesRoute,
   TurmasRoute: TurmasRoute,
   AlunosIdRoute: AlunosIdRoute,
   AvaliacoesIdRoute: AvaliacoesIdRoute,

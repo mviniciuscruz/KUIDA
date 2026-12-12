@@ -29,6 +29,7 @@ import {
   type TrackId,
 } from "./types";
 import { seedInclusion } from "./inclusao";
+import { seedSuggestions } from "./sugestoes";
 import { buildFamilyForm } from "./family-form";
 import { PSYCHOLOGIST, SEED_INSTRUMENTS, buildAssessments } from "./seed-assessments";
 
@@ -562,6 +563,7 @@ export function buildSeed(): DB {
     inclusionPlans: [],
     healthCares: [],
     legalChecklist: [],
+    weeklySuggestions: [],
     people: [],
     invites: [],
     familyAccess: [],
@@ -583,5 +585,7 @@ export function buildSeed(): DB {
   seedFamilyPortal(db);
   // inclusão e cuidados: planos de inclusão, cuidados de saúde e checklist legal da escola
   seedInclusion(db);
+  // sugestão semanal: propostas fictícias da semana atual e da anterior, em duas turmas
+  seedSuggestions(db);
   return db;
 }
