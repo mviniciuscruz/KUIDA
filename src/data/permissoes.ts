@@ -45,6 +45,8 @@ export const PERMISSION_MSG = {
   lockHome: "Trava: é a tela inicial de quem trabalha na escola.",
   lockDirection: "Trava: a direção não pode ficar sem acesso às configurações.",
   lockSuggestions: "Trava: as sugestões da semana são só da direção e da coordenação.",
+  lockPanels: "Trava: os painéis são só da direção e da coordenação.",
+  lockPsy: "Trava: as avaliações e o acompanhamento psicológico são só da psicóloga, da coordenação e da direção.",
   lockScope: "Regra de sigilo deste módulo: o acesso pode ser reduzido, mas não ampliado para este perfil.",
 } as const;
 
@@ -115,6 +117,26 @@ export const PERMISSION_MODULES: ModuleDef[] = [
     id: "sugestoes", label: "Sugestões da semana", hint: "Propostas do Kuida para a coordenação decidir; a família não vê", path: "/sugestoes",
     actions: { ver: { roles: [D, C] }, editar: { roles: [D, C], hint: "Aceitar, ajustar ou descartar uma sugestão" } },
   },
+  {
+    id: "paineis", label: "Painéis", hint: "Números de turmas, uso da ferramenta, famílias e aluno; sem ranking", path: "/paineis",
+    actions: { ver: { roles: [D, C] } },
+  },
+  {
+    id: "diario", label: "Diário do integral", hint: "Sono, refeição, banheiro e cuidados do dia de quem fica no integral", path: "/diario",
+    actions: {
+      ver: { roles: [D, C, P] },
+      criar: { roles: [D, C, P], hint: "Lançar e desfazer itens do dia" },
+      editar: { roles: [D, C], hint: "Ligar o diário e escolher os itens na ficha do aluno" },
+    },
+  },
+  {
+    id: "acompanhamento", label: "Acompanhamento psicológico", hint: "Avaliações resumidas da psicóloga e sugestões de acompanhamento; a família e a professora não veem", path: "/acompanhamento",
+    actions: {
+      ver: { roles: [D, C, PSI] },
+      criar: { roles: [PSI], hint: "Registrar avaliação na ficha" },
+      editar: { roles: [D, C, PSI], hint: "Aceitar ou descartar uma sugestão de acompanhamento" },
+    },
+  },
   { id: "notas", label: "Notas e faltas", hint: "Dados do sistema acadêmico, só leitura", actions: { ver: { roles: [D, C] } } },
   {
     id: "pessoas", label: "Pessoas", hint: "Cadastro de quem tem acesso e convites", path: "/pessoas",
@@ -164,6 +186,8 @@ export function cellState(role: Role, module: PermissionModule, action: Permissi
   else if (module === "portal_familia") lock = PERMISSION_MSG.lockPortal;
   else if (role === "responsavel") lock = PERMISSION_MSG.lockFamily;
   else if (module === "sugestoes") lock = PERMISSION_MSG.lockSuggestions;
+  else if (module === "paineis") lock = PERMISSION_MSG.lockPanels;
+  else if (module === "acompanhamento") lock = PERMISSION_MSG.lockPsy;
   else if (module === "permissoes" && action === "editar") lock = PERMISSION_MSG.lockMatrix;
   else if (module === "visao_geral") lock = PERMISSION_MSG.lockHome;
   else if (role === "direcao" && action === "ver" && (module === "configuracoes" || module === "permissoes")) lock = PERMISSION_MSG.lockDirection;

@@ -157,6 +157,27 @@ export function familyAcademicView(db: AcademicDb, studentId: string, today: str
   return buildStudentView(db, studentId, today);
 }
 
+/**
+ * Painéis (só coordenação e direção): média das notas de UMA turma no ano; null na Educação
+ * Infantil ou sem notas. Devolve um número só, nunca uma lista de alunos.
+ * Banco real: `painel_turma_media(turma)`.
+ */
+export function averageGradeOfClass(db: AcademicDb, actor: { role: Role }, klassId: string): number | null {
+  assertAccess(actor);
+  const ids = new Set(db.students.filter((s) => s.klassId === klassId).map((s) => s.id));
+  const grades = db.academicResults.flatMap((r) => (ids.has(r.studentId) && typeof r.grade === "number" ? [r.grade] : []));
+  return grades.length ? Math.round((grades.reduce((n, g) => n + g, 0) / grades.length) * 10) / 10 : null;
+}
+
+/** Painel do aluno: média das disciplinas em cada etapa do ano, na ordem das etapas. */
+export function studentStageAverages(db: AcademicDb, actor: { role: Role }, studentId: string, year: number): { stage: string; average: number }[] {
+  assertAccess(actor);
+  return STAGES.flatMap((stage) => {
+    const grades = db.academicResults.flatMap((r) => (r.studentId === studentId && r.year === year && r.stage === stage && typeof r.grade === "number" ? [r.grade] : []));
+    return grades.length ? [{ stage, average: Math.round((grades.reduce((n, g) => n + g, 0) / grades.length) * 10) / 10 }] : [];
+  });
+}
+
 function buildStudentView(db: AcademicDb, studentId: string, today: string): StudentAcademicView {
   const student = db.students.find((s) => s.id === studentId);
   if (!student) throw new Error(ACADEMIC_MSG.studentNotFound);

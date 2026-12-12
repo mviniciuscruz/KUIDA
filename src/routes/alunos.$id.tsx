@@ -36,6 +36,9 @@ import {
 } from "@/data/store";
 import { StudentGrades } from "@/components/academic/StudentGrades";
 import { StudentSuggestionsSection } from "@/components/suggestions/Suggestions";
+import { DiarySettingCard } from "@/components/diary/Diary";
+import { StudentPsySection } from "@/components/psy/Psy";
+import { canConfigureDiary, canSeePsyFollowUp } from "@/data/store";
 import { InclusionSection } from "@/components/inclusion/InclusionSection";
 import { InclusionBadges } from "@/components/inclusion/InclusionBadges";
 import { canSeeInclusion, canSeeWeeklySuggestions, getInclusionBadges } from "@/data/store";
@@ -110,7 +113,9 @@ function StudentPage() {
   const newTestimonials = showTestimonials ? getNewTestimonialsCount(state, student.id) : 0;
   const showGrades = canSeeAcademic(state);
   const showPortal = canReleaseToFamily(state);
-  const tabs = ["linha", ...(canSeeWeeklySuggestions(state) ? ["sugestoes"] : []), ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
+  const showDiary = canConfigureDiary(state);
+  const showPsy = canSeePsyFollowUp(state);
+  const tabs = ["linha", ...(showDiary ? ["diario"] : []), ...(showPsy ? ["psicologa"] : []), ...(canSeeWeeklySuggestions(state) ? ["sugestoes"] : []), ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
   const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
@@ -144,6 +149,8 @@ function StudentPage() {
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
           {canSeeWeeklySuggestions(state) && <TabsTrigger value="sugestoes">Sugestões e combinados</TabsTrigger>}
           {showInclusion && <TabsTrigger value="inclusao">Inclusão e cuidados</TabsTrigger>}
+          {showDiary && <TabsTrigger value="diario">Diário do integral</TabsTrigger>}
+          {showPsy && <TabsTrigger value="psicologa">Psicóloga</TabsTrigger>}
           {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
           {showGrades && <TabsTrigger value="notas">Notas e faltas</TabsTrigger>}
           <TabsTrigger value="documentos">Documentos</TabsTrigger>
@@ -179,6 +186,8 @@ function StudentPage() {
         </TabsContent>
 
         {canSeeWeeklySuggestions(state) && <TabsContent value="sugestoes"><StudentSuggestionsSection studentId={student.id} /></TabsContent>}
+        {showDiary && <TabsContent value="diario"><DiarySettingCard studentId={student.id} /></TabsContent>}
+        {showPsy && <TabsContent value="psicologa"><StudentPsySection studentId={student.id} /></TabsContent>}
         {showInclusion && <TabsContent value="inclusao"><InclusionSection studentId={student.id} /></TabsContent>}
         {showApoio && (
           <TabsContent value="apoio">

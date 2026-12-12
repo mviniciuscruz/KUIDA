@@ -10,15 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcompanhamentoRouteImport } from './routes/acompanhamento'
 import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ConversasRouteImport } from './routes/conversas'
 import { Route as DeslocamentoRouteImport } from './routes/deslocamento'
+import { Route as DiarioRouteImport } from './routes/diario'
 import { Route as FamiliaRouteImport } from './routes/familia'
 import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
 import { Route as InclusaoRouteImport } from './routes/inclusao'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PaineisRouteImport } from './routes/paineis'
 import { Route as PessoasRouteImport } from './routes/pessoas'
 import { Route as RadarRouteImport } from './routes/radar'
 import { Route as RegistrosRouteImport } from './routes/registros'
@@ -48,6 +51,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcompanhamentoRoute = AcompanhamentoRouteImport.update({
+  id: '/acompanhamento',
+  path: '/acompanhamento',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlertasRoute = AlertasRouteImport.update({
   id: '/alertas',
   path: '/alertas',
@@ -73,6 +81,11 @@ const DeslocamentoRoute = DeslocamentoRouteImport.update({
   path: '/deslocamento',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DiarioRoute = DiarioRouteImport.update({
+  id: '/diario',
+  path: '/diario',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FamiliaRoute = FamiliaRouteImport.update({
   id: '/familia',
   path: '/familia',
@@ -91,6 +104,11 @@ const InclusaoRoute = InclusaoRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PaineisRoute = PaineisRouteImport.update({
+  id: '/paineis',
+  path: '/paineis',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PessoasRoute = PessoasRouteImport.update({
@@ -216,15 +234,18 @@ const ReunioesIdAtaRoute = ReunioesIdAtaRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acompanhamento': typeof AcompanhamentoRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRouteWithChildren
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
+  '/diario': typeof DiarioRoute
   '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
   '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
+  '/paineis': typeof PaineisRoute
   '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
@@ -251,14 +272,17 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acompanhamento': typeof AcompanhamentoRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
+  '/diario': typeof DiarioRoute
   '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
   '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
+  '/paineis': typeof PaineisRoute
   '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
@@ -286,15 +310,18 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/acompanhamento': typeof AcompanhamentoRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
   '/configuracoes': typeof ConfiguracoesRouteWithChildren
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
+  '/diario': typeof DiarioRoute
   '/familia': typeof FamiliaRoute
   '/ficha-familia': typeof FichaFamiliaRoute
   '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
+  '/paineis': typeof PaineisRoute
   '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
   '/registros': typeof RegistrosRoute
@@ -323,15 +350,18 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/acompanhamento'
     | '/alertas'
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
+    | '/diario'
     | '/familia'
     | '/ficha-familia'
     | '/inclusao'
     | '/login'
+    | '/paineis'
     | '/pessoas'
     | '/radar'
     | '/registros'
@@ -358,14 +388,17 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/acompanhamento'
     | '/alertas'
     | '/aprovacoes'
     | '/conversas'
     | '/deslocamento'
+    | '/diario'
     | '/familia'
     | '/ficha-familia'
     | '/inclusao'
     | '/login'
+    | '/paineis'
     | '/pessoas'
     | '/radar'
     | '/registros'
@@ -392,15 +425,18 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/acompanhamento'
     | '/alertas'
     | '/aprovacoes'
     | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
+    | '/diario'
     | '/familia'
     | '/ficha-familia'
     | '/inclusao'
     | '/login'
+    | '/paineis'
     | '/pessoas'
     | '/radar'
     | '/registros'
@@ -428,15 +464,18 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcompanhamentoRoute: typeof AcompanhamentoRoute
   AlertasRoute: typeof AlertasRoute
   AprovacoesRoute: typeof AprovacoesRoute
   ConfiguracoesRoute: typeof ConfiguracoesRouteWithChildren
   ConversasRoute: typeof ConversasRoute
   DeslocamentoRoute: typeof DeslocamentoRoute
+  DiarioRoute: typeof DiarioRoute
   FamiliaRoute: typeof FamiliaRoute
   FichaFamiliaRoute: typeof FichaFamiliaRoute
   InclusaoRoute: typeof InclusaoRoute
   LoginRoute: typeof LoginRoute
+  PaineisRoute: typeof PaineisRoute
   PessoasRoute: typeof PessoasRoute
   RadarRoute: typeof RadarRoute
   RegistrosRoute: typeof RegistrosRoute
@@ -461,6 +500,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acompanhamento': {
+      id: '/acompanhamento'
+      path: '/acompanhamento'
+      fullPath: '/acompanhamento'
+      preLoaderRoute: typeof AcompanhamentoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alertas': {
@@ -498,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeslocamentoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/diario': {
+      id: '/diario'
+      path: '/diario'
+      fullPath: '/diario'
+      preLoaderRoute: typeof DiarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/familia': {
       id: '/familia'
       path: '/familia'
@@ -524,6 +577,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/paineis': {
+      id: '/paineis'
+      path: '/paineis'
+      fullPath: '/paineis'
+      preLoaderRoute: typeof PaineisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pessoas': {
@@ -720,15 +780,18 @@ const ConfiguracoesRouteWithChildren = ConfiguracoesRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcompanhamentoRoute: AcompanhamentoRoute,
   AlertasRoute: AlertasRoute,
   AprovacoesRoute: AprovacoesRoute,
   ConfiguracoesRoute: ConfiguracoesRouteWithChildren,
   ConversasRoute: ConversasRoute,
   DeslocamentoRoute: DeslocamentoRoute,
+  DiarioRoute: DiarioRoute,
   FamiliaRoute: FamiliaRoute,
   FichaFamiliaRoute: FichaFamiliaRoute,
   InclusaoRoute: InclusaoRoute,
   LoginRoute: LoginRoute,
+  PaineisRoute: PaineisRoute,
   PessoasRoute: PessoasRoute,
   RadarRoute: RadarRoute,
   RegistrosRoute: RegistrosRoute,

@@ -109,6 +109,10 @@ export interface FamilyRelease {
   by: string;
   byId: string;
   at: string;
+  /** "É algo para atenção da família": a novidade sai com o bloco "Como ajudar em casa". */
+  attention?: boolean;
+  /** até 3 dicas da biblioteca "Como ajudar em casa" escolhidas pela coordenação. Banco real: `registro_liberacoes.dicas` */
+  tipIds?: string[];
 }
 
 /**
@@ -182,7 +186,8 @@ export type AlertRule =
   | "conflito_repetido"
   | "preocupacao_familia_sem_resposta"
   | "recado_encaminhado_direcao"
-  | "crise_saude";
+  | "crise_saude"
+  | "passou_mal";
 
 export interface Alert_ {
   id: string;
@@ -199,6 +204,8 @@ export interface Alert_ {
   dailyNoteId?: string;
   /** quando preenchido, só este perfil vê o alerta. Banco real: coluna `alertas.destinatario` */
   onlyFor?: Role;
+  /** item do Diário do integral que abriu o alerta (regra "passou_mal") */
+  diaryEntryId?: string;
 }
 
 export interface RetentionSignal {
@@ -274,6 +281,14 @@ export interface DB {
   legalChecklist: LegalChecklistMark[];
   /** Sugestão semanal (copiloto pedagógico). Banco real: `sugestoes_semanais` + `combinados`. */
   weeklySuggestions: WeeklySuggestion[];
+  /** Diário do integral: quem tem o diário ligado e quais itens. Banco real: `diario_config`. */
+  diarySettings: DiarySetting[];
+  /** Diário do integral: cada item lançado. Banco real: `diario_itens`. */
+  diaryEntries: DiaryEntry[];
+  /** Avaliações resumidas da psicóloga. Banco real: `psico_avaliacoes` (RLS: psicóloga, coordenação e direção). */
+  psyEvaluations: PsyEvaluation[];
+  /** Sugestões de acompanhamento com a psicóloga. Banco real: `psico_acompanhamentos`. */
+  psyFollowUps: PsyFollowUp[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -374,7 +389,7 @@ export type PermissionAction = "ver" | "criar" | "editar" | "aprovar" | "excluir
 export type PermissionModule =
   | "visao_geral" | "turmas" | "alunos" | "registros" | "rodada" | "reunioes" | "aprovacoes" | "alertas"
   | "ficha_familia" | "avaliacoes" | "caderno" | "radar" | "deslocamento" | "conversas" | "inclusao" | "notas"
-  | "pessoas" | "configuracoes" | "permissoes" | "portal_familia" | "sugestoes";
+  | "pessoas" | "configuracoes" | "permissoes" | "portal_familia" | "sugestoes" | "paineis" | "diario" | "acompanhamento";
 
 /**
  * Uma célula da matriz que a direção mudou em relação ao padrão.
@@ -1405,4 +1420,79 @@ export interface WeeklySuggestion {
   status: SuggestionStatus;
   decision?: SuggestionDecision;
   agreements: WeeklyAgreement[];
+}
+
+// ---------- Diário do integral ----------
+
+export type DiaryItem = "sono" | "refeicao" | "agua" | "xixi" | "coco" | "fralda" | "banho" | "escovacao" | "passou_mal";
+export type DiaryMeal = "cafe" | "almoco" | "lanche" | "jantar" | "fruta";
+export type DiaryAmount = "tudo" | "bem" | "pouco" | "recusou";
+
+/** Banco real: tabela `diario_config` (1 por aluno). Desligado por padrão. */
+export interface DiarySetting {
+  studentId: string;
+  enabled: boolean;
+  items: DiaryItem[];
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+/** Banco real: tabela `diario_itens`. */
+export interface DiaryEntry {
+  id: string;
+  studentId: string;
+  klassId: string;
+  /** yyyy-mm-dd */
+  date: string;
+  /** HH:MM */
+  time: string;
+  item: DiaryItem;
+  authorId: string;
+  authorName: string;
+  sleep?: { from: string; to: string; minutes: number };
+  meal?: { which: DiaryMeal; amount: DiaryAmount };
+  /** obrigatória em "passou mal" */
+  note?: string;
+}
+
+// ---------- Psicóloga: avaliações resumidas e sugestão de acompanhamento ----------
+// Diferente do Caderno da psicóloga (sigiloso, só dela): aqui fica só o resumo que a
+// coordenação e a direção também leem. Família e professora nunca.
+
+export type PsyArea = "emocional" | "comportamental" | "social" | "aprendizagem" | "atencao" | "outra";
+export type PsyIndication = "esperado" | "observar" | "acompanhar";
+
+export interface PsyEvaluation {
+  id: string;
+  studentId: string;
+  /** yyyy-mm-dd */
+  date: string;
+  instrument: string;
+  area: PsyArea;
+  summary: string;
+  indication: PsyIndication;
+  byId: string;
+  byName: string;
+  createdAt: string;
+}
+
+export interface PsyFollowUp {
+  id: string;
+  studentId: string;
+  evaluationId: string;
+  createdAt: string;
+  /** resumo dos motivos, uma frase cada */
+  reasons: string[];
+  status: "nova" | "aceita" | "descartada";
+  decision?: {
+    by: string;
+    role: Role;
+    at: string;
+    /** plano de acompanhamento (obrigatório ao aceitar) */
+    plan?: string;
+    /** data da conversa com a família, opcional */
+    familyTalkDate?: string;
+    /** motivo (obrigatório ao descartar) */
+    reason?: string;
+  };
 }

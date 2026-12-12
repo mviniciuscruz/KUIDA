@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, NotebookPen } from "lucide-react";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { CommemorativeDatesCard } from "@/components/family/FamilyCircleSection";
 import { SituationBadge } from "@/components/SituationBadge";
 import { Progress } from "@/components/ui/progress";
-import { coverage, useAppState, visibleClasses } from "@/data/store";
+import { canOpen, coverage, getDiaryBoard, useAppState, visibleClasses } from "@/data/store";
 import { MONTHS, MONTH_LABEL } from "@/data/types";
 
 export const Route = createFileRoute("/turmas")({
@@ -102,6 +102,13 @@ function TurmasPage() {
                     <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 </div>
+
+                {canOpen("/diario", state) && getDiaryBoard(k.id, state).length > 0 && (
+                  <Link to="/diario" search={{ turma: k.id }} className="focus-calm inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-primary">
+                    <NotebookPen className="size-4" aria-hidden />
+                    Diário do integral
+                  </Link>
+                )}
 
                 <div className="flex gap-1.5">
                   {MONTHS.map((m) => {

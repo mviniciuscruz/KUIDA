@@ -13,7 +13,29 @@ import {
   type AdjustedAction,
   type SuggestionTab,
 } from "./sugestoes";
-import type { SuggestionDiscardReason } from "./types";
+import type { SuggestionDiscardReason, DiaryItem } from "./types";
+import { classPanel, familiesPanel, panelStudents, studentYearPanel, teacherPanel } from "./paineis";
+import {
+  addDiaryEntry,
+  canConfigureDiary as canConfigureDiaryRule,
+  diaryBoard,
+  diarySettingOf,
+  setDiarySetting,
+  undoDiaryEntry,
+  withDiaryDefaults,
+  type DiaryInput,
+} from "./diario";
+import {
+  acceptFollowUp,
+  addEvaluation,
+  canRegisterEvaluation,
+  discardFollowUp,
+  followUpBoard,
+  newFollowUpsCount,
+  studentPsyView,
+  withPsyDefaults,
+  type EvaluationInput,
+} from "./psico";
 import { canWriteReport, simulateTranscription, writeReports, type ReportInput } from "./relatos";
 import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
@@ -78,6 +100,7 @@ import {
   addTestimonialNote as addTestimonialNoteRule,
   answerMarketingConsent,
   archiveTestimonial as archiveTestimonialRule,
+  DEMO_TODAY,
   demoNow,
   logTestimonialsOpened,
   markTestimonialRead as markTestimonialReadRule,
@@ -273,7 +296,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -673,7 +696,8 @@ export function visibleStudents(s: AppState): Student[] {
 /** Alertas dos alunos que a pessoa acompanha; os marcados para um só perfil ficam com ele. */
 export function visibleAlerts(s: AppState) {
   const ids = new Set(visibleStudents(s).map((x) => x.id));
-  return s.db.alerts.filter((a) => ids.has(a.studentId) && (!a.onlyFor || a.onlyFor === s.role));
+  // "passou mal" no integral é aviso de saúde para a coordenação; a direção também acompanha
+  return s.db.alerts.filter((a) => ids.has(a.studentId) && (!a.onlyFor || a.onlyFor === s.role || (a.rule === "passou_mal" && s.role === "direcao")));
 }
 
 /** Dados de apoio/inclusão só para quem atende o aluno. */
@@ -1728,9 +1752,9 @@ export function getReleaseBlockReason(record: Record_, s: AppState = state) {
   return releaseBlockReason(s.db, currentActor(s), record);
 }
 
-export function releaseRecordToFamily(recordId: string, text: string) {
+export function releaseRecordToFamily(recordId: string, text: string, help: { attention?: boolean; tipIds?: string[] } = {}) {
   requireCan("registros", "compartilhar");
-  return portalSchoolAction((db, actor, at) => releaseRecordRule(db, actor, recordId, text, at));
+  return portalSchoolAction((db, actor, at) => releaseRecordRule(db, actor, recordId, text, at, help));
 }
 
 export function withdrawRecordFromFamily(recordId: string) {
@@ -1996,3 +2020,106 @@ export function markWeeklyAgreementDone(suggestionId: string, agreementId: strin
 
 /** Prazo sugerido ao ajustar: a próxima sexta-feira no relógio da demonstração. */
 export const getDefaultAgreementDue = () => nextFriday(demoNow());
+
+// ---------- Painéis (regras em paineis.ts) ----------
+// Só direção e coordenação. Nenhuma lista sai ordenada por resultado: sempre por nome.
+
+function panelActor(s: AppState = state): { role: Role } {
+  return { role: roleFor("paineis", "ver", s) ?? s.role };
+}
+
+export const canSeePanels = (s: Access = state) => can("paineis", "ver", s);
+
+type PanelFilter = { period?: string | undefined; klassId?: string | undefined };
+
+/** Banco real: `painel_turmas(periodo, turma)`. */
+export const getClassPanel = (f: PanelFilter, s: AppState = state) => classPanel(s.db, panelActor(s), f, DEMO_TODAY);
+/** Banco real: `painel_professoras(periodo, turma)`. */
+export const getTeacherPanel = (f: PanelFilter, s: AppState = state) => teacherPanel(s.db, panelActor(s), f, DEMO_TODAY);
+/** Banco real: `painel_familias(periodo, turma)`. */
+export const getFamiliesPanel = (f: PanelFilter, s: AppState = state) => familiesPanel(s.db, panelActor(s), f, DEMO_TODAY);
+export const getPanelStudents = (klassId: string | undefined, s: AppState = state) => panelStudents(s.db, panelActor(s), klassId);
+/** Banco real: `painel_aluno(aluno, ano)`. */
+export const getStudentYearPanel = (studentId: string, year: number | undefined, s: AppState = state) => studentYearPanel(s.db, panelActor(s), studentId, year, DEMO_TODAY);
+
+// ---------- Diário do integral (regras em diario.ts) ----------
+// O dia é o do relógio da demonstração, com a hora real, para a linha do tempo fazer sentido.
+
+function actorFor(module: PermissionModule, s: AppState = state): Actor {
+  const base = currentActor(s);
+  const role = roleFor(module, "ver", s);
+  return role && role !== base.role ? { ...base, role } : base;
+}
+
+function demoAction<T>(module: PermissionModule, run: (db: DB, actor: Actor, at: Date) => T): T {
+  const actor = actorFor(module, state);
+  const db = cloneDb();
+  const out = run(db, actor, demoNow());
+  state = { ...state, db };
+  persist();
+  emit();
+  return out;
+}
+
+export const canWriteDiary = (s: Access = state) => can("diario", "criar", s);
+/** Interruptor "Diário do integral" na ficha: a matriz e, por baixo, a regra (direção e coordenação). */
+export const canConfigureDiary = (s: AppState = state) => can("diario", "editar", s) && canConfigureDiaryRule(actorFor("diario", s));
+
+export const getDiaryBoard = (klassId: string | undefined, s: AppState = state) => diaryBoard(s.db, actorFor("diario", s), DEMO_TODAY, klassId);
+export const getDiarySetting = (studentId: string, s: AppState = state) => diarySettingOf(s.db, studentId);
+
+export function saveDiarySetting(studentId: string, input: { enabled: boolean; items: DiaryItem[] }) {
+  requireCan("diario", "editar");
+  return demoAction("diario", (db, a, at) => {
+    const out = setDiarySetting(db, a, studentId, input, at);
+    const name = db.students.find((x) => x.id === studentId)?.name ?? "um aluno";
+    pushLog(db, `${input.enabled ? "Ligou" : "Desligou"} o Diário do integral de ${name}`);
+    return out;
+  });
+}
+
+export function addDiaryItem(studentId: string, input: DiaryInput) {
+  requireCan("diario", "criar");
+  return demoAction("diario", (db, a, at) => addDiaryEntry(db, a, studentId, input, at));
+}
+
+export function undoDiaryItem(entryId: string) {
+  requireCan("diario", "criar");
+  demoAction("diario", (db, a, at) => undoDiaryEntry(db, a, entryId, at));
+}
+
+// ---------- Psicóloga: avaliações e sugestão de acompanhamento (regras em psico.ts) ----------
+// Só psicóloga, coordenação e direção. Nada daqui chega à família nem à professora.
+
+export const canSeePsyFollowUp = (s: Access = state) => can("acompanhamento", "ver", s);
+export const canDecidePsyFollowUp = (s: Access = state) => can("acompanhamento", "editar", s);
+export const canRegisterPsyEvaluation = (s: AppState = state) => can("acompanhamento", "criar", s) && canRegisterEvaluation(s.role);
+
+export function getStudentPsy(studentId: string, s: AppState = state) {
+  return canSeePsyFollowUp(s) ? studentPsyView(s.db, actorFor("acompanhamento", s), studentId) : null;
+}
+
+export const getFollowUpBoard = (s: AppState = state) => followUpBoard(s.db, actorFor("acompanhamento", s));
+
+export function getNewFollowUpsCount(s: AppState = state) {
+  return canSeePsyFollowUp(s) ? newFollowUpsCount(s.db, actorFor("acompanhamento", s).role) : 0;
+}
+
+export function registerPsyEvaluation(studentId: string, input: EvaluationInput) {
+  requireCan("acompanhamento", "criar");
+  return demoAction("acompanhamento", (db, a, at) => {
+    const out = addEvaluation(db, a, studentId, input, at);
+    pushLog(db, `Registrou uma avaliação da psicóloga de ${db.students.find((x) => x.id === studentId)?.name ?? "um aluno"}`);
+    return out;
+  });
+}
+
+export function acceptPsyFollowUp(id: string, input: { plan: string; familyTalkDate?: string | undefined }) {
+  requireCan("acompanhamento", "editar");
+  return demoAction("acompanhamento", (db, a, at) => acceptFollowUp(db, a, id, input, at));
+}
+
+export function discardPsyFollowUp(id: string, reason: string) {
+  requireCan("acompanhamento", "editar");
+  return demoAction("acompanhamento", (db, a, at) => discardFollowUp(db, a, id, reason, at));
+}

@@ -20,6 +20,9 @@ import {
   HeartPulse,
   ChevronDown,
   Lightbulb,
+  BarChart3,
+  NotebookPen,
+  HandHeart,
   PanelLeftClose,
   PanelLeftOpen,
   type LucideIcon,
@@ -32,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserMenu } from "@/components/UserMenu";
-import { can, canOpen, getNewSuggestionsCount, overview, useAppState } from "@/data/store";
+import { can, canOpen, getNewFollowUpsCount, getNewSuggestionsCount, overview, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
 
 /** Cada item aparece só para quem a matriz de permissões deixa abrir a tela (canOpen). */
@@ -43,7 +46,10 @@ const NAV = [
   { to: "/registros", label: "Registros", icon: Mic },
   { to: "/rodada", label: "Rodada de áudios", icon: AudioLines },
   { to: "/reunioes", label: "Reuniões com a família", icon: Handshake },
+  { to: "/diario", label: "Diário do integral", icon: NotebookPen },
   { to: "/sugestoes", label: "Sugestões da semana", icon: Lightbulb },
+  { to: "/paineis", label: "Painéis", icon: BarChart3 },
+  { to: "/acompanhamento", label: "Acompanhamento psicológico", icon: HandHeart },
   { to: "/aprovacoes", label: "Aprovações", icon: CheckCheck },
   { to: "/alertas", label: "Alertas", icon: Bell },
   { to: "/ficha-familia", label: "Ficha da família", icon: NotebookTabs },
@@ -163,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     : ({ to: "/registros", label: "Registros", icon: Mic } as const);
 
   const badgeFor = (to: string) =>
-    to === "/alertas" ? ov.openAlerts : to === "/aprovacoes" ? ov.pending : to === "/sugestoes" ? newSuggestions : 0;
+    to === "/alertas" ? ov.openAlerts : to === "/aprovacoes" ? ov.pending : to === "/sugestoes" ? newSuggestions : to === "/acompanhamento" ? getNewFollowUpsCount(state) : 0;
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
 

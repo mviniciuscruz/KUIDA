@@ -3,6 +3,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FAMILY_TIPS, MAX_TIPS_PER_RELEASE, TIP_AREA_LABEL, ageOn, needsFamilyAttention, suggestTips, tipAgeLabel, tipFitsAge, tipsByIds } from "@/data/dicas";
+import { DEMO_TODAY } from "@/data/depoimentos";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -215,6 +218,12 @@ function ReleaseBlock({ studentId }: { studentId: string }) {
                   <p className="mt-2 rounded-lg bg-card p-3 text-sm">
                     <span className="font-semibold">Versão para a família: </span>
                     {r.familyRelease.text}
+                    {r.familyRelease.attention && (
+                      <span className="mt-1 block text-xs">
+                        <span className="font-semibold">Como ajudar em casa: </span>
+                        {tipsByIds(r.familyRelease.tipIds).map((t) => t.title).join(" · ") || "sem dicas escolhidas"}
+                      </span>
+                    )}
                     <span className="mt-1 block text-xs text-muted-foreground">
                       Liberado por {r.familyRelease.by} em {formatPortalMoment(r.familyRelease.at)}
                     </span>
@@ -260,9 +269,16 @@ function ReleaseDialog({ record, onClose }: { record: Record_; onClose: () => vo
   const state = useAppState();
   const [text, setText] = useState(record.familyRelease?.text ?? suggestFamilyVersion(state.db, record));
   const [error, setError] = useState("");
+  const student = state.db.students.find((s) => s.id === record.studentId);
+  const age = student ? ageOn(student.birthDate, DEMO_TODAY) : 0;
+  // o Kuida só marca a caixa e sugere; a coordenação pode desmarcar e escolher as dicas
+  const [attention, setAttention] = useState(record.familyRelease ? !!record.familyRelease.attention : needsFamilyAttention(record.text));
+  const [tipIds, setTipIds] = useState<string[]>(record.familyRelease?.tipIds ?? suggestTips(record.track, age).map((t) => t.id));
+  const options = FAMILY_TIPS.filter((t) => tipFitsAge(t, age));
+  const toggleTip = (id: string, on: boolean) => setTipIds((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
   const submit = () => {
     try {
-      releaseRecordToFamily(record.id, text);
+      releaseRecordToFamily(record.id, text, { attention, tipIds });
       toast.success("Liberado. A família já vê esta novidade no portal.");
       onClose();
     } catch (e) {
@@ -284,8 +300,36 @@ function ReleaseDialog({ record, onClose }: { record: Record_; onClose: () => vo
           <Label htmlFor="versao-familia">Versão para a família</Label>
           <Textarea id="versao-familia" rows={5} maxLength={RELEASE_MAX} value={text} onChange={(e) => setText(e.target.value)} className="mt-1" />
           <p className="mt-1 text-right text-xs text-muted-foreground">{text.length}/{RELEASE_MAX}</p>
-          {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
         </div>
+        <div className="rounded-xl border border-border bg-surface p-3">
+          <div className="flex min-h-11 items-center gap-2">
+            <Checkbox id="atencao-familia" checked={attention} onCheckedChange={(v) => setAttention(v === true)} />
+            <Label htmlFor="atencao-familia" className="flex-1 cursor-pointer py-2 text-sm font-semibold">É algo para atenção da família</Label>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            O Kuida marca sozinho quando o registro fala de choro, tristeza, briga, dificuldade ou algo parecido. Você pode desmarcar. Marcado, a novidade sai com o bloco "Como ajudar em casa".
+          </p>
+          {attention && (
+            <fieldset className="mt-3">
+              <legend className="text-sm font-semibold">Dicas para a família ({tipIds.length} de {MAX_TIPS_PER_RELEASE})</legend>
+              <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
+                {options.map((t) => {
+                  const on = tipIds.includes(t.id);
+                  return (
+                    <li key={t.id} className="flex min-h-11 items-start gap-2 rounded-lg bg-card px-2 py-2">
+                      <Checkbox id={`dica-${t.id}`} className="mt-0.5" checked={on} disabled={!on && tipIds.length >= MAX_TIPS_PER_RELEASE} onCheckedChange={(v) => toggleTip(t.id, v === true)} />
+                      <Label htmlFor={`dica-${t.id}`} className="flex-1 cursor-pointer text-sm font-normal leading-snug">
+                        <span className="font-semibold">{t.title}</span>
+                        <span className="block text-xs text-muted-foreground">{TIP_AREA_LABEL[t.area]} · {tipAgeLabel(t)} · {t.source}</span>
+                      </Label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </fieldset>
+          )}
+        </div>
+        {error && <p role="alert" className="text-sm font-medium text-destructive">{error}</p>}
         <DialogFooter>
           <Button variant="outline" className="min-h-11" onClick={onClose}>Cancelar</Button>
           <Button className="min-h-11" onClick={submit}>Liberar</Button>

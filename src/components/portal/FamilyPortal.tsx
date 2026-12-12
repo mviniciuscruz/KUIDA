@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, CalendarClock, CalendarDays, CheckCircle2, Download, FileText, GitCompareArrows, GraduationCap, HeartHandshake, Home, MessageCircleHeart, MessageSquare, Minus, Send, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import { FamilyDayCard } from "@/components/diary/Diary";
+import { tipAgeLabel, type FamilyTip } from "@/data/dicas";
 import { toast } from "sonner";
 import { GradesMatrix } from "@/components/academic/GradesMatrix";
 import { SituationBadge } from "@/components/SituationBadge";
@@ -47,6 +49,7 @@ export const PORTAL_TABS = [
   { id: "inicio", label: "Início", icon: Home },
   { id: "comparativo", label: "Comparativo", icon: GitCompareArrows },
   { id: "evolucao", label: "Evolução", icon: TrendingUp },
+  { id: "dicas", label: "Como ajudar em casa", icon: HeartHandshake },
   { id: "notas", label: "Notas e faltas", icon: GraduationCap },
   { id: "documentos", label: "Documentos", icon: FileText },
   { id: "recados", label: "Recados", icon: MessageSquare },
@@ -196,6 +199,9 @@ export function FamilyPortal({
             <TabsContent value="evolucao">
               <EvolutionTab panel={panel} {...(period ? { period } : {})} {...(compare ? { compare } : {})} onCompare={onCompare} onTab={onTab} />
             </TabsContent>
+            <TabsContent value="dicas">
+              <TipsTab panel={panel} />
+            </TabsContent>
             <TabsContent value="notas">
               <GradesTab panel={panel} />
             </TabsContent>
@@ -276,6 +282,12 @@ function HomeTab({ panel, onTab }: { panel: FamilyPanel; onTab: (t: PortalTab) =
         Comparar este mês com o mês anterior
       </button>
 
+      {panel.diary && (
+        <Card title="Como foi o dia">
+          <FamilyDayCard days={panel.diary} firstName={panel.child.firstName} />
+        </Card>
+      )}
+
       <Card title="Próxima reunião" action={more("reunioes", "Ver reuniões")}>
         {home.nextMeeting ? <MeetingCard meeting={home.nextMeeting} compact /> : <Empty>Nenhuma reunião marcada por enquanto.</Empty>}
       </Card>
@@ -283,6 +295,44 @@ function HomeTab({ panel, onTab }: { panel: FamilyPanel; onTab: (t: PortalTab) =
       <Card title="Seu último recado" action={more("recados", "Enviar recado")}>
         {home.lastNote ? <NoteItem note={home.lastNote} /> : <Empty>Você ainda não enviou recados pelo portal.</Empty>}
       </Card>
+    </div>
+  );
+}
+
+// ---------- Como ajudar em casa ----------
+
+function TipItem({ tip, showAge = false }: { tip: FamilyTip; showAge?: boolean }) {
+  return (
+    <li>
+      <p className="text-sm font-semibold">{tip.title}{showAge && <span className="font-normal text-muted-foreground"> · {tipAgeLabel(tip)}</span>}</p>
+      <p className="text-sm leading-relaxed">{tip.how}</p>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Fonte:{" "}
+        <a href={tip.url} target="_blank" rel="noopener noreferrer" className="focus-calm font-medium text-primary underline underline-offset-2">
+          {tip.source}
+        </a>
+      </p>
+    </li>
+  );
+}
+
+function TipsTab({ panel }: { panel: FamilyPanel }) {
+  const { tips, child } = panel;
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="rounded-2xl bg-gradient-calm p-5">
+        <h2 className="text-lg font-semibold">Como ajudar em casa</h2>
+        <p className="mt-1 text-sm leading-relaxed">
+          Ideias simples para o dia a dia de {child.firstName}, escolhidas para {tips.age === 1 ? "1 ano" : `${tips.age} anos`}. Cada uma traz a fonte, para quem quiser ler mais. Use o que fizer sentido para a sua família.
+        </p>
+      </section>
+      {tips.areas.map((g) => (
+        <Card key={g.area} title={g.label}>
+          <ul className="flex flex-col gap-4">
+            {g.tips.map((t) => <TipItem key={t.id} tip={t} showAge />)}
+          </ul>
+        </Card>
+      ))}
     </div>
   );
 }
@@ -740,6 +790,14 @@ function EvolutionTab({
                   {formatPortalDay(n.date)} · {n.track}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed">{n.text}</p>
+                {n.tips.length > 0 && (
+                  <div className="mt-3 rounded-xl bg-card p-3">
+                    <p className="text-sm font-semibold">Como ajudar em casa</p>
+                    <ul className="mt-2 flex flex-col gap-3">
+                      {n.tips.map((t) => <TipItem key={t.id} tip={t} />)}
+                    </ul>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -12,6 +12,8 @@
 
 import { MIN_ATTENDANCE, familyAcademicView, type StudentAcademicView } from "./academico";
 import { isCourtRestricted } from "./familia";
+import { ageOn, suggestTips, tipLibrary, tipsByIds, validateTipIds, type FamilyTip } from "./dicas";
+import { familyDiaryDays, type DiaryDayView } from "./diario";
 import { familyTrackEvolution, type FamilyTrackEvolution } from "./evolucao";
 import { familyGoalEvolution, familyPeiView, type FamilyGoalRow, type FamilyPeiView } from "./inclusao";
 import { DEMO_TODAY, detectGuardianFlags, receiveFamilyAppTestimonial } from "./depoimentos";
@@ -243,12 +245,20 @@ const studentName = (db: Pick<DB, "students">, id: string) => db.students.find((
  * "Liberar para a família": grava a versão para a família de um registro confirmado.
  * Banco real: função `liberar_registro(registro, texto)` — INSERT em `registro_liberacoes`.
  */
-export function releaseRecord(db: DB, a: Actor, recordId: string, text: string, at: Date) {
+export function releaseRecord(db: DB, a: Actor, recordId: string, text: string, at: Date, help: { attention?: boolean; tipIds?: string[] } = {}) {
   const r = db.records.find((x) => x.id === recordId);
   if (!r) fail(PORTAL_MSG.recordNotFound);
   const reason = releaseBlockReason(db, a, r);
   if (reason) fail(reason);
-  r.familyRelease = { text: validateFamilyVersion(db, r.studentId, text), by: schoolName(db, a), byId: a.userId, at: stamp(at) };
+  // "É algo para atenção da família": só com a caixa marcada as dicas escolhidas (até 3) saem junto
+  const tipIds = help.attention ? validateTipIds(help.tipIds ?? []) : [];
+  r.familyRelease = {
+    text: validateFamilyVersion(db, r.studentId, text),
+    by: schoolName(db, a),
+    byId: a.userId,
+    at: stamp(at),
+    ...(help.attention ? { attention: true, tipIds } : {}),
+  };
   log(db, schoolName(db, a), a.role, at, `Liberou para a família um registro de ${studentName(db, r.studentId)}`);
   return r;
 }
@@ -383,7 +393,12 @@ export interface FamilyPanel {
   };
   /** null quando a escola não ligou a opção. Nunca traz contagem por humor. */
   moods: { date: string; emoji: string; label: string }[] | null;
-  news: { id: string; date: string; track: string; text: string }[];
+  /** `tips`: bloco "Como ajudar em casa" que a coordenação escolheu para esta novidade (pode vir vazio) */
+  news: { id: string; date: string; track: string; text: string; tips: FamilyTip[] }[];
+  /** página "Como ajudar em casa": a biblioteca por área, só com o que serve para a idade da criança */
+  tips: { age: number; areas: { area: string; label: string; tips: FamilyTip[] }[] };
+  /** "Como foi o dia": os últimos dias do Diário do integral; null quando o diário está desligado */
+  diary: DiaryDayView[] | null;
   summaries: { id: string; month: string; monthLabel: string; text: string; readAt: string | null }[];
   academic: StudentAcademicView;
   documents: PortalDocument[];
@@ -450,7 +465,13 @@ export function familyPanel(db: DB, a: FamilyActor, studentId: string, at: Date)
   const news = db.records
     .filter((r) => r.studentId === studentId && isVisibleToFamily(db, r))
     .sort((x, y) => y.date.localeCompare(x.date))
-    .map((r) => ({ id: r.id, date: r.date, track: trackLabel(r.track), text: maskOtherChildren(db, studentId, r.familyRelease!.text) }));
+    .map((r) => ({
+      id: r.id,
+      date: r.date,
+      track: trackLabel(r.track),
+      text: maskOtherChildren(db, studentId, r.familyRelease!.text),
+      tips: r.familyRelease!.attention ? tipsByIds(r.familyRelease!.tipIds) : [],
+    }));
 
   const summaries = db.summaries
     .filter((s) => s.studentId === studentId && s.status === "aprovado")
@@ -529,6 +550,7 @@ export function familyPanel(db: DB, a: FamilyActor, studentId: string, at: Date)
   const tone = absences <= 2 ? "Mês tranquilo" : "Mês com algumas faltas";
 
   const academic = familyAcademicView(db, studentId, today);
+  const age = ageOn(student.birthDate, today);
 
   return {
     child: { ...child, teacherName: db.teachers.find((t) => t.id === klass?.teacherId)?.name ?? "", stage: klass?.stage ?? "" },
@@ -543,6 +565,8 @@ export function familyPanel(db: DB, a: FamilyActor, studentId: string, at: Date)
     attendance: { weeks, rate, warning: rate !== null && rate < MIN_ATTENDANCE ? PORTAL_MSG.attendance : null },
     moods,
     news,
+    tips: { age, areas: tipLibrary(age) },
+    diary: familyDiaryDays(db, studentId, today),
     summaries,
     academic: academic.kind === "infantil" ? { kind: "infantil", message: PORTAL_MSG.infantil } : academic,
     documents,
@@ -945,6 +969,21 @@ export function seedFamilyPortal(db: DB) {
     });
   }
   return db;
+}
+
+/**
+ * Exemplo de "Como ajudar em casa": a novidade liberada mais recente de cada filho das contas
+ * de família sai marcada para atenção, com as dicas da trilha e da idade.
+ */
+export function seedFamilyTips(db: DB, today: string = DEMO_TODAY) {
+  const kids = new Set(db.people.filter((p) => PORTAL_EMAILS.includes(p.email)).flatMap((p) => p.children.map((c) => c.studentId)));
+  kids.forEach((studentId) => {
+    const student = db.students.find((s) => s.id === studentId);
+    const latest = db.records.filter((r) => r.studentId === studentId && isVisibleToFamily(db, r)).sort((x, y) => y.date.localeCompare(x.date))[0];
+    if (!student || !latest?.familyRelease) return;
+    const tips = suggestTips(latest.track, ageOn(student.birthDate, today));
+    if (tips.length) latest.familyRelease = { ...latest.familyRelease, attention: true, tipIds: tips.map((t) => t.id) };
+  });
 }
 
 /** Dados salvos antes do portal ganham os exemplos fictícios, sem perder o resto. */
