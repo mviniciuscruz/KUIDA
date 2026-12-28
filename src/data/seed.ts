@@ -1,3 +1,4 @@
+import { ensureNamesake } from "./audio-turma";
 import { buildAcademicSeed } from "./academico";
 import { buildCommuteSeed } from "./commute";
 import { buildPeopleSeed } from "./pessoas";
@@ -571,6 +572,9 @@ export function buildSeed(): DB {
     diaryEntries: [],
     psyEvaluations: [],
     psyFollowUps: [],
+    classAudios: [],
+    classAudioDoubts: [],
+    restrictedCases: [],
     people: [],
     invites: [],
     familyAccess: [],
@@ -600,5 +604,7 @@ export function buildSeed(): DB {
   seedPsy(db);
   // dicas "Como ajudar em casa" na novidade mais recente de cada filho das contas de família
   seedFamilyTips(db);
+  // áudio da turma: a turma do exemplo precisa de duas crianças com o mesmo primeiro nome
+  ensureNamesake(db);
   return db;
 }

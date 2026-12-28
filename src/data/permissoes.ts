@@ -47,6 +47,7 @@ export const PERMISSION_MSG = {
   lockSuggestions: "Trava: as sugestões da semana são só da direção e da coordenação.",
   lockPanels: "Trava: os painéis são só da direção e da coordenação.",
   lockPsy: "Trava: as avaliações e o acompanhamento psicológico são só da psicóloga, da coordenação e da direção.",
+  lockRestricted: "Trava: registro com suspeita de violência fica só com a direção.",
   lockScope: "Regra de sigilo deste módulo: o acesso pode ser reduzido, mas não ampliado para este perfil.",
 } as const;
 
@@ -81,10 +82,14 @@ export const PERMISSION_MODULES: ModuleDef[] = [
     },
   },
   { id: "rodada", label: "Rodada de áudios", hint: "Perguntas de recorrência respondidas em áudio", path: "/rodada", actions: { ver: { roles: [D, C, P] } } },
+  {
+    id: "audio_turma", label: "Áudio da turma", hint: "Um áudio só que fala de várias crianças; o Kuida separa por criança e pergunta quando tem dúvida", path: "/audio-turma",
+    actions: { ver: { roles: [D, C, P] }, criar: { roles: [D, C, P], hint: "Enviar o áudio e responder às perguntas do Kuida" } },
+  },
   { id: "reunioes", label: "Reuniões com a família", hint: "Agenda, gravação e ata", path: "/reunioes", actions: { ver: { roles: [D, C, P] } } },
   {
-    id: "aprovacoes", label: "Aprovações", hint: "Resumos do mês antes de irem à família", path: "/aprovacoes",
-    actions: { ver: { roles: SCHOOL }, aprovar: { roles: SCHOOL, hint: "Aprovar, editar ou rejeitar o resumo" } },
+    id: "aprovacoes", label: "Aprovações", hint: "Resumos do mês e registros do áudio da turma antes de seguirem", path: "/aprovacoes",
+    actions: { ver: { roles: SCHOOL }, aprovar: { roles: SCHOOL, hint: "Aprovar, editar ou rejeitar o resumo; registros só a coordenação e a direção aprovam" } },
   },
   {
     id: "alertas", label: "Alertas", hint: "Pontos de atenção dos alunos", path: "/alertas",
@@ -137,6 +142,10 @@ export const PERMISSION_MODULES: ModuleDef[] = [
       editar: { roles: [D, C, PSI], hint: "Aceitar ou descartar uma sugestão de acompanhamento" },
     },
   },
+  {
+    id: "casos_restritos", label: "Casos restritos", hint: "Registros com suspeita de violência: só a direção conduz; quem relatou vê apenas o próprio relato", path: "/casos-restritos",
+    actions: { ver: { roles: [D] }, editar: { roles: [D], hint: "Anotar a providência e encerrar o caso" } },
+  },
   { id: "notas", label: "Notas e faltas", hint: "Dados do sistema acadêmico, só leitura", actions: { ver: { roles: [D, C] } } },
   {
     id: "pessoas", label: "Pessoas", hint: "Cadastro de quem tem acesso e convites", path: "/pessoas",
@@ -188,6 +197,7 @@ export function cellState(role: Role, module: PermissionModule, action: Permissi
   else if (module === "sugestoes") lock = PERMISSION_MSG.lockSuggestions;
   else if (module === "paineis") lock = PERMISSION_MSG.lockPanels;
   else if (module === "acompanhamento") lock = PERMISSION_MSG.lockPsy;
+  else if (module === "casos_restritos") lock = PERMISSION_MSG.lockRestricted;
   else if (module === "permissoes" && action === "editar") lock = PERMISSION_MSG.lockMatrix;
   else if (module === "visao_geral") lock = PERMISSION_MSG.lockHome;
   else if (role === "direcao" && action === "ver" && (module === "configuracoes" || module === "permissoes")) lock = PERMISSION_MSG.lockDirection;

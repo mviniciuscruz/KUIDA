@@ -4,6 +4,7 @@ import { CheckCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
+import { PendingRecordsQueue } from "@/components/classaudio/RecordCare";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -56,7 +57,8 @@ function AprovacoesPage() {
   if (!queue.length) {
     return (
       <div>
-        <PageHeader title="Aprovações" description="Fila de resumos para as famílias." />
+        <PageHeader title="Aprovações" description="Fila de registros e de resumos para as famílias." />
+        <PendingRecordsQueue />
         <EmptyState
           title="Nenhum resumo aguardando"
           description="Tudo revisado. Novos resumos aparecem aqui ao final de cada mês, sempre antes de ir para as famílias."
@@ -72,6 +74,9 @@ function AprovacoesPage() {
         title="Aprovações"
         description="Nada vai para a família sem a aprovação de uma pessoa."
       />
+
+      <PendingRecordsQueue />
+      <h2 className="mb-3 text-lg font-semibold">Resumos do mês ({queue.length})</h2>
 
       {!canApprove && (
         <p className="card-calm mb-5 p-4 text-sm text-muted-foreground">

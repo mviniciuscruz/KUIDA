@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, CheckCircle2, ChevronDown, PartyPopper } from "lucide-react";
+import { ArrowRight, AudioLines, CheckCircle2, ChevronDown, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
@@ -23,7 +23,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { ClassEmergencyCards, EmergencyCardView } from "@/components/inclusion/EmergencyCard";
-import { getEmergencyCard, getInclusionGoals, guardRecordText } from "@/data/store";
+import { canSendClassAudio, getEmergencyCard, getInclusionGoals, guardRecordText } from "@/data/store";
 import { healthCrisisMention } from "@/data/inclusao";
 import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
 import { ClassAgreementsBlock } from "@/components/suggestions/Suggestions";
@@ -193,6 +193,11 @@ function RodadaPage() {
       <PageHeader
         title="Rodada de áudios"
         description="Um áudio curto sobre cada aluno, uma vez por ciclo. As perguntas são só inspiração."
+        action={canSendClassAudio(state) ? (
+          <Button asChild variant="outline" className="min-h-11">
+            <Link to="/audio-turma"><AudioLines className="size-4" aria-hidden />Áudio da turma</Link>
+          </Button>
+        ) : undefined}
       />
 
       {!isTeacher && (

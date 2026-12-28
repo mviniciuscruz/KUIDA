@@ -95,6 +95,140 @@ export interface Record_ {
   authorRole?: Role;
   /** Relato gravado em áudio: só os metadados; o arquivo não é guardado. */
   audio?: RecordAudio;
+  /** "Áudio da turma" de onde este registro saiu. Banco real: `registros.audio_turma_id`. */
+  classAudioId?: string;
+  /**
+   * Alerta do Guardião neste registro (ou marcado pela equipe). Enquanto está aberto, o registro
+   * não é aprovado sem decisão escrita e nada dele chega à família.
+   * Banco real: tabela `registro_alertas` (tipo, trecho, situação, decisão, quem, quando).
+   */
+  guardianAlert?: RecordAlert;
+  /** "Caminho do registro": cada passo com quem fez e quando. Banco real: `registro_caminho`. */
+  trail?: RecordStep[];
+  /** Texto como foi falado, quando a coordenação ajustou ao aprovar. */
+  originalText?: string;
+  /** Liberação que saiu do portal sozinha por causa de um alerta novo. Banco real: `registro_liberacoes.recolhido_em`. */
+  familyWithdrawal?: { at: string; reason: string; release: FamilyRelease };
+}
+
+/** Regras fixas do Guardião para o texto de um registro. */
+export type GuardianRuleType = "diagnostico" | "saude" | "comparacao" | "juizo_familia" | "violencia" | "outro";
+
+export const GUARDIAN_RULE_LABEL: Record<GuardianRuleType, string> = {
+  diagnostico: "Diagnóstico ou rótulo",
+  saude: "Saúde",
+  comparacao: "Comparação entre crianças",
+  juizo_familia: "Juízo sobre a família",
+  violencia: "Suspeita de violência",
+  outro: "Outro ponto para conferir",
+};
+
+export interface GuardianHit {
+  type: GuardianRuleType;
+  /** trecho do texto (ou a anotação de quem marcou) */
+  excerpt: string;
+}
+
+export interface RecordAlert {
+  hits: GuardianHit[];
+  status: "aberto" | "resolvido";
+  raisedBy: string;
+  raisedAt: string;
+  resolution?: { note: string; by: string; at: string };
+}
+
+export type RecordStepKind =
+  | "falado" | "escrito" | "separado" | "em_duvida" | "duvida_respondida" | "conferido" | "alerta"
+  | "alerta_resolvido" | "aprovado" | "liberado" | "recolhido" | "restrito" | "providencia" | "encerrado";
+
+export interface RecordStep {
+  step: RecordStepKind;
+  /** quem fez: uma pessoa, "Kuida" ou "Guardião" */
+  by: string;
+  /** data (e hora, quando houver), sem fuso */
+  at: string;
+  note?: string;
+}
+
+/**
+ * Um "Áudio da turma": um áudio (ou texto) só, que fala de várias crianças.
+ * O arquivo de áudio nunca é guardado; ficam só os trechos separados.
+ * Banco real: `audios_turma` + `audio_turma_trechos` (RLS: só quem enviou).
+ */
+export interface ClassAudioSegment {
+  id: string;
+  /** vazio quando o trecho é restrito: aí o texto mora só no caso restrito */
+  text: string;
+  outcome: "registro" | "duvida" | "restrito" | "descartado";
+  recordId?: string;
+  doubtId?: string;
+  caseId?: string;
+}
+
+export interface ClassAudio {
+  id: string;
+  klassId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: Role;
+  at: string;
+  source: "exemplo" | "texto";
+  durationSec?: number;
+  segments: ClassAudioSegment[];
+}
+
+export type ClassAudioDoubtKind = "nome_repetido" | "varias_criancas" | "fora_da_turma" | "sem_nome";
+
+/**
+ * Trecho que o Kuida não soube de quem é. Nada é gravado em ficha até a pessoa responder.
+ * Banco real: `audio_turma_duvidas` (RLS: só quem enviou o áudio).
+ */
+export interface ClassAudioDoubt {
+  id: string;
+  audioId: string;
+  segmentId: string;
+  klassId: string;
+  authorId: string;
+  /** vazio quando há suspeita de violência: o trecho mora só no caso restrito */
+  excerpt: string;
+  kind: ClassAudioDoubtKind;
+  /** nome ou apelido citado */
+  mention?: string;
+  candidateIds: string[];
+  createdAt: string;
+  status: "aberta" | "respondida" | "descartada";
+  answeredAt?: string;
+  studentId?: string;
+  caseId?: string;
+}
+
+/**
+ * Registro com suspeita de violência: fica fora de `records`, só a direção e quem relatou enxergam.
+ * Banco real: `registros` com `restrito_direcao = true` + `casos_restritos`; a RLS só devolve a
+ * linha para a direção e para o autor, então painéis, sugestões, busca e portal nunca a leem.
+ */
+export interface RestrictedCase {
+  id: string;
+  origin: "audio_turma" | "alerta_marcado";
+  /** relato original, como foi falado ou escrito */
+  text: string;
+  at: string;
+  reporterId: string;
+  reporterName: string;
+  reporterRole: Role;
+  klassId: string;
+  /** ausente enquanto quem relatou não confirma de qual criança falava */
+  studentId?: string;
+  candidateIds: string[];
+  doubtId?: string;
+  audioId?: string;
+  /** além da direção, quem pode ver que o caso existe (quem relatou e quem marcou) */
+  viewerIds: string[];
+  status: "aberto" | "encerrado";
+  notes: { text: string; by: string; at: string }[];
+  trail: RecordStep[];
+  /** o registro que saiu da ficha, quando o caso nasceu de "Marcar alerta neste registro" */
+  record?: Record_;
 }
 
 /**
@@ -289,6 +423,12 @@ export interface DB {
   psyEvaluations: PsyEvaluation[];
   /** Sugestões de acompanhamento com a psicóloga. Banco real: `psico_acompanhamentos`. */
   psyFollowUps: PsyFollowUp[];
+  /** Áudio da turma: um áudio só para várias crianças. Banco real: `audios_turma`. */
+  classAudios: ClassAudio[];
+  /** Trechos em dúvida, esperando a resposta de quem enviou. Banco real: `audio_turma_duvidas`. */
+  classAudioDoubts: ClassAudioDoubt[];
+  /** Registros restritos (suspeita de violência). Banco real: `casos_restritos`. */
+  restrictedCases: RestrictedCase[];
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -389,7 +529,8 @@ export type PermissionAction = "ver" | "criar" | "editar" | "aprovar" | "excluir
 export type PermissionModule =
   | "visao_geral" | "turmas" | "alunos" | "registros" | "rodada" | "reunioes" | "aprovacoes" | "alertas"
   | "ficha_familia" | "avaliacoes" | "caderno" | "radar" | "deslocamento" | "conversas" | "inclusao" | "notas"
-  | "pessoas" | "configuracoes" | "permissoes" | "portal_familia" | "sugestoes" | "paineis" | "diario" | "acompanhamento";
+  | "pessoas" | "configuracoes" | "permissoes" | "portal_familia" | "sugestoes" | "paineis" | "diario" | "acompanhamento"
+  | "audio_turma" | "casos_restritos";
 
 /**
  * Uma célula da matriz que a direção mudou em relação ao padrão.

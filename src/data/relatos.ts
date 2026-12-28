@@ -4,7 +4,24 @@
 import { diagnosisGuard, checkInclusionRecord, openHealthCrisisAlert } from "./inclusao";
 import type { Actor } from "./meetings";
 import { MAX_AUDIO_SECONDS } from "./rounds";
-import type { DB, Record_, RecordAudio, Role } from "./types";
+import type { DB, Record_, RecordAudio, Role, TrackId } from "./types";
+
+const TRACK_HINTS: { track: TrackId; words: string[] }[] = [
+  { track: "emocional", words: ["chorou", "choro", "saudade", "colo", "triste", "medo", "ansios"] },
+  { track: "social", words: ["colega", "empurr", "brincou", "dividiu", "grupo", "amigo", "parque"] },
+  { track: "comportamental", words: ["combinado", "guardou", "levantou", "fila", "esperou", "rotina", "interromp"] },
+  { track: "casa", words: ["família", "familia", "mãe", "pai", "em casa", "avó", "jantar", "dormi"] },
+  { track: "aprendizagem", words: ["escreveu", "leu", "contou até", "recortou", "conta", "letra", "número", "atividade"] },
+];
+
+/** Trilha sugerida para um texto (sempre corrigível por uma pessoa). */
+export function suggestTrack(text: string): TrackId {
+  const lower = text.toLowerCase();
+  for (const h of TRACK_HINTS) {
+    if (h.words.some((w) => lower.includes(w))) return h.track;
+  }
+  return "aprendizagem";
+}
 
 export const REPORT_MIN_TEXT = 5;
 

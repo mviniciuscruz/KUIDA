@@ -36,7 +36,28 @@ import {
   withPsyDefaults,
   type EvaluationInput,
 } from "./psico";
-import { canWriteReport, simulateTranscription, writeReports, type ReportInput } from "./relatos";
+import { canWriteReport, simulateTranscription, suggestTrack, writeReports, type ReportInput } from "./relatos";
+import {
+  addCaseNote,
+  answerDoubt,
+  approveRecord,
+  canApproveRecords,
+  canFlagRecords,
+  classAudioView,
+  closeCase,
+  exampleClassAudio,
+  flagRecord,
+  logCaseRead,
+  openDoubts,
+  openRestrictedCount,
+  pendingRecords,
+  resolveRecordAlert,
+  restrictedCases,
+  restrictedNotices,
+  sendClassAudio,
+  withClassAudioDefaults,
+  type ClassAudioInput,
+} from "./audio-turma";
 import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
@@ -296,7 +317,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -918,21 +939,7 @@ export function detectStudents(s: AppState, klassId: string, text: string) {
   });
 }
 
-const TRACK_HINTS: { track: TrackId; words: string[] }[] = [
-  { track: "emocional", words: ["chorou", "choro", "saudade", "colo", "triste", "medo", "ansios"] },
-  { track: "social", words: ["colega", "empurr", "brincou", "dividiu", "grupo", "amigo", "parque"] },
-  { track: "comportamental", words: ["combinado", "guardou", "levantou", "fila", "esperou", "rotina", "interromp"] },
-  { track: "casa", words: ["família", "familia", "mãe", "pai", "em casa", "avó", "jantar", "dormi"] },
-  { track: "aprendizagem", words: ["escreveu", "leu", "contou até", "recortou", "conta", "letra", "número", "atividade"] },
-];
-
-export function suggestTrack(text: string): TrackId {
-  const lower = text.toLowerCase();
-  for (const h of TRACK_HINTS) {
-    if (h.words.some((w) => lower.includes(w))) return h.track;
-  }
-  return "aprendizagem";
-}
+export { suggestTrack };
 
 /** Divide um relato em frases, uma por aluno citado. */
 export function splitReport(s: AppState, klassId: string, text: string) {
@@ -2122,4 +2129,69 @@ export function acceptPsyFollowUp(id: string, input: { plan: string; familyTalkD
 export function discardPsyFollowUp(id: string, reason: string) {
   requireCan("acompanhamento", "editar");
   return demoAction("acompanhamento", (db, a, at) => discardFollowUp(db, a, id, reason, at));
+}
+
+// ---------- Áudio da turma, fila de registros e casos restritos (regras em audio-turma.ts) ----------
+
+export const canSendClassAudio = (s: Access = state) => can("audio_turma", "criar", s);
+/** Turmas em que a pessoa pode enviar o áudio da turma (as que ela pode ver). */
+export const getClassAudioClasses = (s: AppState = state) => (canSendClassAudio(s) ? visibleClasses(s) : []);
+export const getClassAudioExample = (klassId: string, s: AppState = state) => exampleClassAudio(s.db, klassId);
+export const getClassAudioView = (audioId: string, s: AppState = state) => classAudioView(s.db, currentActor(s), audioId);
+/** "Perguntas para você": dúvidas do áudio da turma que esperam a resposta de quem está logado. */
+export const getOpenDoubts = (s: AppState = state) => (s.session === null ? [] : openDoubts(s.db, currentActor(s)));
+
+export function submitClassAudio(input: ClassAudioInput) {
+  requireCan("audio_turma", "criar");
+  return demoAction("audio_turma", (db, actor, at) => sendClassAudio(db, actor, input, at));
+}
+
+export function answerClassAudioDoubt(doubtId: string, studentId: string | null) {
+  requireCan("audio_turma", "criar");
+  return demoAction("audio_turma", (db, actor, at) => answerDoubt(db, actor, doubtId, studentId, at));
+}
+
+/** Aprovar registros: coordenação e direção, se a matriz deixar aprovar. */
+export const canApprovePendingRecords = (s: AppState = state) => can("aprovacoes", "aprovar", s) && canApproveRecords(currentActor(s));
+export const getPendingRecords = (s: AppState = state) => {
+  const ids = new Set(visibleStudents(s).map((x) => x.id));
+  return pendingRecords(s.db, currentActor(s)).filter((r) => ids.has(r.studentId));
+};
+
+export function approvePendingRecord(recordId: string, input: { text?: string | undefined; decision?: string | undefined }) {
+  requireCan("aprovacoes", "aprovar");
+  return demoAction("aprovacoes", (db, actor, at) => approveRecord(db, actor, recordId, input, at));
+}
+
+/** "Marcar alerta neste registro": coordenação e direção, se a matriz deixar tratar alertas. */
+export const canFlagRecord = (s: AppState = state) => can("alertas", "editar", s) && canFlagRecords(currentActor(s));
+
+export function flagRecordAlert(recordId: string, input: Parameters<typeof flagRecord>[3]) {
+  requireCan("alertas", "editar");
+  return demoAction("alertas", (db, actor, at) => flagRecord(db, actor, recordId, input, at));
+}
+
+export function resolveRecordAlertNote(recordId: string, note: string) {
+  requireCan("alertas", "editar");
+  return demoAction("alertas", (db, actor, at) => resolveRecordAlert(db, actor, recordId, note, at));
+}
+
+export const canSeeRestrictedCases = (s: Access = state) => can("casos_restritos", "ver", s);
+export const getRestrictedCases = (s: AppState = state) => (canSeeRestrictedCases(s) ? restrictedCases(s.db, actorFor("casos_restritos", s)) : []);
+export const getOpenRestrictedCount = (s: AppState = state) => (canSeeRestrictedCases(s) ? openRestrictedCount(s.db, actorFor("casos_restritos", s)) : 0);
+export const getRestrictedNotices = (studentId: string, s: AppState = state) => restrictedNotices(s.db, currentActor(s), studentId);
+
+export function openRestrictedCase(caseId: string) {
+  requireCan("casos_restritos", "ver");
+  demoAction("casos_restritos", (db, actor, at) => logCaseRead(db, actor, caseId, at));
+}
+
+export function addRestrictedCaseNote(caseId: string, note: string) {
+  requireCan("casos_restritos", "editar");
+  demoAction("casos_restritos", (db, actor, at) => addCaseNote(db, actor, caseId, note, at));
+}
+
+export function closeRestrictedCase(caseId: string) {
+  requireCan("casos_restritos", "editar");
+  demoAction("casos_restritos", (db, actor, at) => closeCase(db, actor, caseId, at));
 }

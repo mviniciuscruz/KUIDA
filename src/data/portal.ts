@@ -16,6 +16,7 @@ import { ageOn, suggestTips, tipLibrary, tipsByIds, validateTipIds, type FamilyT
 import { familyDiaryDays, type DiaryDayView } from "./diario";
 import { familyTrackEvolution, type FamilyTrackEvolution } from "./evolucao";
 import { familyGoalEvolution, familyPeiView, type FamilyGoalRow, type FamilyPeiView } from "./inclusao";
+import { addStep } from "./caminho";
 import { DEMO_TODAY, detectGuardianFlags, receiveFamilyAppTestimonial } from "./depoimentos";
 import { answerConsent, currentMinutes, formatDayTime, type Actor } from "./meetings";
 import { NOTE_TEXT_MAX, familyStatus, sendDailyNote } from "./recados";
@@ -181,7 +182,8 @@ export function recordBlockReason(db: Pick<DB, "students">, r: Record_): string 
   if (r.status !== "confirmado") return PORTAL_MSG.onlyConfirmed;
   if (r.involvesOtherStudentId) return PORTAL_MSG.otherChild;
   if (r.restrictedToDirection || r.isSupportData) return PORTAL_MSG.restricted;
-  if (recordHasGuardianAlert(db, r)) return PORTAL_MSG.openAlert;
+  // alerta marcado no registro: em aberto bloqueia; resolvido por escrito, vale a decisão de quem resolveu
+  if (r.guardianAlert ? r.guardianAlert.status === "aberto" : recordHasGuardianAlert(db, r)) return PORTAL_MSG.openAlert;
   return null;
 }
 
@@ -259,6 +261,7 @@ export function releaseRecord(db: DB, a: Actor, recordId: string, text: string, 
     at: stamp(at),
     ...(help.attention ? { attention: true, tipIds } : {}),
   };
+  addStep(r, { step: "liberado", by: schoolName(db, a), at: stamp(at) });
   log(db, schoolName(db, a), a.role, at, `Liberou para a família um registro de ${studentName(db, r.studentId)}`);
   return r;
 }
@@ -269,6 +272,7 @@ export function withdrawRecord(db: DB, a: Actor, recordId: string, at: Date) {
   const r = db.records.find((x) => x.id === recordId);
   if (!r) fail(PORTAL_MSG.recordNotFound);
   if (!r.familyRelease) fail(PORTAL_MSG.notReleased);
+  addStep(r, { step: "recolhido", by: schoolName(db, a), at: stamp(at) });
   delete r.familyRelease;
   log(db, schoolName(db, a), a.role, at, `Recolheu da família um registro de ${studentName(db, r.studentId)}`);
   return r;

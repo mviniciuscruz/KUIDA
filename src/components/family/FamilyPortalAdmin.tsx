@@ -1,6 +1,7 @@
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { RecordAlertTools } from "@/components/classaudio/RecordCare";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -202,7 +203,7 @@ function ReleaseBlock({ studentId }: { studentId: string }) {
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="font-semibold text-foreground">{formatPortalDay(r.date)}</span>
                   <span>{trackLabel(r.track)}</span>
-                  {r.status === "pendente" && <Badge variant="outline">Pendente</Badge>}
+                  {r.status === "pendente" && <Badge variant="outline">Aguardando aprovação</Badge>}
                   {visible && (
                     <Badge className="gap-1 bg-secondary text-secondary-foreground">
                       <Eye className="size-3.5" aria-hidden />
@@ -249,6 +250,7 @@ function ReleaseBlock({ studentId }: { studentId: string }) {
                   ) : null}
                   {reason && canShare && <span className="text-xs text-muted-foreground">{reason}</span>}
                 </div>
+                <RecordAlertTools record={r} />
               </li>
             );
           })}

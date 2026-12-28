@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AcompanhamentoRouteImport } from './routes/acompanhamento'
 import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
+import { Route as AudioTurmaRouteImport } from './routes/audio-turma'
+import { Route as CasosRestritosRouteImport } from './routes/casos-restritos'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ConversasRouteImport } from './routes/conversas'
 import { Route as DeslocamentoRouteImport } from './routes/deslocamento'
@@ -64,6 +66,16 @@ const AlertasRoute = AlertasRouteImport.update({
 const AprovacoesRoute = AprovacoesRouteImport.update({
   id: '/aprovacoes',
   path: '/aprovacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AudioTurmaRoute = AudioTurmaRouteImport.update({
+  id: '/audio-turma',
+  path: '/audio-turma',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CasosRestritosRoute = CasosRestritosRouteImport.update({
+  id: '/casos-restritos',
+  path: '/casos-restritos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
@@ -237,6 +249,8 @@ export interface FileRoutesByFullPath {
   '/acompanhamento': typeof AcompanhamentoRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
+  '/audio-turma': typeof AudioTurmaRoute
+  '/casos-restritos': typeof CasosRestritosRoute
   '/configuracoes': typeof ConfiguracoesRouteWithChildren
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
@@ -275,6 +289,8 @@ export interface FileRoutesByTo {
   '/acompanhamento': typeof AcompanhamentoRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
+  '/audio-turma': typeof AudioTurmaRoute
+  '/casos-restritos': typeof CasosRestritosRoute
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
   '/diario': typeof DiarioRoute
@@ -313,6 +329,8 @@ export interface FileRoutesById {
   '/acompanhamento': typeof AcompanhamentoRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
+  '/audio-turma': typeof AudioTurmaRoute
+  '/casos-restritos': typeof CasosRestritosRoute
   '/configuracoes': typeof ConfiguracoesRouteWithChildren
   '/conversas': typeof ConversasRoute
   '/deslocamento': typeof DeslocamentoRoute
@@ -353,6 +371,8 @@ export interface FileRouteTypes {
     | '/acompanhamento'
     | '/alertas'
     | '/aprovacoes'
+    | '/audio-turma'
+    | '/casos-restritos'
     | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
@@ -391,6 +411,8 @@ export interface FileRouteTypes {
     | '/acompanhamento'
     | '/alertas'
     | '/aprovacoes'
+    | '/audio-turma'
+    | '/casos-restritos'
     | '/conversas'
     | '/deslocamento'
     | '/diario'
@@ -428,6 +450,8 @@ export interface FileRouteTypes {
     | '/acompanhamento'
     | '/alertas'
     | '/aprovacoes'
+    | '/audio-turma'
+    | '/casos-restritos'
     | '/configuracoes'
     | '/conversas'
     | '/deslocamento'
@@ -467,6 +491,8 @@ export interface RootRouteChildren {
   AcompanhamentoRoute: typeof AcompanhamentoRoute
   AlertasRoute: typeof AlertasRoute
   AprovacoesRoute: typeof AprovacoesRoute
+  AudioTurmaRoute: typeof AudioTurmaRoute
+  CasosRestritosRoute: typeof CasosRestritosRoute
   ConfiguracoesRoute: typeof ConfiguracoesRouteWithChildren
   ConversasRoute: typeof ConversasRoute
   DeslocamentoRoute: typeof DeslocamentoRoute
@@ -521,6 +547,20 @@ declare module '@tanstack/react-router' {
       path: '/aprovacoes'
       fullPath: '/aprovacoes'
       preLoaderRoute: typeof AprovacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audio-turma': {
+      id: '/audio-turma'
+      path: '/audio-turma'
+      fullPath: '/audio-turma'
+      preLoaderRoute: typeof AudioTurmaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/casos-restritos': {
+      id: '/casos-restritos'
+      path: '/casos-restritos'
+      fullPath: '/casos-restritos'
+      preLoaderRoute: typeof CasosRestritosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes': {
@@ -783,6 +823,8 @@ const rootRouteChildren: RootRouteChildren = {
   AcompanhamentoRoute: AcompanhamentoRoute,
   AlertasRoute: AlertasRoute,
   AprovacoesRoute: AprovacoesRoute,
+  AudioTurmaRoute: AudioTurmaRoute,
+  CasosRestritosRoute: CasosRestritosRoute,
   ConfiguracoesRoute: ConfiguracoesRouteWithChildren,
   ConversasRoute: ConversasRoute,
   DeslocamentoRoute: DeslocamentoRoute,

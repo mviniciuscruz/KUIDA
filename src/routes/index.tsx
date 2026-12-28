@@ -10,7 +10,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight, Mic, Radar, Settings, GraduationCap, ClipboardList, MessageCircle, NotebookTabs, FileSignature } from "lucide-react";
+import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight, Mic, Radar, Settings, GraduationCap, AudioLines, Lock, ClipboardList, MessageCircle, NotebookTabs, FileSignature } from "lucide-react";
+import { QuestionsForYou } from "@/components/classaudio/ClassAudio";
 import { NewReportDialog } from "@/components/NewReportDialog";
 import { DailyNotesCard } from "@/components/notes/DailyNotes";
 import { NewTestimonialsShortcut } from "@/components/family/NewTestimonialsShortcut";
@@ -26,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { canOpen, canSeeRetention, coverage, overview, useAppState, visibleClasses } from "@/data/store";
+import { canOpen, getOpenRestrictedCount, getPendingRecords, canSeeRetention, coverage, overview, useAppState, visibleClasses } from "@/data/store";
 import { MONTHS, MONTH_LABEL } from "@/data/types";
 
 export const Route = createFileRoute("/")({
@@ -104,7 +105,9 @@ function Index() {
 
       {state.role === "professora" && <DailyNotesCard />}
 
-      <RoleShortcuts role={state.role} counts={{ alerts: ov.openAlerts, pending: ov.pending, evaluations: state.db.assessments.filter((a) => a.status !== "concluida").length }} />
+      <QuestionsForYou />
+
+      <RoleShortcuts role={state.role} counts={{ restricted: getOpenRestrictedCount(state), alerts: ov.openAlerts, pending: ov.pending + getPendingRecords(state).length, evaluations: state.db.assessments.filter((a) => a.status !== "concluida").length }} />
 
       {state.role === "coordenacao" && <DailyNotesCard />}
 
@@ -266,24 +269,26 @@ function Index() {
   );
 }
 
-type Shortcut = { to: "/alertas" | "/aprovacoes" | "/radar" | "/turmas" | "/configuracoes" | "/avaliacoes" | "/conversas" | "/alunos" | "/ficha-familia" | "/registros"; label: string; hint: string; icon: typeof Bell; count?: number };
+type Shortcut = { to: "/alertas" | "/aprovacoes" | "/radar" | "/turmas" | "/configuracoes" | "/avaliacoes" | "/conversas" | "/alunos" | "/ficha-familia" | "/registros" | "/audio-turma" | "/casos-restritos"; label: string; hint: string; icon: typeof Bell; count?: number };
 
-function RoleShortcuts({ role, counts }: { role: Role; counts: { alerts: number; pending: number; evaluations: number } }) {
+function RoleShortcuts({ role, counts }: { role: Role; counts: { alerts: number; pending: number; evaluations: number; restricted: number } }) {
   const map: Record<Role, Shortcut[]> = {
     responsavel: [],
     direcao: [
+      { to: "/casos-restritos", label: "Casos restritos", hint: "Registros que só a direção conduz", icon: Lock, count: counts.restricted },
       { to: "/radar", label: "Radar de rematrícula", hint: "Famílias em atenção e sinais", icon: Radar },
       { to: "/turmas", label: "Cobertura das turmas", hint: "Evolução mês a mês", icon: GraduationCap },
       { to: "/ficha-familia", label: "Ficha da família", hint: "Respostas do mês", icon: NotebookTabs },
       { to: "/configuracoes", label: "Configurações", hint: "Escola, turmas e horários", icon: Settings },
     ],
     coordenacao: [
-      { to: "/aprovacoes", label: "Aprovar resumos", hint: "Nada vai à família sem você", icon: CheckCheck, count: counts.pending },
+      { to: "/aprovacoes", label: "Aprovar registros e resumos", hint: "Nada vai à família sem você", icon: CheckCheck, count: counts.pending },
       { to: "/alertas", label: "Tratar alertas", hint: "Registre a providência", icon: Bell, count: counts.alerts },
       { to: "/avaliacoes", label: "Solicitar avaliação", hint: "Descreva fatos observados", icon: ClipboardList },
       { to: "/conversas", label: "Conversas com famílias", hint: "Pedidos encaminhados", icon: MessageCircle },
     ],
     professora: [
+      { to: "/audio-turma", label: "Áudio da turma", hint: "Um áudio só para várias crianças", icon: AudioLines },
       { to: "/alunos", label: "Meus alunos", hint: "Linha do tempo e trilhas", icon: Users },
       { to: "/turmas", label: "Minhas turmas", hint: "Cobertura do mês", icon: GraduationCap },
       { to: "/registros", label: "Pareceres e registros", hint: "Relatos já salvos", icon: FileSignature },

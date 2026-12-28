@@ -43,6 +43,7 @@ import { InclusionSection } from "@/components/inclusion/InclusionSection";
 import { InclusionBadges } from "@/components/inclusion/InclusionBadges";
 import { canSeeInclusion, canSeeWeeklySuggestions, getInclusionBadges } from "@/data/store";
 import { FamilyCircleSection } from "@/components/family/FamilyCircleSection";
+import { RestrictedNoticeCard } from "@/components/classaudio/RecordCare";
 import { FamilyPortalAdmin } from "@/components/family/FamilyPortalAdmin";
 import { canReleaseToFamily, isVisibleToFamily } from "@/data/portal";
 import { FamilyHomeSection } from "@/components/family/FamilyHomeSection";
@@ -141,6 +142,8 @@ function StudentPage() {
           ) : null
         }</div>}
       />
+
+      <RestrictedNoticeCard studentId={student.id} />
 
       <FamilyCircleSection studentId={student.id} />
 
