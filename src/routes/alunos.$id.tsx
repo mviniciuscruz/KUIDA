@@ -38,7 +38,8 @@ import { StudentGrades } from "@/components/academic/StudentGrades";
 import { StudentSuggestionsSection } from "@/components/suggestions/Suggestions";
 import { DiarySettingCard } from "@/components/diary/Diary";
 import { StudentPsySection } from "@/components/psy/Psy";
-import { canConfigureDiary, canSeePsyFollowUp } from "@/data/store";
+import { canConfigureDiary, canSeePsyFollowUp, canSeeStudentPedagogy } from "@/data/store";
+import { StudentPedagogyTab } from "@/components/pedagogy/Pedagogy";
 import { InclusionSection } from "@/components/inclusion/InclusionSection";
 import { InclusionBadges } from "@/components/inclusion/InclusionBadges";
 import { canSeeInclusion, canSeeWeeklySuggestions, getInclusionBadges } from "@/data/store";
@@ -116,7 +117,8 @@ function StudentPage() {
   const showPortal = canReleaseToFamily(state);
   const showDiary = canConfigureDiary(state);
   const showPsy = canSeePsyFollowUp(state);
-  const tabs = ["linha", ...(showDiary ? ["diario"] : []), ...(showPsy ? ["psicologa"] : []), ...(canSeeWeeklySuggestions(state) ? ["sugestoes"] : []), ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
+  const showPedagogy = canSeeStudentPedagogy(student.id, state);
+  const tabs = ["linha", ...(showPedagogy ? ["pedagogico"] : []), ...(showDiary ? ["diario"] : []), ...(showPsy ? ["psicologa"] : []), ...(canSeeWeeklySuggestions(state) ? ["sugestoes"] : []), ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
   const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
@@ -151,6 +153,7 @@ function StudentPage() {
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
           {canSeeWeeklySuggestions(state) && <TabsTrigger value="sugestoes">Sugestões e combinados</TabsTrigger>}
+          {showPedagogy && <TabsTrigger value="pedagogico">Parecer e portfólio</TabsTrigger>}
           {showInclusion && <TabsTrigger value="inclusao">Inclusão e cuidados</TabsTrigger>}
           {showDiary && <TabsTrigger value="diario">Diário do integral</TabsTrigger>}
           {showPsy && <TabsTrigger value="psicologa">Psicóloga</TabsTrigger>}
@@ -189,6 +192,7 @@ function StudentPage() {
         </TabsContent>
 
         {canSeeWeeklySuggestions(state) && <TabsContent value="sugestoes"><StudentSuggestionsSection studentId={student.id} /></TabsContent>}
+        {showPedagogy && <TabsContent value="pedagogico"><StudentPedagogyTab studentId={student.id} /></TabsContent>}
         {showDiary && <TabsContent value="diario"><DiarySettingCard studentId={student.id} /></TabsContent>}
         {showPsy && <TabsContent value="psicologa"><StudentPsySection studentId={student.id} /></TabsContent>}
         {showInclusion && <TabsContent value="inclusao"><InclusionSection studentId={student.id} /></TabsContent>}
@@ -422,7 +426,7 @@ function DocsTab({ studentId }: { studentId: string }) {
       <section className="card-calm p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">Parecer descritivo (rascunho)</h2>
+            <h2 className="text-lg font-semibold">Parecer descritivo em texto livre (rascunho)</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Montado a partir dos registros do período {parecer?.period}. Revise antes de assinar.
             </p>

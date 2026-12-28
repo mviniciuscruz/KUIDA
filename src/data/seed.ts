@@ -1,4 +1,6 @@
 import { ensureNamesake } from "./audio-turma";
+import { emptyOffline } from "./offline";
+import { seedPedagogy } from "./pedagogico";
 import { buildAcademicSeed } from "./academico";
 import { buildCommuteSeed } from "./commute";
 import { buildPeopleSeed } from "./pessoas";
@@ -575,6 +577,11 @@ export function buildSeed(): DB {
     classAudios: [],
     classAudioDoubts: [],
     restrictedCases: [],
+    descriptiveReports: [],
+    miniStories: [],
+    productions: [],
+    imageConsents: [],
+    offline: emptyOffline(),
     people: [],
     invites: [],
     familyAccess: [],
@@ -606,5 +613,7 @@ export function buildSeed(): DB {
   seedFamilyTips(db);
   // áudio da turma: a turma do exemplo precisa de duas crianças com o mesmo primeiro nome
   ensureNamesake(db);
+  // pedagógico: autorização de imagem, produções, mini-história e parecer com origem de exemplo
+  seedPedagogy(db);
   return db;
 }

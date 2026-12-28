@@ -55,9 +55,38 @@ import {
   restrictedCases,
   restrictedNotices,
   sendClassAudio,
+  splitClassAudio,
   withClassAudioDefaults,
   type ClassAudioInput,
 } from "./audio-turma";
+import { flushOffline, queueOffline, withOfflineDefaults } from "./offline";
+import {
+  addHandwritten,
+  approvePedagogy,
+  buildReport,
+  canSeeClassPedagogy,
+  classMap,
+  createStory,
+  imageConsentView,
+  keepSentence,
+  mapClasses,
+  pedagogyQueue,
+  recordFields,
+  releasePedagogy,
+  removeSentence,
+  removeStory,
+  reportView,
+  returnPedagogy,
+  setImageConsent,
+  setRecordFields,
+  staffPortfolio,
+  storySources,
+  studentReports,
+  studentStories,
+  submitPedagogy,
+  withPedagogyDefaults,
+  type StoryInput,
+} from "./pedagogico";
 import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
@@ -76,7 +105,7 @@ import {
 } from "./permissoes";
 import { accessNotice, canOpenPath, sortRoles, type GateAccess } from "./pessoas";
 import { canReleaseToFamily } from "./portal";
-import type { PermissionAction, PermissionAuditKind, PermissionModule } from "./types";
+import type { ExperienceField, PermissionAction, PermissionAuditKind, PermissionModule } from "./types";
 import {
   canEditQuestions,
   clampPerStudent,
@@ -317,7 +346,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -1174,11 +1203,40 @@ export function submitRound(
     ...(input.inclusionGoalId ? { inclusionGoalId: input.inclusionGoalId } : {}),
   };
   setDb((db) => {
-    db.audioSubmissions.push(sub);
-    if (sub.text) openHealthCrisisAlert(db, student.id, sub.text, demoNow());
-    pushLog(db, `Enviou ${sub.kind === "audio" ? "áudio" : "relato escrito"} da rodada sobre ${student.name}`);
+    // sem internet (simulado): o envio fica guardado no "aparelho" e sai quando a conexão voltar
+    if (db.offline.on) queueOffline(db, { id: sub.id, kind: "rodada", label: `Rodada: ${student.name}`, queuedAt: sub.at, payload: sub });
+    else deliverRound(db, sub);
   });
   return sub;
+}
+
+function deliverRound(db: DB, sub: AudioSubmission) {
+  if (db.audioSubmissions.some((x) => x.id === sub.id)) return;
+  const name = db.students.find((x) => x.id === sub.studentId)?.name ?? "um aluno";
+  db.audioSubmissions.push(sub);
+  if (sub.text) openHealthCrisisAlert(db, sub.studentId, sub.text, demoNow());
+  pushLog(db, `Enviou ${sub.kind === "audio" ? "áudio" : "relato escrito"} da rodada sobre ${name}`);
+}
+
+// ---------- "Simular sem internet" (regras em offline.ts) ----------
+
+export const getOffline = (s: AppState = state) => s.db.offline;
+
+/** Liga ou desliga a simulação. Ao desligar, a conexão "volta" e o que estava guardado é enviado uma vez só. */
+export function setOfflineMode(on: boolean): number {
+  let sent = 0;
+  setDb((db) => {
+    db.offline.on = on;
+    if (on) return;
+    sent = flushOffline(db, (item) => {
+      if (item.kind === "rodada") deliverRound(db, item.payload as AudioSubmission);
+      else {
+        const p = item.payload as { actor: Actor; input: ClassAudioInput };
+        sendClassAudio(db, p.actor, p.input, demoNow());
+      }
+    });
+  });
+  return sent;
 }
 
 // ---------- Reuniões com a família ----------
@@ -2141,9 +2199,17 @@ export const getClassAudioView = (audioId: string, s: AppState = state) => class
 /** "Perguntas para você": dúvidas do áudio da turma que esperam a resposta de quem está logado. */
 export const getOpenDoubts = (s: AppState = state) => (s.session === null ? [] : openDoubts(s.db, currentActor(s)));
 
+/** Devolve null quando o envio ficou guardado, aguardando conexão. */
 export function submitClassAudio(input: ClassAudioInput) {
   requireCan("audio_turma", "criar");
-  return demoAction("audio_turma", (db, actor, at) => sendClassAudio(db, actor, input, at));
+  return demoAction("audio_turma", (db, actor, at) => {
+    if (!db.offline.on) return sendClassAudio(db, actor, input, at);
+    // confere agora o que dá para conferir sem conexão; o envio de verdade acontece depois
+    splitClassAudio(db, actor, input.klassId, input.text);
+    const klassName = db.classes.find((k) => k.id === input.klassId)?.name ?? "turma";
+    queueOffline(db, { id: `fila-at-${at.getTime()}`, kind: "audio_turma", label: `Áudio da turma: ${klassName}`, queuedAt: at.toISOString(), payload: { actor, input } });
+    return null;
+  });
 }
 
 export function answerClassAudioDoubt(doubtId: string, studentId: string | null) {
@@ -2195,3 +2261,46 @@ export function closeRestrictedCase(caseId: string) {
   requireCan("casos_restritos", "editar");
   demoAction("casos_restritos", (db, actor, at) => closeCase(db, actor, caseId, at));
 }
+
+// ---------- Pedagógico com prova de origem (regras em pedagogico.ts) ----------
+
+export const canSeePedagogy = (s: Access = state) => can("pedagogico", "ver", s);
+export const canWritePedagogy = (s: Access = state) => can("pedagogico", "criar", s);
+export const canApprovePedagogy = (s: Access = state) => can("pedagogico", "aprovar", s);
+export const canSharePedagogy = (s: Access = state) => can("pedagogico", "compartilhar", s);
+const pedActor = (s: AppState = state) => currentActor(s);
+
+/** A pessoa acompanha esta criança no pedagógico (professora da turma, coordenação ou direção)? */
+export function canSeeStudentPedagogy(studentId: string, s: AppState = state) {
+  const st = s.db.students.find((x) => x.id === studentId);
+  return !!st && canSeePedagogy(s) && canSeeClassPedagogy(s.db, pedActor(s), st.klassId);
+}
+
+export const getRecordFields = (r: Record_, s: AppState = state) => recordFields(s.db, r);
+export const getMapClasses = (s: AppState = state) => (canSeePedagogy(s) ? mapClasses(s.db, pedActor(s)) : []);
+export const getClassMap = (klassId: string, periodId: string | undefined, s: AppState = state) => classMap(s.db, pedActor(s), klassId, periodId);
+export const getStudentReports = (studentId: string, s: AppState = state) => (canSeePedagogy(s) ? studentReports(s.db, pedActor(s), studentId) : []);
+export const getReportView = (reportId: string, s: AppState = state) => (canSeePedagogy(s) ? reportView(s.db, pedActor(s), reportId) : null);
+export const getStudentStories = (studentId: string, s: AppState = state) => (canSeePedagogy(s) ? studentStories(s.db, pedActor(s), studentId) : []);
+export const getStorySources = (studentId: string, s: AppState = state) => (canSeePedagogy(s) ? storySources(s.db, pedActor(s), studentId) : []);
+export const getStaffPortfolio = (studentId: string, s: AppState = state) => (canSeePedagogy(s) ? staffPortfolio(s.db, pedActor(s), studentId) : []);
+export const getImageConsent = (studentId: string, s: AppState = state) => imageConsentView(s.db, pedActor(s), studentId);
+export const getPedagogyQueue = (s: AppState = state) => (canSeePedagogy(s) ? pedagogyQueue(s.db, pedActor(s)) : []);
+
+function pedAction<T>(action: PermissionAction, run: (db: DB, actor: Actor, at: Date) => T): T {
+  requireCan("pedagogico", action);
+  return demoAction("pedagogico", run);
+}
+
+export const confirmRecordFields = (recordId: string, ids: ExperienceField[]) => pedAction("criar", (db, a, at) => setRecordFields(db, a, recordId, ids, at));
+export const buildStudentReport = (studentId: string, periodId: string) => pedAction("criar", (db, a, at) => buildReport(db, a, studentId, periodId, at));
+export const addReportSentence = (reportId: string, sectionKey: string, text: string) => pedAction("criar", (db, a, at) => addHandwritten(db, a, reportId, sectionKey, text, at));
+export const removeReportSentence = (reportId: string, sentenceId: string) => pedAction("criar", (db, a) => removeSentence(db, a, reportId, sentenceId));
+export const keepReportSentence = (reportId: string, sentenceId: string) => pedAction("criar", (db, a, at) => keepSentence(db, a, reportId, sentenceId, at));
+export const createMiniStory = (input: StoryInput) => pedAction("criar", (db, a, at) => createStory(db, a, input, at));
+export const removeMiniStory = (id: string) => pedAction("criar", (db, a) => removeStory(db, a, id));
+export const submitPedagogyItem = (kind: "parecer" | "historia", id: string) => pedAction("criar", (db, a, at) => submitPedagogy(db, a, kind, id, at));
+export const approvePedagogyItem = (kind: "parecer" | "historia", id: string) => pedAction("aprovar", (db, a, at) => approvePedagogy(db, a, kind, id, at));
+export const returnPedagogyItem = (kind: "parecer" | "historia", id: string, comment: string) => pedAction("aprovar", (db, a, at) => returnPedagogy(db, a, kind, id, comment, at));
+export const releasePedagogyItem = (kind: "parecer" | "historia", id: string) => pedAction("compartilhar", (db, a, at) => releasePedagogy(db, a, kind, id, at));
+export const registerImageConsent = (studentId: string, authorized: boolean) => pedAction("ver", (db, a, at) => setImageConsent(db, a, studentId, authorized, at));

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AcompanhamentoRouteImport } from './routes/acompanhamento'
+import { Route as AjudaRouteImport } from './routes/ajuda'
 import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as AprovacoesRouteImport } from './routes/aprovacoes'
 import { Route as AudioTurmaRouteImport } from './routes/audio-turma'
@@ -23,6 +24,7 @@ import { Route as FamiliaRouteImport } from './routes/familia'
 import { Route as FichaFamiliaRouteImport } from './routes/ficha-familia'
 import { Route as InclusaoRouteImport } from './routes/inclusao'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MapaTurmaRouteImport } from './routes/mapa-turma'
 import { Route as PaineisRouteImport } from './routes/paineis'
 import { Route as PessoasRouteImport } from './routes/pessoas'
 import { Route as RadarRouteImport } from './routes/radar'
@@ -44,6 +46,8 @@ import { Route as ConfiguracoesPermissoesRouteImport } from './routes/configurac
 import { Route as ConfiguracoesTurmasEAlunosRouteImport } from './routes/configuracoes.turmas-e-alunos'
 import { Route as ConfiguracoesUsuariosEPerfisRouteImport } from './routes/configuracoes.usuarios-e-perfis'
 import { Route as FamiliaDossieRouteImport } from './routes/familia_.dossie'
+import { Route as FamiliaParecerRouteImport } from './routes/familia_.parecer'
+import { Route as ParecerIdRouteImport } from './routes/parecer.$id'
 import { Route as ReunioesIndexRouteImport } from './routes/reunioes.index'
 import { Route as ReunioesIdRouteImport } from './routes/reunioes.$id'
 import { Route as ReunioesIdAtaRouteImport } from './routes/reunioes.$id_.ata'
@@ -56,6 +60,11 @@ const IndexRoute = IndexRouteImport.update({
 const AcompanhamentoRoute = AcompanhamentoRouteImport.update({
   id: '/acompanhamento',
   path: '/acompanhamento',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AjudaRoute = AjudaRouteImport.update({
+  id: '/ajuda',
+  path: '/ajuda',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlertasRoute = AlertasRouteImport.update({
@@ -116,6 +125,11 @@ const InclusaoRoute = InclusaoRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapaTurmaRoute = MapaTurmaRouteImport.update({
+  id: '/mapa-turma',
+  path: '/mapa-turma',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PaineisRoute = PaineisRouteImport.update({
@@ -228,6 +242,16 @@ const FamiliaDossieRoute = FamiliaDossieRouteImport.update({
   path: '/familia/dossie',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FamiliaParecerRoute = FamiliaParecerRouteImport.update({
+  id: '/familia_/parecer',
+  path: '/familia/parecer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParecerIdRoute = ParecerIdRouteImport.update({
+  id: '/parecer/$id',
+  path: '/parecer/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReunioesIndexRoute = ReunioesIndexRouteImport.update({
   id: '/reunioes/',
   path: '/reunioes/',
@@ -247,6 +271,7 @@ const ReunioesIdAtaRoute = ReunioesIdAtaRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acompanhamento': typeof AcompanhamentoRoute
+  '/ajuda': typeof AjudaRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
   '/audio-turma': typeof AudioTurmaRoute
@@ -259,6 +284,7 @@ export interface FileRoutesByFullPath {
   '/ficha-familia': typeof FichaFamiliaRoute
   '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
+  '/mapa-turma': typeof MapaTurmaRoute
   '/paineis': typeof PaineisRoute
   '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
@@ -277,6 +303,8 @@ export interface FileRoutesByFullPath {
   '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
   '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
   '/familia/dossie': typeof FamiliaDossieRoute
+  '/familia/parecer': typeof FamiliaParecerRoute
+  '/parecer/$id': typeof ParecerIdRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
@@ -287,6 +315,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acompanhamento': typeof AcompanhamentoRoute
+  '/ajuda': typeof AjudaRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
   '/audio-turma': typeof AudioTurmaRoute
@@ -298,6 +327,7 @@ export interface FileRoutesByTo {
   '/ficha-familia': typeof FichaFamiliaRoute
   '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
+  '/mapa-turma': typeof MapaTurmaRoute
   '/paineis': typeof PaineisRoute
   '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
@@ -316,6 +346,8 @@ export interface FileRoutesByTo {
   '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
   '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
   '/familia/dossie': typeof FamiliaDossieRoute
+  '/familia/parecer': typeof FamiliaParecerRoute
+  '/parecer/$id': typeof ParecerIdRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos': typeof AlunosIndexRoute
   '/avaliacoes': typeof AvaliacoesIndexRoute
@@ -327,6 +359,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/acompanhamento': typeof AcompanhamentoRoute
+  '/ajuda': typeof AjudaRoute
   '/alertas': typeof AlertasRoute
   '/aprovacoes': typeof AprovacoesRoute
   '/audio-turma': typeof AudioTurmaRoute
@@ -339,6 +372,7 @@ export interface FileRoutesById {
   '/ficha-familia': typeof FichaFamiliaRoute
   '/inclusao': typeof InclusaoRoute
   '/login': typeof LoginRoute
+  '/mapa-turma': typeof MapaTurmaRoute
   '/paineis': typeof PaineisRoute
   '/pessoas': typeof PessoasRoute
   '/radar': typeof RadarRoute
@@ -357,6 +391,8 @@ export interface FileRoutesById {
   '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
   '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
   '/familia_/dossie': typeof FamiliaDossieRoute
+  '/familia_/parecer': typeof FamiliaParecerRoute
+  '/parecer/$id': typeof ParecerIdRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
   '/avaliacoes/': typeof AvaliacoesIndexRoute
@@ -369,6 +405,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/acompanhamento'
+    | '/ajuda'
     | '/alertas'
     | '/aprovacoes'
     | '/audio-turma'
@@ -381,6 +418,7 @@ export interface FileRouteTypes {
     | '/ficha-familia'
     | '/inclusao'
     | '/login'
+    | '/mapa-turma'
     | '/paineis'
     | '/pessoas'
     | '/radar'
@@ -399,6 +437,8 @@ export interface FileRouteTypes {
     | '/configuracoes/turmas-e-alunos'
     | '/configuracoes/usuarios-e-perfis'
     | '/familia/dossie'
+    | '/familia/parecer'
+    | '/parecer/$id'
     | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
@@ -409,6 +449,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/acompanhamento'
+    | '/ajuda'
     | '/alertas'
     | '/aprovacoes'
     | '/audio-turma'
@@ -420,6 +461,7 @@ export interface FileRouteTypes {
     | '/ficha-familia'
     | '/inclusao'
     | '/login'
+    | '/mapa-turma'
     | '/paineis'
     | '/pessoas'
     | '/radar'
@@ -438,6 +480,8 @@ export interface FileRouteTypes {
     | '/configuracoes/turmas-e-alunos'
     | '/configuracoes/usuarios-e-perfis'
     | '/familia/dossie'
+    | '/familia/parecer'
+    | '/parecer/$id'
     | '/reunioes/$id'
     | '/alunos'
     | '/avaliacoes'
@@ -448,6 +492,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/acompanhamento'
+    | '/ajuda'
     | '/alertas'
     | '/aprovacoes'
     | '/audio-turma'
@@ -460,6 +505,7 @@ export interface FileRouteTypes {
     | '/ficha-familia'
     | '/inclusao'
     | '/login'
+    | '/mapa-turma'
     | '/paineis'
     | '/pessoas'
     | '/radar'
@@ -478,6 +524,8 @@ export interface FileRouteTypes {
     | '/configuracoes/turmas-e-alunos'
     | '/configuracoes/usuarios-e-perfis'
     | '/familia_/dossie'
+    | '/familia_/parecer'
+    | '/parecer/$id'
     | '/reunioes/$id'
     | '/alunos/'
     | '/avaliacoes/'
@@ -489,6 +537,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AcompanhamentoRoute: typeof AcompanhamentoRoute
+  AjudaRoute: typeof AjudaRoute
   AlertasRoute: typeof AlertasRoute
   AprovacoesRoute: typeof AprovacoesRoute
   AudioTurmaRoute: typeof AudioTurmaRoute
@@ -501,6 +550,7 @@ export interface RootRouteChildren {
   FichaFamiliaRoute: typeof FichaFamiliaRoute
   InclusaoRoute: typeof InclusaoRoute
   LoginRoute: typeof LoginRoute
+  MapaTurmaRoute: typeof MapaTurmaRoute
   PaineisRoute: typeof PaineisRoute
   PessoasRoute: typeof PessoasRoute
   RadarRoute: typeof RadarRoute
@@ -512,6 +562,8 @@ export interface RootRouteChildren {
   AlunosIdRoute: typeof AlunosIdRoute
   AvaliacoesIdRoute: typeof AvaliacoesIdRoute
   FamiliaDossieRoute: typeof FamiliaDossieRoute
+  FamiliaParecerRoute: typeof FamiliaParecerRoute
+  ParecerIdRoute: typeof ParecerIdRoute
   ReunioesIdRoute: typeof ReunioesIdRoute
   AlunosIndexRoute: typeof AlunosIndexRoute
   AvaliacoesIndexRoute: typeof AvaliacoesIndexRoute
@@ -533,6 +585,13 @@ declare module '@tanstack/react-router' {
       path: '/acompanhamento'
       fullPath: '/acompanhamento'
       preLoaderRoute: typeof AcompanhamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ajuda': {
+      id: '/ajuda'
+      path: '/ajuda'
+      fullPath: '/ajuda'
+      preLoaderRoute: typeof AjudaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alertas': {
@@ -617,6 +676,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mapa-turma': {
+      id: '/mapa-turma'
+      path: '/mapa-turma'
+      fullPath: '/mapa-turma'
+      preLoaderRoute: typeof MapaTurmaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/paineis': {
@@ -766,6 +832,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FamiliaDossieRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/familia_/parecer': {
+      id: '/familia_/parecer'
+      path: '/familia/parecer'
+      fullPath: '/familia/parecer'
+      preLoaderRoute: typeof FamiliaParecerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parecer/$id': {
+      id: '/parecer/$id'
+      path: '/parecer/$id'
+      fullPath: '/parecer/$id'
+      preLoaderRoute: typeof ParecerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reunioes/': {
       id: '/reunioes/'
       path: '/reunioes'
@@ -821,6 +901,7 @@ const ConfiguracoesRouteWithChildren = ConfiguracoesRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AcompanhamentoRoute: AcompanhamentoRoute,
+  AjudaRoute: AjudaRoute,
   AlertasRoute: AlertasRoute,
   AprovacoesRoute: AprovacoesRoute,
   AudioTurmaRoute: AudioTurmaRoute,
@@ -833,6 +914,7 @@ const rootRouteChildren: RootRouteChildren = {
   FichaFamiliaRoute: FichaFamiliaRoute,
   InclusaoRoute: InclusaoRoute,
   LoginRoute: LoginRoute,
+  MapaTurmaRoute: MapaTurmaRoute,
   PaineisRoute: PaineisRoute,
   PessoasRoute: PessoasRoute,
   RadarRoute: RadarRoute,
@@ -844,6 +926,8 @@ const rootRouteChildren: RootRouteChildren = {
   AlunosIdRoute: AlunosIdRoute,
   AvaliacoesIdRoute: AvaliacoesIdRoute,
   FamiliaDossieRoute: FamiliaDossieRoute,
+  FamiliaParecerRoute: FamiliaParecerRoute,
+  ParecerIdRoute: ParecerIdRoute,
   ReunioesIdRoute: ReunioesIdRoute,
   AlunosIndexRoute: AlunosIndexRoute,
   AvaliacoesIndexRoute: AvaliacoesIndexRoute,

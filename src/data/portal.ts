@@ -17,6 +17,7 @@ import { familyDiaryDays, type DiaryDayView } from "./diario";
 import { familyTrackEvolution, type FamilyTrackEvolution } from "./evolucao";
 import { familyGoalEvolution, familyPeiView, type FamilyGoalRow, type FamilyPeiView } from "./inclusao";
 import { addStep } from "./caminho";
+import { familyPedagogy, type FamilyPedagogy } from "./pedagogico";
 import { DEMO_TODAY, detectGuardianFlags, receiveFamilyAppTestimonial } from "./depoimentos";
 import { answerConsent, currentMinutes, formatDayTime, type Actor } from "./meetings";
 import { NOTE_TEXT_MAX, familyStatus, sendDailyNote } from "./recados";
@@ -206,7 +207,8 @@ export function releaseBlockReason(db: Pick<DB, "students">, a: Actor, r: Record
   return null;
 }
 
-function maskOtherChildren(db: Pick<DB, "students">, studentId: string, text: string) {
+/** Troca o nome de outras crianças por "um colega". */
+export function maskOtherChildren(db: Pick<DB, "students">, studentId: string, text: string) {
   const own = db.students.find((s) => s.id === studentId);
   const ownFirst = own ? firstName(own.name) : "";
   let out = text;
@@ -411,6 +413,8 @@ export interface FamilyPanel {
   meetings: PortalMeeting[];
   /** plano de inclusão: só a versão que a coordenação liberou (metas e combinados) */
   inclusionPlan: FamilyPeiView | null;
+  /** pareceres com origem e portfólio: só o que foi aprovado e liberado, sem números nem texto interno */
+  pedagogy: FamilyPedagogy;
   generatedOn: string;
 }
 
@@ -557,6 +561,7 @@ export function familyPanel(db: DB, a: FamilyActor, studentId: string, at: Date)
   const age = ageOn(student.birthDate, today);
 
   return {
+    pedagogy: familyPedagogy(db, studentId),
     child: { ...child, teacherName: db.teachers.find((t) => t.id === klass?.teacherId)?.name ?? "", stage: klass?.stage ?? "" },
     home: {
       headline: `${tone}: ${plural(presences, "presença", "presenças")}, ${plural(absences, "falta", "faltas")}, ${plural(recentNews, "novidade da escola", "novidades da escola")}`,

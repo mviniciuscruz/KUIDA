@@ -86,6 +86,15 @@ export const PERMISSION_MODULES: ModuleDef[] = [
     id: "audio_turma", label: "Áudio da turma", hint: "Um áudio só que fala de várias crianças; o Kuida separa por criança e pergunta quando tem dúvida", path: "/audio-turma",
     actions: { ver: { roles: [D, C, P] }, criar: { roles: [D, C, P], hint: "Enviar o áudio e responder às perguntas do Kuida" } },
   },
+  {
+    id: "pedagogico", label: "Parecer, mini-histórias e mapa da turma", hint: "Campos de experiência, parecer com origem, mini-histórias e portfólio", path: "/mapa-turma",
+    actions: {
+      ver: { roles: [D, C, P] },
+      criar: { roles: [D, C, P], hint: "Montar parecer, escrever mini-história e confirmar os campos" },
+      aprovar: { roles: [D, C], hint: "Aprovar ou devolver com comentário (quem escreveu não aprova)" },
+      compartilhar: { roles: [D, C], hint: "Liberar para a família o parecer ou a mini-história aprovados" },
+    },
+  },
   { id: "reunioes", label: "Reuniões com a família", hint: "Agenda, gravação e ata", path: "/reunioes", actions: { ver: { roles: [D, C, P] } } },
   {
     id: "aprovacoes", label: "Aprovações", hint: "Resumos do mês e registros do áudio da turma antes de seguirem", path: "/aprovacoes",

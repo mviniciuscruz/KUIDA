@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/AppShell";
 import { EmptyState } from "@/components/EmptyState";
 import { PendingRecordsQueue } from "@/components/classaudio/RecordCare";
+import { PedagogyQueue } from "@/components/pedagogy/Pedagogy";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,6 +60,8 @@ function AprovacoesPage() {
       <div>
         <PageHeader title="Aprovações" description="Fila de registros e de resumos para as famílias." />
         <PendingRecordsQueue />
+      <PedagogyQueue />
+        <PedagogyQueue />
         <EmptyState
           title="Nenhum resumo aguardando"
           description="Tudo revisado. Novos resumos aparecem aqui ao final de cada mês, sempre antes de ir para as famílias."
@@ -76,6 +79,7 @@ function AprovacoesPage() {
       />
 
       <PendingRecordsQueue />
+      <PedagogyQueue />
       <h2 className="mb-3 text-lg font-semibold">Resumos do mês ({queue.length})</h2>
 
       {!canApprove && (

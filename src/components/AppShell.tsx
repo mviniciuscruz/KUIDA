@@ -25,6 +25,8 @@ import {
   HandHeart,
   PanelLeftClose,
   PanelLeftOpen,
+  Grid3x3,
+  LifeBuoy,
   AudioWaveform,
   Lock,
   type LucideIcon,
@@ -37,7 +39,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserMenu } from "@/components/UserMenu";
-import { can, canOpen, getOpenRestrictedCount, getPendingRecords, getNewFollowUpsCount, getNewSuggestionsCount, overview, useAppState } from "@/data/store";
+import { can, canOpen, getOpenRestrictedCount, getPedagogyQueue, getPendingRecords, getNewFollowUpsCount, getNewSuggestionsCount, overview, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
 
 /** Cada item aparece só para quem a matriz de permissões deixa abrir a tela (canOpen). */
@@ -48,6 +50,7 @@ const NAV = [
   { to: "/registros", label: "Registros", icon: Mic },
   { to: "/rodada", label: "Rodada de áudios", icon: AudioLines },
   { to: "/audio-turma", label: "Áudio da turma", icon: AudioWaveform },
+  { to: "/mapa-turma", label: "Mapa da turma", icon: Grid3x3 },
   { to: "/reunioes", label: "Reuniões com a família", icon: Handshake },
   { to: "/diario", label: "Diário do integral", icon: NotebookPen },
   { to: "/sugestoes", label: "Sugestões da semana", icon: Lightbulb },
@@ -63,6 +66,7 @@ const NAV = [
   { to: "/conversas", label: "Conversas", icon: MessageCircle },
   { to: "/inclusao", label: "Inclusão na escola", icon: HeartPulse },
   { to: "/pessoas", label: "Pessoas", icon: UserCog },
+  { to: "/ajuda", label: "Central de ajuda", icon: LifeBuoy },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 
@@ -173,7 +177,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     : ({ to: "/registros", label: "Registros", icon: Mic } as const);
 
   const badgeFor = (to: string) =>
-    to === "/alertas" ? ov.openAlerts : to === "/aprovacoes" ? ov.pending + getPendingRecords(state).length : to === "/casos-restritos" ? getOpenRestrictedCount(state) : to === "/sugestoes" ? newSuggestions : to === "/acompanhamento" ? getNewFollowUpsCount(state) : 0;
+    to === "/alertas" ? ov.openAlerts : to === "/aprovacoes" ? ov.pending + getPendingRecords(state).length + getPedagogyQueue(state).length : to === "/casos-restritos" ? getOpenRestrictedCount(state) : to === "/sugestoes" ? newSuggestions : to === "/acompanhamento" ? getNewFollowUpsCount(state) : 0;
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(`${to}/`));
 

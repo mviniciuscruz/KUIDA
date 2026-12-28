@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, CalendarClock, CalendarDays, CheckCircle2, Download, FileText, GitCompareArrows, GraduationCap, HeartHandshake, Home, MessageCircleHeart, MessageSquare, Minus, Send, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowUp, BookImage, CalendarClock, CalendarDays, CheckCircle2, Download, FileText, GitCompareArrows, GraduationCap, HeartHandshake, Home, MessageCircleHeart, MessageSquare, Minus, Send, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FamilyDayCard } from "@/components/diary/Diary";
 import { tipAgeLabel, type FamilyTip } from "@/data/dicas";
@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PortfolioTimeline } from "@/components/pedagogy/PortfolioTimeline";
 import { Textarea } from "@/components/ui/textarea";
 import {
   COMPARISON_MAX_DAYS,
@@ -51,6 +52,7 @@ export const PORTAL_TABS = [
   { id: "evolucao", label: "Evolução", icon: TrendingUp },
   { id: "dicas", label: "Como ajudar em casa", icon: HeartHandshake },
   { id: "notas", label: "Notas e faltas", icon: GraduationCap },
+  { id: "portfolio", label: "Portfólio", icon: BookImage },
   { id: "documentos", label: "Documentos", icon: FileText },
   { id: "recados", label: "Recados", icon: MessageSquare },
   { id: "reunioes", label: "Reuniões", icon: CalendarDays },
@@ -204,6 +206,9 @@ export function FamilyPortal({
             </TabsContent>
             <TabsContent value="notas">
               <GradesTab panel={panel} />
+            </TabsContent>
+            <TabsContent value="portfolio">
+              <PortfolioTab panel={panel} />
             </TabsContent>
             <TabsContent value="documentos">
               <DocumentsTab panel={panel} />
@@ -865,6 +870,40 @@ function GradesTab({ panel }: { panel: FamilyPanel }) {
         {warning && <SoftWarning>{warning}.</SoftWarning>}
       </Card>
       {view.kind === "fundamental" && <p className="px-1 text-xs text-muted-foreground">As notas vêm do sistema acadêmico da escola. Se algo parecer errado, fale com a secretaria.</p>}
+    </div>
+  );
+}
+
+// ---------- Portfólio ----------
+
+function PortfolioTab({ panel }: { panel: FamilyPanel }) {
+  const { reports, portfolio } = panel.pedagogy;
+  return (
+    <div className="flex flex-col gap-4">
+      {reports.length > 0 && (
+        <Card title="Pareceres descritivos">
+          <ul className="flex flex-col gap-2">
+            {reports.map((r) => (
+              <li key={r.id}>
+                <Link
+                  to="/familia/parecer"
+                  search={{ filho: panel.child.studentId, id: r.id }}
+                  className="focus-calm grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border border-border bg-surface p-3 text-left"
+                >
+                  <FileText className="size-5 shrink-0 text-primary" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">{r.title}</span>
+                    <span className="block text-xs text-muted-foreground">{formatPortalDay(r.date)} · Abrir para ler ou imprimir</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Card title={`Portfólio de ${panel.child.firstName}`}>
+        <PortfolioTimeline items={portfolio} />
+      </Card>
     </div>
   );
 }

@@ -107,8 +107,129 @@ export interface Record_ {
   trail?: RecordStep[];
   /** Texto como foi falado, quando a coordenação ajustou ao aprovar. */
   originalText?: string;
+  /**
+   * Campos de experiência (BNCC, educação infantil) confirmados por uma pessoa. Sem este campo,
+   * a tela mostra só a sugestão do Kuida. Lista vazia = "sem campo" confirmado.
+   * Banco real: `registro_campos` (registro, campo, quem confirmou, quando).
+   */
+  fields?: { ids: ExperienceField[]; by: string; at: string };
   /** Liberação que saiu do portal sozinha por causa de um alerta novo. Banco real: `registro_liberacoes.recolhido_em`. */
   familyWithdrawal?: { at: string; reason: string; release: FamilyRelease };
+}
+
+/** Os cinco campos de experiência da BNCC para a educação infantil. */
+export type ExperienceField = "eu_outro_nos" | "corpo_gestos" | "tracos_sons" | "escuta_fala" | "espacos_tempos";
+
+export const EXPERIENCE_FIELDS: { id: ExperienceField; label: string }[] = [
+  { id: "eu_outro_nos", label: "O eu, o outro e o nós" },
+  { id: "corpo_gestos", label: "Corpo, gestos e movimentos" },
+  { id: "tracos_sons", label: "Traços, sons, cores e formas" },
+  { id: "escuta_fala", label: "Escuta, fala, pensamento e imaginação" },
+  { id: "espacos_tempos", label: "Espaços, tempos, quantidades, relações e transformações" },
+];
+
+/** Caminho do parecer e da mini-história: rascunho → coordenação → família. */
+export type PedagogyStatus = "rascunho" | "em_aprovacao" | "devolvido" | "aprovado" | "liberado";
+
+export const PEDAGOGY_STATUS_LABEL: Record<PedagogyStatus, string> = {
+  rascunho: "Rascunho",
+  em_aprovacao: "Com a coordenação",
+  devolvido: "Devolvido para ajuste",
+  aprovado: "Aprovado",
+  liberado: "Liberado para a família",
+};
+
+/** O que parecer e mini-história têm em comum. */
+export interface PedagogyFlow {
+  status: PedagogyStatus;
+  authorId: string;
+  authorName: string;
+  createdAt: string;
+  returnComment?: string;
+  approvedBy?: string;
+  approvedAt?: string;
+  releasedBy?: string;
+  releasedAt?: string;
+}
+
+/** Uma frase do parecer. Com `recordId`, veio de um registro aprovado (a "origem"). */
+export interface ReportSentence {
+  id: string;
+  text: string;
+  recordId?: string;
+  /** texto do registro quando a frase entrou: se o registro for corrigido depois, o parecer pede revisão */
+  snapshot?: string;
+  addedAt: string;
+  /** escrita à mão pela professora (selo "Escrito pela professora") */
+  handwritten?: true;
+}
+
+export interface ReportSection {
+  /** campo de experiência (infantil) ou trilha (fundamental) */
+  key: string;
+  label: string;
+  sentences: ReportSentence[];
+}
+
+/**
+ * Parecer descritivo com origem. Banco real: `pareceres_descritivos` + `parecer_frases`
+ * (cada frase aponta para `registros.id`); a família lê só `familia_parecer(id)`.
+ */
+export interface DescriptiveReport extends PedagogyFlow {
+  id: string;
+  studentId: string;
+  klassId: string;
+  periodId: string;
+  periodLabel: string;
+  from: string;
+  to: string;
+  sections: ReportSection[];
+}
+
+/** Mini-história: texto curto com título, a partir de 1 a 5 registros aprovados. Banco real: `mini_historias`. */
+export interface MiniStory extends PedagogyFlow {
+  id: string;
+  studentId: string;
+  klassId: string;
+  title: string;
+  text: string;
+  sources: { recordId: string; snapshot: string }[];
+  illustrationId?: string;
+}
+
+/** Produção da criança no portfólio. Na demonstração, a imagem é sempre uma ilustração do projeto. */
+export interface Production {
+  id: string;
+  studentId: string;
+  date: string;
+  title: string;
+  description: string;
+  illustrationId: string;
+}
+
+/** Autorização de uso de imagem de UMA criança. Banco real: `autorizacoes_imagem`. */
+export interface ImageConsent {
+  studentId: string;
+  authorized: boolean;
+  registeredBy: string;
+  registeredAt: string;
+}
+
+/** "Simular sem internet": o que ficou guardado esperando a conexão voltar. */
+export interface OfflineItem {
+  id: string;
+  kind: "rodada" | "audio_turma";
+  label: string;
+  queuedAt: string;
+  /** dados do envio (JSON) */
+  payload: unknown;
+}
+
+export interface OfflineState {
+  on: boolean;
+  queue: OfflineItem[];
+  /** envios já feitos: o mesmo item nunca é enviado duas vezes */
+  sentIds: string[];
 }
 
 /** Regras fixas do Guardião para o texto de um registro. */
@@ -429,6 +550,13 @@ export interface DB {
   classAudioDoubts: ClassAudioDoubt[];
   /** Registros restritos (suspeita de violência). Banco real: `casos_restritos`. */
   restrictedCases: RestrictedCase[];
+  /** Pareceres descritivos com origem. Banco real: `pareceres_descritivos`. */
+  descriptiveReports: DescriptiveReport[];
+  miniStories: MiniStory[];
+  productions: Production[];
+  imageConsents: ImageConsent[];
+  /** Demonstração de "sem internet"; no aplicativo real isso mora no aparelho, não no banco. */
+  offline: OfflineState;
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------
@@ -530,7 +658,7 @@ export type PermissionModule =
   | "visao_geral" | "turmas" | "alunos" | "registros" | "rodada" | "reunioes" | "aprovacoes" | "alertas"
   | "ficha_familia" | "avaliacoes" | "caderno" | "radar" | "deslocamento" | "conversas" | "inclusao" | "notas"
   | "pessoas" | "configuracoes" | "permissoes" | "portal_familia" | "sugestoes" | "paineis" | "diario" | "acompanhamento"
-  | "audio_turma" | "casos_restritos";
+  | "audio_turma" | "casos_restritos" | "pedagogico";
 
 /**
  * Uma célula da matriz que a direção mudou em relação ao padrão.

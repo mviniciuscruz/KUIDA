@@ -26,6 +26,7 @@ import { ClassEmergencyCards, EmergencyCardView } from "@/components/inclusion/E
 import { canSendClassAudio, getEmergencyCard, getInclusionGoals, guardRecordText } from "@/data/store";
 import { healthCrisisMention } from "@/data/inclusao";
 import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
+import { OfflineSwitch } from "@/components/pedagogy/Pedagogy";
 import { ClassAgreementsBlock } from "@/components/suggestions/Suggestions";
 import { ROUND_TITLE, type RoundDone } from "@/data/rounds";
 import {
@@ -199,6 +200,8 @@ function RodadaPage() {
           </Button>
         ) : undefined}
       />
+
+      {isTeacher && <OfflineSwitch />}
 
       {!isTeacher && (
         <p className="mb-4 rounded-lg bg-secondary p-3 text-sm text-secondary-foreground">

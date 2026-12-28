@@ -5,6 +5,7 @@ import { AudioLines, Check, HelpCircle, Lock, PenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
+import { OfflineSwitch } from "@/components/pedagogy/Pedagogy";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -155,6 +156,12 @@ export function ClassAudioFlow() {
     try {
       const audio = submitClassAudio({ klassId: klass.id, text: mode === "exemplo" ? example.text : text, source: mode });
       setError("");
+      if (!audio) {
+        // sem internet (simulado): fica guardado e sai quando a conexão voltar
+        toast.message("Sem internet: o áudio da turma ficou aguardando conexão.");
+        setText("");
+        return;
+      }
       setPhase(0);
       setAudioId(audio.id);
     } catch (e) {
@@ -170,6 +177,8 @@ export function ClassAudioFlow() {
   return (
     <div className="space-y-5">
       <p className="card-calm bg-mint p-4 text-base font-semibold text-mint-foreground">{CLASS_AUDIO_MSG.goldenRule}</p>
+
+      <OfflineSwitch />
 
       {!audioId && (
         <section className="card-calm space-y-4 p-5" aria-label="Enviar o áudio da turma">
