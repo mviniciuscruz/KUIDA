@@ -61,9 +61,9 @@ export const CLASS_AUDIO_MSG = {
   caseCloseNeedsNote: "Anote ao menos uma providência antes de encerrar o caso.",
 } as const;
 
-const fail = (msg: string): never => {
+function fail(msg: string): never {
   throw new Error(msg);
-};
+}
 
 const isManager = (a: Pick<Actor, "role">) => a.role === "direcao" || a.role === "coordenacao";
 const firstName = (name: string) => name.split(" ")[0] ?? name;

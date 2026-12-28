@@ -39,3 +39,13 @@
 - [x] Desktop sidebar: own scroll, collapse to icons with tooltips, remembered choice; phone unchanged.
 - [x] Settings split into seven child screens; Permissões matrix with locks, restore default and history.
 - [x] Menu, buttons and routes follow the matrix; access notice; 22 matrix/lock tests (312 passing); checked as Direção, Professora and Psicóloga on desktop and phone.
+
+## Leva 1 — Áudio da turma
+- [x] Regras, telas (/audio-turma, /casos-restritos), fila em Aprovações, alerta e recolhimento, caminho do registro, 31 testes, conferido no navegador
+
+## Leva 4 — Pedagógico com prova de origem (pedido em 28/12, ainda não iniciado)
+- [ ] Campos de experiência da BNCC nos registros do infantil (sugestão por regras, confirmar/trocar) e Mapa da turma
+- [ ] Parecer descritivo com origem (número por frase, "Precisa de revisão", aprovação, impressão, versão da família)
+- [ ] Mini-histórias e portfólio (ficha e portal), imagens só com autorização registrada
+- [ ] "Simular sem internet" na Rodada e no Áudio da turma (sem duplicar)
+- [ ] Testes, artigos na Central de ajuda, conferência no navegador; não publicar
