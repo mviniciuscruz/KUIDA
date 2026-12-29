@@ -270,9 +270,9 @@ describe("parecer descritivo com origem", () => {
     const klass = db.classes.find((k) => k.id === db.students.find((s) => s.id === childId)!.klassId)!;
     const teacher: Actor = { role: "professora", userId: klass.teacherId };
     const colleague = db.students.find((s) => s.klassId === klass.id && s.id !== childId && s.name.split(" ")[0] !== db.students.find((x) => x.id === childId)!.name.split(" ")[0])!;
-    const src = db.records.find((r) => r.studentId === childId && r.date.startsWith("2026-10") && isUsable(r))!;
+    const src = db.records.find((r) => r.studentId === childId && r.date <= "2026-10-31" && isUsable(r))!;
     src.text = `Montou uma torre de blocos junto com ${colleague.name} e contou até dez.`;
-    const rep = buildReport(db, teacher, childId, "2026-10", NOW);
+    const rep = buildReport(db, teacher, childId, "periodo", NOW);
     submitPedagogy(db, teacher, "parecer", rep.id, NOW);
     approvePedagogy(db, COORD, "parecer", rep.id, NOW);
     // antes de liberar, a família não vê

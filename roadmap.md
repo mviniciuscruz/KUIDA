@@ -43,9 +43,11 @@
 ## Leva 1 — Áudio da turma
 - [x] Regras, telas (/audio-turma, /casos-restritos), fila em Aprovações, alerta e recolhimento, caminho do registro, 31 testes, conferido no navegador
 
-## Leva 4 — Pedagógico com prova de origem (pedido em 28/12, ainda não iniciado)
-- [ ] Campos de experiência da BNCC nos registros do infantil (sugestão por regras, confirmar/trocar) e Mapa da turma
-- [ ] Parecer descritivo com origem (número por frase, "Precisa de revisão", aprovação, impressão, versão da família)
-- [ ] Mini-histórias e portfólio (ficha e portal), imagens só com autorização registrada
-- [ ] "Simular sem internet" na Rodada e no Áudio da turma (sem duplicar)
-- [ ] Testes, artigos na Central de ajuda, conferência no navegador; não publicar
+## Leva 4 — Pedagógico com prova de origem
+- [x] Campos de experiência, mapa da turma, parecer com origem, mini-histórias, portfólio, autorização de imagem, "Simular sem internet", Central de ajuda, 22 testes, conferido no navegador
+
+## Diário do dia e De olho hoje (pedido em 29/12, ainda não iniciado)
+- [ ] Renomear "Diário do integral" para "Diário do dia"; período integral/normal; "Ligar para a turma toda"; selo e filtro em /diario
+- [ ] Portal: "Como foi o dia" em destaque, hoje primeiro, nos dois períodos; seed e migração dos dados salvos
+- [ ] "De olho hoje": rodízio de 5 por dia (src/data/deOlhoHoje.ts), cartão na tela inicial da professora e na Rodada
+- [ ] Testes, typecheck e conferência em 390 px como professora e família; não publicar

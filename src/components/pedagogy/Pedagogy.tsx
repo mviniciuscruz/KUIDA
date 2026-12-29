@@ -83,7 +83,7 @@ export function OfflineSwitch() {
     else toast.success(sent ? `Conexão de volta: ${sent} ${sent === 1 ? "envio feito" : "envios feitos"}, sem duplicar.` : "Conexão de volta. Não havia nada guardado.");
   };
   return (
-    <section className="mb-4 rounded-xl border border-dashed border-border p-3" aria-label="Simular sem internet">
+    <section className="mb-4 rounded-xl border border-dashed border-border p-3" aria-label="Demonstração sem internet">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <Label htmlFor="simular-offline" className="flex items-center gap-2 text-sm font-medium">
           <WifiOff className="size-4 shrink-0" aria-hidden />

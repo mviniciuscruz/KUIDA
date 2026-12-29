@@ -243,11 +243,13 @@ function sentenceFrom(db: DB, r: Record_, at: string): ReportSentence {
 function draftSections(db: DB, studentId: string, klassId: string, period: Period, at: string): ReportSection[] {
   const infantil = isInfantil(db, klassId);
   const records = usableOf(db, studentId, period);
-  return sectionDefs(db, klassId).map((def) => ({
-    ...def,
-    // um registro entra uma vez só: no primeiro campo dele (infantil) ou na trilha (fundamental)
-    sentences: records.filter((r) => (infantil ? recordFields(db, r)?.ids[0] === def.key : r.track === def.key)).map((r) => sentenceFrom(db, r, at)),
-  }));
+  // um registro entra uma vez só: no primeiro campo dele (infantil) ou na trilha (fundamental)
+  const keyOf = (r: Record_) => (infantil ? (recordFields(db, r)?.ids[0] ?? NO_FIELD_KEY) : r.track);
+  const sections = sectionDefs(db, klassId).map((def) => ({ ...def, sentences: records.filter((r) => keyOf(r) === def.key).map((r) => sentenceFrom(db, r, at)) }));
+  // registro aprovado que ainda está "sem campo" não some: fica à parte, para a professora decidir
+  const loose = records.filter((r) => keyOf(r) === NO_FIELD_KEY);
+  if (loose.length) sections.push({ key: NO_FIELD_KEY, label: "Outros registros (sem campo)", sentences: loose.map((r) => sentenceFrom(db, r, at)) });
+  return sections;
 }
 
 const editable = (f: PedagogyFlow) => f.status === "rascunho" || f.status === "devolvido";
