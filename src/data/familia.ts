@@ -695,3 +695,46 @@ export function ensureLegalGuardian(
     suggestions: [],
   });
 }
+
+// ---------- ligação com o cadastro (cadastro.ts) ----------
+
+/** Uma pessoa que a família já contou, pronta para virar ficha do cadastro (sem duplicar). */
+export interface RegistrySourceRow {
+  studentId: string;
+  name: string;
+  relation: string;
+  legal: boolean;
+  canPickUp: boolean;
+  receivesCommunications: boolean;
+  whatsapp?: string;
+  email?: string;
+}
+
+/** Só nome, parentesco e contatos: o cadastro nunca recebe "com quem mora", guarda ou a restrição. */
+export function registrySourceRows(db: Pick<DB, "familyCircles">): RegistrySourceRow[] {
+  return (db.familyCircles ?? []).flatMap((c) =>
+    c.people.map((p) => ({
+      studentId: c.studentId,
+      name: p.name,
+      relation: p.relation,
+      legal: p.isLegalGuardian,
+      canPickUp: p.canPickUp,
+      receivesCommunications: p.receivesCommunications,
+      ...(p.whatsapp ? { whatsapp: p.whatsapp } : {}),
+      ...(p.email ? { email: p.email } : {}),
+    })),
+  );
+}
+
+/**
+ * Há restrição de saída que alcança esta pessoa? Devolve só sim ou não; o conteúdo segue só
+ * com a direção. No cadastro, "Pode buscar" fica desligado para ela.
+ */
+export function pickupBlocked(db: Pick<DB, "familyCircles">, studentId: string, person: { name: string; relation: string }) {
+  const plain = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const restriction = (db.familyCircles ?? []).find((c) => c.studentId === studentId)?.courtRestriction;
+  if (!restriction) return false;
+  const target = plain(restriction.person);
+  const relationWord = plain(person.relation).split(/\s+/)[0] ?? "";
+  return (!!person.name.trim() && target.includes(plain(person.name))) || (!!relationWord && target.split(/\s+/).includes(relationWord));
+}

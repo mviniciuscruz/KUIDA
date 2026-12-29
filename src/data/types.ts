@@ -45,6 +45,21 @@ export interface Klass {
   ageRange: string;
   teacherId: string;
   assistantTeacherId?: string;
+  /** ano letivo; turma antiga sem o campo vale o ano da demonstração */
+  schoolYear?: number;
+  /** turma inativa some das escolhas do dia a dia, mas guarda o histórico; sem o campo = ativa */
+  active?: boolean;
+}
+
+/** Endereço completo. Banco real: colunas `end_*`; só direção e coordenação leem. */
+export interface Address {
+  cep: string;
+  street: string;
+  number: string;
+  complement?: string;
+  district: string;
+  city: string;
+  state: string;
 }
 
 export interface Student {
@@ -57,11 +72,23 @@ export interface Student {
   /** apelido usado na escola, quando houver */
   nickname?: string;
   /**
-   * Banco real: coluna `alunos.faixa_distancia`. O CEP fica só na matrícula; o n8n calcula a
-   * distância uma vez e grava só a faixa. CEP e endereço nunca aparecem no Kuida.
-   * null = CEP não informado.
+   * Banco real: coluna `alunos.faixa_distancia`. O n8n calcula a distância uma vez e grava só a
+   * faixa; o painel de Deslocamento nunca lê o endereço. null = CEP não informado.
    */
   distanceBand: DistanceBand | null;
+  // ---- cadastro (só direção e coordenação leem; regras em cadastro.ts) ----
+  /** matrícula na escola: a chave da importação, junto com o CPF */
+  enrollment?: string;
+  /** só números */
+  cpf?: string;
+  email?: string;
+  /** só números, com DDD */
+  phone?: string;
+  address?: Address;
+  /** campos alterados na escola: a importação não troca estes */
+  schoolEdited?: string[];
+  /** o que o sistema da escola mandou por último, para "Voltar a usar os dados do sistema" */
+  systemData?: Record<string, string>;
 }
 
 export interface Record_ {
@@ -572,6 +599,18 @@ export interface DB {
   imageConsents: ImageConsent[];
   /** Demonstração de "sem internet"; no aplicativo real isso mora no aparelho, não no banco. */
   offline: OfflineState;
+  /** Pessoas ligadas aos alunos: uma ficha por pessoa. Banco real: `pessoas_do_aluno`. */
+  contacts: Contact[];
+  /** Ligação pessoa × aluno, com os papéis. Banco real: `aluno_pessoas`. */
+  studentLinks: StudentLink[];
+  /** Histórico das importações de cadastro. Banco real: `importacoes_cadastro`. */
+  importRuns: ImportRun[];
+  /** Códigos de trajetória gerados pela família. Banco real: `trajetoria_codigos` (fora do banco da escola). */
+  trajectoryCodes: TrajectoryCode[];
+  /** Trajetórias trazidas pela família de outra escola: só leitura, fora dos painéis. Banco real: `trajetorias_recebidas`. */
+  receivedTrajectories: ReceivedTrajectory[];
+  /** Alunos que saíram: a família continua vendo a trajetória. Banco real: `trajetorias_guardadas`. */
+  formerStudents: FormerStudent[];
   /** Chamados de suporte do Kuida. Banco real: `suporte_chamados` (fora do banco da escola). */
   supportTickets: SupportTicket[];
 }
@@ -1835,4 +1874,124 @@ export interface PsyFollowUp {
     /** motivo (obrigatório ao descartar) */
     reason?: string;
   };
+}
+
+// ---------- Cadastro: pessoas ligadas ao aluno ----------
+
+export interface Contact {
+  id: string;
+  name: string;
+  /** só números */
+  cpf?: string;
+  birthDate?: string;
+  email?: string;
+  /** só números, com DDD */
+  whatsapp?: string;
+  phone?: string;
+  address?: Address;
+  schoolEdited?: string[];
+  systemData?: Record<string, string>;
+}
+
+export const LINK_FLAGS = ["financial", "academic", "legal", "canPickUp", "receivesCommunications", "emergency"] as const;
+export type LinkFlag = (typeof LINK_FLAGS)[number];
+export const LINK_FLAG_LABEL: Record<LinkFlag, string> = {
+  financial: "Responsável financeiro",
+  academic: "Responsável acadêmico",
+  legal: "Responsável legal",
+  canPickUp: "Pode buscar",
+  receivesCommunications: "Recebe comunicados",
+  emergency: "Contato de emergência",
+};
+
+export interface StudentLink extends Record<LinkFlag, boolean> {
+  id: string;
+  studentId: string;
+  contactId: string;
+  /** mãe, pai, avó, tia, vizinha, babá, amigo da família ou texto livre */
+  relation: string;
+  /** até 300 caracteres; nunca dados de saúde */
+  note?: string;
+  /** desligada: fica no histórico, some das telas */
+  endedAt?: string;
+  schoolEdited?: string[];
+  systemData?: Record<string, string>;
+}
+
+export interface ImportSummary {
+  lines: number;
+  studentsNew: number;
+  studentsUpdated: number;
+  contactsNew: number;
+  contactsUpdated: number;
+  linksNew: number;
+  linksUpdated: number;
+  /** campos que a importação não trocou porque foram alterados na escola */
+  keptSchoolEdits: number;
+  problems: number;
+}
+
+export interface ImportRun {
+  id: string;
+  at: string;
+  by: string;
+  source: "planilha" | "sistema";
+  /** nome do arquivo ou do sistema */
+  label: string;
+  summary: ImportSummary;
+}
+
+// ---------- Trajetória do aluno ----------
+
+export interface TrajectoryItem {
+  id: string;
+  kind: "momento" | "resumo" | "evolucao";
+  /** yyyy-mm-dd (momento) ou yyyy-mm (resumo e evolução) */
+  date: string;
+  area: string;
+  text: string;
+}
+
+export interface TrajectoryGrades {
+  year: number;
+  stages: string[];
+  subjects: { subject: string; values: string[] }[];
+}
+
+/** O arquivo que a família leva: nada aqui diz de qual escola, turma ou professora veio. */
+export interface TrajectoryFile {
+  format: "kuida-trajetoria-v1";
+  generatedAt: string;
+  student: { name: string; birthDate: string };
+  items: TrajectoryItem[];
+  grades: TrajectoryGrades | null;
+}
+
+export interface TrajectoryCode {
+  code: string;
+  /** aluno atual ou antigo (FormerStudent.id) de quem a família gerou */
+  studentId: string;
+  personId: string;
+  createdAt: string;
+  expiresAt: string;
+  usedAt?: string;
+  cancelledAt?: string;
+  file: TrajectoryFile;
+}
+
+export interface ReceivedTrajectory {
+  studentId: string;
+  receivedAt: string;
+  receivedBy: string;
+  file: TrajectoryFile;
+}
+
+export interface FormerStudent {
+  id: string;
+  name: string;
+  leftAt: string;
+  /** responsáveis que continuam vendo a trajetória */
+  personIds: string[];
+  /** a trajetória como estava no dia da saída */
+  file: TrajectoryFile;
 }

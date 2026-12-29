@@ -1,3 +1,5 @@
+import { seedRegistry } from "./cadastro";
+import { seedTrajectory } from "./trajetoria";
 import { ensureNamesake } from "./audio-turma";
 import { emptyOffline } from "./offline";
 import { seedPedagogy } from "./pedagogico";
@@ -584,6 +586,12 @@ export function buildSeed(): DB {
     imageConsents: [],
     offline: emptyOffline(),
     supportTickets: [],
+    contacts: [],
+    studentLinks: [],
+    importRuns: [],
+    trajectoryCodes: [],
+    receivedTrajectories: [],
+    formerStudents: [],
     people: [],
     invites: [],
     familyAccess: [],
@@ -619,5 +627,9 @@ export function buildSeed(): DB {
   ensureNamesake(db);
   // pedagógico: autorização de imagem, produções, mini-história e parecer com origem de exemplo
   seedPedagogy(db);
+  // cadastro: uma ficha por pessoa ligada ao aluno; o nome do responsável nas outras telas vem daqui
+  seedRegistry(db);
+  // trajetória: um filho que já saiu da escola e um aluno recém-chegado com código de exemplo
+  seedTrajectory(db, DEMO_TODAY);
   return db;
 }

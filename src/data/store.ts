@@ -62,6 +62,16 @@ import {
   type ClassAudioInput,
 } from "./audio-turma";
 import { ensureWatchList, watchView, withWatchDefaults } from "./deOlhoHoje";
+import {
+  addPerson, applyImport, canManageRegistry, classRoster, createStudent, endLink, importHistory, moveStudents, revertToSystem, saveStudent, searchContacts,
+  simulateImport, studentRegistry, updateClass, updatePerson, withRegistryDefaults,
+  type ImportMapping, type KlassInput, type RegistryActor, type StudentInput,
+} from "./cadastro";
+import { classGuardianRows, sendFamilyBatch, sendTeamBatch, type FamilyBatchRow, type TeamBatchRow } from "./lote";
+import {
+  activeCode, cancelCode, familyFormerStudents, generateCode, receivedTrajectoryOf, redeemCode, trajectoryFile, trajectoryPreview, withTrajectoryDefaults,
+  type TrajectoryChoices,
+} from "./trajetoria";
 import { myTickets, openTicket, rateTicket, reopenTicket, replyTicket, simulateSupportReply, teamTickets, withSupportDefaults, type SupportActor, type TicketInput } from "./suporte";
 import { flushOffline, queueOffline, withOfflineDefaults } from "./offline";
 import {
@@ -350,7 +360,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withSupportDefaults(withWatchDefaults(withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withTrajectoryDefaults(withRegistryDefaults(withSupportDefaults(withWatchDefaults(withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))))))))), DEMO_TODAY);
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -2362,3 +2372,65 @@ export const replySupportTicket = (id: string, text: string) => supportAction((d
 export const reopenSupportTicket = (id: string, text: string) => supportAction((db, a, at) => reopenTicket(db, a, id, text, at));
 export const rateSupportTicket = (id: string, rating: number, note: string) => supportAction((db, a) => rateTicket(db, a, id, rating, note));
 export const simulateSupport = (id: string) => supportAction((db, a, at) => simulateSupportReply(db, a, id, at));
+
+// ---------- Cadastro, importação e convites em lote (regras em cadastro.ts e lote.ts) ----------
+// Só direção e coordenação: regra fixa, fora da matriz, porque aqui ficam CPF, endereço e
+// responsável financeiro.
+
+export const canSeeRegistry = (s: AppState = state) => s.role !== "responsavel" && activeRoles(s).some(canManageRegistry);
+
+function registryActor(s: AppState = state): RegistryActor {
+  const role = s.role === "responsavel" ? s.role : (activeRoles(s).find(canManageRegistry) ?? s.role);
+  return { role, name: currentUserName(s) };
+}
+
+function registryAction<T>(run: (db: DB, actor: RegistryActor, at: Date) => T): T {
+  const actor = registryActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, demoNow());
+  });
+  return out;
+}
+
+export const getClassRoster = (klassId: string | null, search = "", s: AppState = state) => classRoster(s.db, registryActor(s), klassId, search);
+export const getStudentRegistry = (studentId: string, s: AppState = state) => studentRegistry(s.db, registryActor(s), studentId);
+export const findRegistryContacts = (query: string, exceptStudentId?: string, s: AppState = state) => searchContacts(s.db, registryActor(s), query, exceptStudentId);
+export const getImportHistory = (s: AppState = state) => importHistory(s.db, registryActor(s));
+
+export const saveRegistryStudent = (studentId: string, input: StudentInput) => registryAction((db, a, at) => saveStudent(db, a, studentId, input, at));
+export const createRegistryStudent = (input: StudentInput) => registryAction((db, a, at) => createStudent(db, a, input, at));
+export const addRegistryPerson = (studentId: string, input: Parameters<typeof addPerson>[3]) => registryAction((db, a, at) => addPerson(db, a, studentId, input, at));
+export const updateRegistryPerson = (linkId: string, input: Parameters<typeof updatePerson>[3]) => registryAction((db, a, at) => updatePerson(db, a, linkId, input, at));
+export const endRegistryLink = (linkId: string) => registryAction((db, a, at) => endLink(db, a, linkId, at));
+export const revertRegistryToSystem = (target: Parameters<typeof revertToSystem>[2]) => registryAction((db, a, at) => revertToSystem(db, a, target, at));
+export const saveRegistryClass = (klassId: string, input: KlassInput) => registryAction((db, a, at) => updateClass(db, a, klassId, input, at));
+export const moveRegistryStudents = (studentIds: string[], klassId: string) => registryAction((db, a, at) => moveStudents(db, a, studentIds, klassId, at));
+
+/** Simulação: nada é gravado. */
+export const simulateRegistryImport = (rows: string[][], mapping: ImportMapping, s: AppState = state) => simulateImport(s.db, registryActor(s), rows, mapping);
+export const applyRegistryImport = (rows: string[][], mapping: ImportMapping, source: "planilha" | "sistema", label: string) =>
+  registryAction((db, a, at) => applyImport(db, a, rows, mapping, source, label, at));
+
+export const getClassGuardianRows = (klassId: string, s: AppState = state) => classGuardianRows(s.db, peopleActor(s), klassId);
+export const sendFamilyInvites = (rows: FamilyBatchRow[]) => peopleAction((db, a, at) => sendFamilyBatch(db, a, rows, at));
+export const sendTeamInvites = (rows: TeamBatchRow[]) => peopleAction((db, a, at) => sendTeamBatch(db, a, rows, at));
+
+// ---------- Trajetória (regras em trajetoria.ts) ----------
+// Só a família gera; a escola só recebe, com o código.
+
+export const getFormerStudents = (s: AppState = state) => familyFormerStudents(s.db, familyActor(s));
+export const getTrajectoryPreview = (studentId: string, s: AppState = state) => trajectoryPreview(s.db, familyActor(s), studentId, noteDemoNow());
+export const getActiveTrajectoryCode = (studentId: string, s: AppState = state) => activeCode(s.db, familyActor(s), studentId, noteDemoNow());
+export const getTrajectoryFile = (studentId: string, choices: TrajectoryChoices, s: AppState = state) => trajectoryFile(s.db, familyActor(s), studentId, choices, noteDemoNow());
+export const generateTrajectoryCode = (studentId: string, choices: TrajectoryChoices) =>
+  familyPortalAction(noteDemoNow, (db, a, at) => generateCode(db, a, studentId, choices, at));
+export const cancelTrajectoryCode = (code: string) => familyPortalAction(noteDemoNow, (db, a, at) => cancelCode(db, a, code, at));
+
+export const redeemTrajectoryCode = (studentId: string, code: string) => registryAction((db, a, at) => redeemCode(db, a, studentId, code, at));
+/** "Trajetória anterior": só para quem já vê a ficha do aluno; psicóloga e família não recebem. */
+export function getReceivedTrajectory(studentId: string, s: AppState = state) {
+  const st = s.db.students.find((x) => x.id === studentId);
+  if (!st || !visibleClasses(s).some((k) => k.id === st.klassId)) return null;
+  return receivedTrajectoryOf(s.db, s.role, studentId);
+}
