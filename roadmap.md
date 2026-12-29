@@ -48,3 +48,16 @@
 
 ## Diário do dia e De olho hoje
 - [x] Diário do dia (período, turma toda, selo e filtro, portal em destaque, seed e migração) e De olho hoje (rodízio de 5, cartão na tela inicial e na Rodada), 18 testes, conferido em 390 px
+
+## Leva 2 — Ajuda e suporte
+- [x] Botão Ajuda, base de artigos por perfil, assistente simulado, chamados, 18 testes
+- [x] Conferido no navegador (celular e computador), memória salva
+
+## Cadastro completo, turmas editáveis, convites em lote e trajetória
+- [ ] 1. Modelo de dados: aluno, pessoas ligadas ao aluno (ligações), seed com CPFs fictícios, migração do estado salvo
+- [ ] 2. Configurações → Turmas e alunos: editar turma, lista com responsáveis, busca, mudar de turma
+- [ ] 3. Ficha de cadastro e aba "Cadastro" (máscaras, CPF, pessoas, "Alterado na escola")
+- [ ] 4. Importar planilha (.xlsx/.csv no navegador), sistema da escola simulado, histórico
+- [ ] 5. Convites em lote em Pessoas
+- [ ] 6. Trajetória: portal da família (prévia, PDF, .json, código), receber na escola nova, "Trajetória anterior"
+- [ ] Testes, typecheck, conferência em celular e computador
