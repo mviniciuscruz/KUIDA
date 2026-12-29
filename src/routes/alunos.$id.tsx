@@ -155,7 +155,7 @@ function StudentPage() {
           {canSeeWeeklySuggestions(state) && <TabsTrigger value="sugestoes">Sugestões e combinados</TabsTrigger>}
           {showPedagogy && <TabsTrigger value="pedagogico">Parecer e portfólio</TabsTrigger>}
           {showInclusion && <TabsTrigger value="inclusao">Inclusão e cuidados</TabsTrigger>}
-          {showDiary && <TabsTrigger value="diario">Diário do integral</TabsTrigger>}
+          {showDiary && <TabsTrigger value="diario">Diário do dia</TabsTrigger>}
           {showPsy && <TabsTrigger value="psicologa">Psicóloga</TabsTrigger>}
           {showApoio && <TabsTrigger value="apoio">Apoio</TabsTrigger>}
           {showGrades && <TabsTrigger value="notas">Notas e faltas</TabsTrigger>}

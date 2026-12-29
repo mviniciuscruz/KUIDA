@@ -403,7 +403,7 @@ export interface FamilyPanel {
   news: { id: string; date: string; track: string; text: string; tips: FamilyTip[] }[];
   /** página "Como ajudar em casa": a biblioteca por área, só com o que serve para a idade da criança */
   tips: { age: number; areas: { area: string; label: string; tips: FamilyTip[] }[] };
-  /** "Como foi o dia": os últimos dias do Diário do integral; null quando o diário está desligado */
+  /** "Como foi o dia": os últimos dias do Diário do dia; null quando o diário está desligado */
   diary: DiaryDayView[] | null;
   summaries: { id: string; month: string; monthLabel: string; text: string; readAt: string | null }[];
   academic: StudentAcademicView;

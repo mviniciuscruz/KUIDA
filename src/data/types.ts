@@ -215,6 +215,17 @@ export interface ImageConsent {
   registeredAt: string;
 }
 
+/** "De olho hoje": as crianças da vez no rodízio de uma turma, num dia letivo. */
+export interface WatchList {
+  klassId: string;
+  /** dia letivo da lista (segunda a sexta) */
+  date: string;
+  studentIds: string[];
+  /** quantos registros e envios cada criança tinha quando a lista foi montada: o que vier depois conta como "Registrado" */
+  baseline: Record<string, number>;
+  createdAt: string;
+}
+
 /** "Simular sem internet": o que ficou guardado esperando a conexão voltar. */
 export interface OfflineItem {
   id: string;
@@ -459,7 +470,7 @@ export interface Alert_ {
   dailyNoteId?: string;
   /** quando preenchido, só este perfil vê o alerta. Banco real: coluna `alertas.destinatario` */
   onlyFor?: Role;
-  /** item do Diário do integral que abriu o alerta (regra "passou_mal") */
+  /** item do Diário do dia que abriu o alerta (regra "passou_mal") */
   diaryEntryId?: string;
 }
 
@@ -536,9 +547,9 @@ export interface DB {
   legalChecklist: LegalChecklistMark[];
   /** Sugestão semanal (copiloto pedagógico). Banco real: `sugestoes_semanais` + `combinados`. */
   weeklySuggestions: WeeklySuggestion[];
-  /** Diário do integral: quem tem o diário ligado e quais itens. Banco real: `diario_config`. */
+  /** Diário do dia: quem tem o diário ligado e quais itens. Banco real: `diario_config`. */
   diarySettings: DiarySetting[];
-  /** Diário do integral: cada item lançado. Banco real: `diario_itens`. */
+  /** Diário do dia: cada item lançado. Banco real: `diario_itens`. */
   diaryEntries: DiaryEntry[];
   /** Avaliações resumidas da psicóloga. Banco real: `psico_avaliacoes` (RLS: psicóloga, coordenação e direção). */
   psyEvaluations: PsyEvaluation[];
@@ -550,6 +561,10 @@ export interface DB {
   classAudioDoubts: ClassAudioDoubt[];
   /** Registros restritos (suspeita de violência). Banco real: `casos_restritos`. */
   restrictedCases: RestrictedCase[];
+  /** Versão dos dados de exemplo do diário já aplicada aos dados salvos (migração sem perder lançamentos). */
+  diaryVersion?: number;
+  /** "De olho hoje": a lista de cada turma em cada dia, salva para não mudar ao longo do dia. Banco real: `de_olho_hoje`. */
+  watchLists: WatchList[];
   /** Pareceres descritivos com origem. Banco real: `pareceres_descritivos`. */
   descriptiveReports: DescriptiveReport[];
   miniStories: MiniStory[];
@@ -1691,17 +1706,21 @@ export interface WeeklySuggestion {
   agreements: WeeklyAgreement[];
 }
 
-// ---------- Diário do integral ----------
+// ---------- Diário do dia ----------
 
 export type DiaryItem = "sono" | "refeicao" | "agua" | "xixi" | "coco" | "fralda" | "banho" | "escovacao" | "passou_mal";
 export type DiaryMeal = "cafe" | "almoco" | "lanche" | "jantar" | "fruta";
 export type DiaryAmount = "tudo" | "bem" | "pouco" | "recusou";
 
 /** Banco real: tabela `diario_config` (1 por aluno). Desligado por padrão. */
+export type DiaryPeriod = "integral" | "normal";
+
 export interface DiarySetting {
   studentId: string;
   enabled: boolean;
   items: DiaryItem[];
+  /** período da criança na escola; configuração antiga sem o campo vale "integral". Banco real: `diario_config.periodo` */
+  period?: DiaryPeriod;
   updatedBy?: string;
   updatedAt?: string;
 }

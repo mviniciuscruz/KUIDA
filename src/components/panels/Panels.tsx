@@ -307,14 +307,14 @@ export function StudentPanel({ klassId, studentId, year, onPick }: { klassId?: s
           </section>
 
           <section className="card-calm p-5" aria-labelledby="pa-diario">
-            <h3 id="pa-diario" className="mb-3 text-lg font-semibold">Diário do integral</h3>
+            <h3 id="pa-diario" className="mb-3 text-lg font-semibold">Diário do dia</h3>
             {panel.diary.on || panel.diary.items > 0 ? (
               <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Stat label="Itens lançados" value={panel.diary.items} />
                 <Stat label="Sono médio por dia" value={panel.diary.averageSleepMinutes === null ? "sem dados" : formatMinutes(panel.diary.averageSleepMinutes)} />
               </dl>
             ) : (
-              <p className="text-sm text-muted-foreground">O diário do integral está desligado para esta criança.</p>
+              <p className="text-sm text-muted-foreground">O diário do dia está desligado para esta criança.</p>
             )}
           </section>
 

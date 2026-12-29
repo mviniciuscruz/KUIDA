@@ -26,6 +26,7 @@ import { ClassEmergencyCards, EmergencyCardView } from "@/components/inclusion/E
 import { canSendClassAudio, getEmergencyCard, getInclusionGoals, guardRecordText } from "@/data/store";
 import { healthCrisisMention } from "@/data/inclusao";
 import { DailyNoteEnvelope } from "@/components/notes/DailyNotes";
+import { WatchCard } from "@/components/watch/DeOlhoHoje";
 import { OfflineSwitch } from "@/components/pedagogy/Pedagogy";
 import { ClassAgreementsBlock } from "@/components/suggestions/Suggestions";
 import { ROUND_TITLE, type RoundDone } from "@/data/rounds";
@@ -219,6 +220,8 @@ function RodadaPage() {
         />
       ) : (
         <>
+          {klass && <WatchCard klassId={klass.id} />}
+
           <div className="mb-5">
             <label htmlFor="rodada-turma" className="mb-1 block text-sm font-medium">
               Turma

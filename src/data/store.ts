@@ -13,12 +13,14 @@ import {
   type AdjustedAction,
   type SuggestionTab,
 } from "./sugestoes";
-import type { SuggestionDiscardReason, DiaryItem } from "./types";
+import type { SuggestionDiscardReason, DiaryItem, DiaryPeriod } from "./types";
 import { classPanel, familiesPanel, panelStudents, studentYearPanel, teacherPanel } from "./paineis";
 import {
   addDiaryEntry,
   canConfigureDiary as canConfigureDiaryRule,
   diaryBoard,
+  diaryOffInClass,
+  enableDiaryForClass,
   diarySettingOf,
   setDiarySetting,
   undoDiaryEntry,
@@ -59,6 +61,7 @@ import {
   withClassAudioDefaults,
   type ClassAudioInput,
 } from "./audio-turma";
+import { ensureWatchList, watchView, withWatchDefaults } from "./deOlhoHoje";
 import { flushOffline, queueOffline, withOfflineDefaults } from "./offline";
 import {
   addHandwritten,
@@ -346,7 +349,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withWatchDefaults(withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -746,7 +749,7 @@ export function visibleStudents(s: AppState): Student[] {
 /** Alertas dos alunos que a pessoa acompanha; os marcados para um só perfil ficam com ele. */
 export function visibleAlerts(s: AppState) {
   const ids = new Set(visibleStudents(s).map((x) => x.id));
-  // "passou mal" no integral é aviso de saúde para a coordenação; a direção também acompanha
+  // "passou mal" no diário é aviso de saúde para a coordenação; a direção também acompanha
   return s.db.alerts.filter((a) => ids.has(a.studentId) && (!a.onlyFor || a.onlyFor === s.role || (a.rule === "passou_mal" && s.role === "direcao")));
 }
 
@@ -2107,7 +2110,7 @@ export const getPanelStudents = (klassId: string | undefined, s: AppState = stat
 /** Banco real: `painel_aluno(aluno, ano)`. */
 export const getStudentYearPanel = (studentId: string, year: number | undefined, s: AppState = state) => studentYearPanel(s.db, panelActor(s), studentId, year, DEMO_TODAY);
 
-// ---------- Diário do integral (regras em diario.ts) ----------
+// ---------- Diário do dia (regras em diario.ts) ----------
 // O dia é o do relógio da demonstração, com a hora real, para a linha do tempo fazer sentido.
 
 function actorFor(module: PermissionModule, s: AppState = state): Actor {
@@ -2127,18 +2130,31 @@ function demoAction<T>(module: PermissionModule, run: (db: DB, actor: Actor, at:
 }
 
 export const canWriteDiary = (s: Access = state) => can("diario", "criar", s);
-/** Interruptor "Diário do integral" na ficha: a matriz e, por baixo, a regra (direção e coordenação). */
+/** Interruptor "Diário do dia" na ficha: a matriz e, por baixo, a regra (direção e coordenação). */
 export const canConfigureDiary = (s: AppState = state) => can("diario", "editar", s) && canConfigureDiaryRule(actorFor("diario", s));
 
-export const getDiaryBoard = (klassId: string | undefined, s: AppState = state) => diaryBoard(s.db, actorFor("diario", s), DEMO_TODAY, klassId);
+export const getDiaryBoard = (klassId: string | undefined, s: AppState = state, period?: DiaryPeriod) => diaryBoard(s.db, actorFor("diario", s), DEMO_TODAY, klassId, period);
+/** Quantas crianças da turma ainda estão com o diário desligado. */
+export const getDiaryOffCount = (klassId: string, s: AppState = state) => diaryOffInClass(s.db, klassId).length;
+
+/** "Ligar para a turma toda": só quem está desligado; devolve quantas crianças foram ligadas. */
+export function enableClassDiary(klassId: string, input: { period: DiaryPeriod; items: DiaryItem[] }) {
+  requireCan("diario", "editar");
+  return demoAction("diario", (db, a, at) => {
+    const ids = enableDiaryForClass(db, a, klassId, input, at);
+    const name = db.classes.find((k) => k.id === klassId)?.name ?? "turma";
+    pushLog(db, `Ligou o Diário do dia para ${ids.length} criança(s) da turma ${name}`);
+    return ids.length;
+  });
+}
 export const getDiarySetting = (studentId: string, s: AppState = state) => diarySettingOf(s.db, studentId);
 
-export function saveDiarySetting(studentId: string, input: { enabled: boolean; items: DiaryItem[] }) {
+export function saveDiarySetting(studentId: string, input: { enabled: boolean; items: DiaryItem[]; period?: DiaryPeriod }) {
   requireCan("diario", "editar");
   return demoAction("diario", (db, a, at) => {
     const out = setDiarySetting(db, a, studentId, input, at);
     const name = db.students.find((x) => x.id === studentId)?.name ?? "um aluno";
-    pushLog(db, `${input.enabled ? "Ligou" : "Desligou"} o Diário do integral de ${name}`);
+    pushLog(db, `${input.enabled ? "Ligou" : "Desligou"} o Diário do dia de ${name}`);
     return out;
   });
 }
@@ -2304,3 +2320,19 @@ export const approvePedagogyItem = (kind: "parecer" | "historia", id: string) =>
 export const returnPedagogyItem = (kind: "parecer" | "historia", id: string, comment: string) => pedAction("aprovar", (db, a, at) => returnPedagogy(db, a, kind, id, comment, at));
 export const releasePedagogyItem = (kind: "parecer" | "historia", id: string) => pedAction("compartilhar", (db, a, at) => releasePedagogy(db, a, kind, id, at));
 export const registerImageConsent = (studentId: string, authorized: boolean) => pedAction("ver", (db, a, at) => setImageConsent(db, a, studentId, authorized, at));
+
+// ---------- "De olho hoje" (regras em deOlhoHoje.ts) ----------
+
+/** Cartão da turma; null para quem não vê (família, psicóloga, professora de outra turma). */
+export const getWatchView = (klassId: string, s: AppState = state) => (s.role === "responsavel" || !can("rodada", "ver", s) ? null : watchView(s.db, currentActor(s), klassId, DEMO_TODAY));
+
+/** Salva a lista do dia das turmas pedidas, se ainda não houver: depois disso ela não muda mais no dia. */
+export function saveWatchLists(klassIds: string[]) {
+  const actor = currentActor(state);
+  const missing = klassIds.filter((id) => {
+    const view = watchView(state.db, actor, id, DEMO_TODAY);
+    return !!view && view.items.length > 0 && !state.db.watchLists.some((l) => l.klassId === id && l.date === view.date);
+  });
+  if (!missing.length || state.role === "responsavel") return;
+  setDb((db) => missing.forEach((id) => ensureWatchList(db, id, DEMO_TODAY, demoNow())));
+}

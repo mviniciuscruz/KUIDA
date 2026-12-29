@@ -260,6 +260,13 @@ function HomeTab({ panel, onTab }: { panel: FamilyPanel; onTab: (t: PortalTab) =
   );
   return (
     <div className="flex flex-col gap-4">
+      {panel.diary && (
+        <section className="card-calm border-primary/40 p-4 sm:p-5" aria-labelledby="como-foi-o-dia">
+          <h2 id="como-foi-o-dia" className="mb-3 text-lg font-semibold text-primary">Como foi o dia</h2>
+          <FamilyDayCard days={panel.diary} firstName={panel.child.firstName} />
+        </section>
+      )}
+
       <section className="rounded-2xl bg-gradient-calm p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Últimos 30 dias</p>
         <p className="mt-1 text-lg font-semibold leading-snug">{home.headline}.</p>
@@ -286,12 +293,6 @@ function HomeTab({ panel, onTab }: { panel: FamilyPanel; onTab: (t: PortalTab) =
       >
         Comparar este mês com o mês anterior
       </button>
-
-      {panel.diary && (
-        <Card title="Como foi o dia">
-          <FamilyDayCard days={panel.diary} firstName={panel.child.firstName} />
-        </Card>
-      )}
 
       <Card title="Próxima reunião" action={more("reunioes", "Ver reuniões")}>
         {home.nextMeeting ? <MeetingCard meeting={home.nextMeeting} compact /> : <Empty>Nenhuma reunião marcada por enquanto.</Empty>}

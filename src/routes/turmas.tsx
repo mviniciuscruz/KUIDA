@@ -106,7 +106,7 @@ function TurmasPage() {
                 {canOpen("/diario", state) && getDiaryBoard(k.id, state).length > 0 && (
                   <Link to="/diario" search={{ turma: k.id }} className="focus-calm inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-primary">
                     <NotebookPen className="size-4" aria-hidden />
-                    Diário do integral
+                    Diário do dia
                   </Link>
                 )}
 

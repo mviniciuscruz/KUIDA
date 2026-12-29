@@ -33,7 +33,7 @@ import {
 } from "./types";
 import { seedInclusion } from "./inclusao";
 import { seedSuggestions } from "./sugestoes";
-import { seedDiary } from "./diario";
+import { seedDiary, seedFamilyDiary } from "./diario";
 import { seedPsy } from "./psico";
 import { seedFamilyTips } from "./portal";
 import { buildFamilyForm } from "./family-form";
@@ -574,6 +574,7 @@ export function buildSeed(): DB {
     diaryEntries: [],
     psyEvaluations: [],
     psyFollowUps: [],
+    watchLists: [],
     classAudios: [],
     classAudioDoubts: [],
     restrictedCases: [],
@@ -605,8 +606,10 @@ export function buildSeed(): DB {
   seedInclusion(db);
   // sugestão semanal: propostas fictícias da semana atual e da anterior, em duas turmas
   seedSuggestions(db);
-  // diário do integral: 3 alunos com o diário ligado e a semana preenchida
+  // diário do dia: 3 alunos com o diário ligado e a semana preenchida
   seedDiary(db);
+  // diário do dia: todas as crianças das contas de família, no integral e no horário normal
+  seedFamilyDiary(db);
   // psicóloga: 4 avaliações resumidas e 2 sugestões de acompanhamento
   seedPsy(db);
   // dicas "Como ajudar em casa" na novidade mais recente de cada filho das contas de família

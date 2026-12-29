@@ -46,8 +46,5 @@
 ## Leva 4 — Pedagógico com prova de origem
 - [x] Campos de experiência, mapa da turma, parecer com origem, mini-histórias, portfólio, autorização de imagem, "Simular sem internet", Central de ajuda, 22 testes, conferido no navegador
 
-## Diário do dia e De olho hoje (pedido em 29/12, ainda não iniciado)
-- [ ] Renomear "Diário do integral" para "Diário do dia"; período integral/normal; "Ligar para a turma toda"; selo e filtro em /diario
-- [ ] Portal: "Como foi o dia" em destaque, hoje primeiro, nos dois períodos; seed e migração dos dados salvos
-- [ ] "De olho hoje": rodízio de 5 por dia (src/data/deOlhoHoje.ts), cartão na tela inicial da professora e na Rodada
-- [ ] Testes, typecheck e conferência em 390 px como professora e família; não publicar
+## Diário do dia e De olho hoje
+- [x] Diário do dia (período, turma toda, selo e filtro, portal em destaque, seed e migração) e De olho hoje (rodízio de 5, cartão na tela inicial e na Rodada), 18 testes, conferido em 390 px

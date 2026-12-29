@@ -139,9 +139,9 @@ describe("Diário do integral", () => {
   const kid = (db: DB) => db.diarySettings.find((s) => s.enabled && s.items.includes("passou_mal"))!;
   const klassOf = (db: DB, studentId: string) => db.students.find((s) => s.id === studentId)!.klassId;
 
-  it("dados de exemplo: 3 alunos com o diário ligado, dias preenchidos e um 'passou mal'", () => {
+  it("dados de exemplo: pelo menos 3 alunos com o diário ligado, dias preenchidos e um 'passou mal'", () => {
     const db = buildSeed();
-    expect(db.diarySettings.filter((s) => s.enabled)).toHaveLength(3);
+    expect(db.diarySettings.filter((s) => s.enabled).length).toBeGreaterThanOrEqual(3);
     expect(new Set(db.diaryEntries.map((e) => e.date)).size).toBeGreaterThanOrEqual(3);
     expect(db.diaryEntries.filter((e) => e.item === "passou_mal")).toHaveLength(1);
     expect(db.alerts.filter((a) => a.rule === SICK_ALERT_RULE)).toHaveLength(1);
@@ -235,8 +235,10 @@ describe("Diário do integral", () => {
     // ligado: aparece o dia, sem o nome de quem lançou
     setDiarySetting(db, COORD, child.studentId, { enabled: true, items: ["xixi", "sono"] }, NOW);
     const diary = familyPanel(db, guardian, child.studentId, NOW).diary!;
-    expect(diary[0]).toMatchObject({ date: "2026-10-09" });
-    expect(diary[0]!.counts.xixi).toBe(1);
+    // hoje vem primeiro, mesmo sem lançamento; depois os dias anteriores
+    expect(diary[0]).toMatchObject({ date: TODAY, isToday: true, timeline: [] });
+    expect(diary[1]).toMatchObject({ date: "2026-10-09" });
+    expect(diary[1]!.counts.xixi).toBe(1);
     expect(JSON.stringify(diary)).not.toContain("Professora Teste");
     // desligou de novo: some
     setDiarySetting(db, COORD, child.studentId, { enabled: false, items: ["xixi"] }, NOW);

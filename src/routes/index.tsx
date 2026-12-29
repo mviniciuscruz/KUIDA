@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { Bell, CheckCheck, HeartHandshake, NotebookPen, Users, ArrowUpRight, Mic, Radar, Settings, GraduationCap, AudioLines, Lock, ClipboardList, MessageCircle, NotebookTabs, FileSignature } from "lucide-react";
 import { QuestionsForYou } from "@/components/classaudio/ClassAudio";
+import { WatchCard } from "@/components/watch/DeOlhoHoje";
 import { NewReportDialog } from "@/components/NewReportDialog";
 import { DailyNotesCard } from "@/components/notes/DailyNotes";
 import { NewTestimonialsShortcut } from "@/components/family/NewTestimonialsShortcut";
@@ -102,6 +103,8 @@ function Index() {
         title="Visão geral"
         description={`Como está o acompanhamento das crianças em ${MONTH_LABEL["2026-10"]} de 2026.`}
       />
+
+      {state.role === "professora" && classes.map((k) => <WatchCard key={k.id} klassId={k.id} />)}
 
       {state.role === "professora" && <DailyNotesCard />}
 

@@ -52,7 +52,7 @@ const NAV = [
   { to: "/audio-turma", label: "Áudio da turma", icon: AudioWaveform },
   { to: "/mapa-turma", label: "Mapa da turma", icon: Grid3x3 },
   { to: "/reunioes", label: "Reuniões com a família", icon: Handshake },
-  { to: "/diario", label: "Diário do integral", icon: NotebookPen },
+  { to: "/diario", label: "Diário do dia", icon: NotebookPen },
   { to: "/sugestoes", label: "Sugestões da semana", icon: Lightbulb },
   { to: "/paineis", label: "Painéis", icon: BarChart3 },
   { to: "/acompanhamento", label: "Acompanhamento psicológico", icon: HandHeart },

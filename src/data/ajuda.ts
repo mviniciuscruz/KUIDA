@@ -20,6 +20,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "de-olho-hoje", group: "Registros", title: "De olho hoje: 5 crianças por dia, em rodízio", forWhom: "Professora",
+    steps: [
+      "No topo da tela inicial e da Rodada, o cartão \"De olho hoje\" traz 5 crianças da turma para observar e registrar naquele dia.",
+      "É um rodízio: vem primeiro quem está há mais tempo sem aparecer. Todas passam por aqui; não há motivo nem ordem de importância.",
+      "Toque em \"Registrar\" para abrir o relato daquela criança. O contador mostra quantas já foram registradas.",
+      "A lista não muda ao longo do dia. Quem faltou volta na próxima lista. É só uma sugestão: você pode registrar qualquer outra criança.",
+    ],
+  },
+  {
+    id: "diario-do-dia", group: "Registros", title: "Diário do dia: integral e horário normal", forWhom: "Coordenação, direção e professora",
+    steps: [
+      "A direção ou a coordenação liga o diário na ficha do aluno e escolhe o período: Integral ou Horário normal.",
+      "O período só sugere os itens (no horário normal: refeição, água e passou mal). Eles continuam editáveis.",
+      "Em \"Diário do dia\", com uma turma escolhida, \"Ligar para a turma toda\" liga só quem está desligado.",
+      "A família vê \"Como foi o dia\" no portal, com o dia de hoje primeiro.",
+    ],
+  },
+  {
     id: "campos-de-experiencia", group: "Pedagógico", title: "Campos de experiência nos registros", forWhom: "Professora e coordenação",
     steps: [
       "Nas turmas da educação infantil, cada registro recebe uma sugestão de campo de experiência pelo texto.",

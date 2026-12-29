@@ -1,4 +1,4 @@
-// Diário do integral — regras puras, sem UI e sem estado global.
+// Diário do dia (integral e horário normal) — regras puras, sem UI e sem estado global.
 // A direção ou a coordenação liga o diário na ficha do aluno e escolhe os itens; a professora
 // e a auxiliar da turma lançam com um toque. "Passou mal" exige observação e avisa a coordenação.
 // A família vê o dia do próprio filho pelo portal (portal.ts → familyPanel), só com o diário ligado.
@@ -6,7 +6,7 @@
 import { DEMO_TODAY } from "./depoimentos";
 import type { Actor } from "./meetings";
 import { reportAuthorName } from "./relatos";
-import type { DB, DiaryAmount, DiaryEntry, DiaryItem, DiaryMeal, DiarySetting, Student } from "./types";
+import type { DB, DiaryAmount, DiaryEntry, DiaryItem, DiaryMeal, DiaryPeriod, DiarySetting, Student } from "./types";
 
 export const DIARY_ITEMS: { id: DiaryItem; label: string; emoji: string; quick: boolean }[] = [
   { id: "sono", label: "Sono", emoji: "😴", quick: false },
@@ -35,10 +35,12 @@ export const SICK_NOTE_MIN = 5;
 export const SICK_NOTE_MAX = 300;
 
 export const DIARY_MSG = {
-  notAllowed: "O diário do integral é lançado pela professora ou auxiliar da turma.",
-  onlyManagers: "Só a direção e a coordenação ligam o diário do integral.",
+  notAllowed: "O diário do dia é lançado pela professora ou auxiliar da turma.",
+  onlyManagers: "Só a direção e a coordenação ligam o diário do dia.",
+  klassNotFound: "Turma não encontrada.",
+  emptyToday: "A escola ainda não registrou nada hoje.",
   studentNotFound: "Aluno não encontrado.",
-  off: "O diário do integral está desligado para esta criança.",
+  off: "O diário do dia está desligado para esta criança.",
   itemOff: "Este item não está ligado para esta criança.",
   noItems: "Escolha pelo menos um item para ligar o diário.",
   sleepTimes: "Informe a hora em que dormiu e a hora em que acordou.",
@@ -77,6 +79,18 @@ export function canUseDiaryOf(db: Pick<DB, "classes">, a: Actor, student: Pick<S
   return !!k && (k.teacherId === a.userId || k.assistantTeacherId === a.userId);
 }
 
+// ---------- período ----------
+
+export const DIARY_PERIODS: DiaryPeriod[] = ["integral", "normal"];
+export const DIARY_PERIOD_LABEL: Record<DiaryPeriod, string> = { integral: "Integral", normal: "Horário normal" };
+const NORMAL_ITEMS: DiaryItem[] = ["refeicao", "agua", "passou_mal"];
+
+/** Configuração antiga, sem o campo, vale "integral". */
+export const diaryPeriodOf = (s: Pick<DiarySetting, "period">): DiaryPeriod => s.period ?? "integral";
+
+/** O período só sugere os itens; eles continuam editáveis. Integral = todos; Horário normal = refeição, água e passou mal. */
+export const suggestedDiaryItems = (period: DiaryPeriod): DiaryItem[] => (period === "normal" ? DIARY_ITEM_IDS.filter((i) => NORMAL_ITEMS.includes(i)) : [...DIARY_ITEM_IDS]);
+
 // ---------- configuração (ficha do aluno) ----------
 
 export function diarySettingOf(db: Pick<DB, "diarySettings">, studentId: string): DiarySetting {
@@ -89,16 +103,36 @@ export const isDiaryOn = (db: Pick<DB, "diarySettings">, studentId: string) => {
 };
 
 /** Banco real: função `diario_configurar(aluno, ligado, itens)` — só direção e coordenação. */
-export function setDiarySetting(db: DiaryDb, a: Actor, studentId: string, input: { enabled: boolean; items: DiaryItem[] }, at: Date): DiarySetting {
+export function setDiarySetting(db: DiaryDb, a: Actor, studentId: string, input: { enabled: boolean; items: DiaryItem[]; period?: DiaryPeriod | undefined }, at: Date): DiarySetting {
   if (!canConfigureDiary(a)) fail(DIARY_MSG.onlyManagers);
   if (!db.students.some((s) => s.id === studentId)) fail(DIARY_MSG.studentNotFound);
   const items = DIARY_ITEM_IDS.filter((i) => input.items.includes(i));
   if (input.enabled && items.length === 0) fail(DIARY_MSG.noItems);
-  const next: DiarySetting = { studentId, enabled: input.enabled, items, updatedBy: reportAuthorName(db, a), updatedAt: `${ymd(at)}T${hm(at)}` };
   const i = db.diarySettings.findIndex((s) => s.studentId === studentId);
+  const period = input.period ?? diaryPeriodOf(db.diarySettings[i] ?? {});
+  const next: DiarySetting = { studentId, enabled: input.enabled, items, period, updatedBy: reportAuthorName(db, a), updatedAt: `${ymd(at)}T${hm(at)}` };
   if (i === -1) db.diarySettings.push(next);
   else db.diarySettings[i] = next;
   return next;
+}
+
+/** Crianças da turma que ainda estão com o diário desligado (as únicas que "Ligar para a turma toda" alcança). */
+export function diaryOffInClass(db: Pick<DB, "students" | "diarySettings">, klassId: string) {
+  return db.students.filter((s) => s.klassId === klassId && !isDiaryOn(db, s.id));
+}
+
+/**
+ * "Ligar para a turma toda": liga só quem está desligado e não altera quem já está ligado.
+ * Mesma permissão de configurar (direção e coordenação). Devolve as crianças ligadas agora.
+ * Banco real: função `diario_ligar_turma(turma, periodo, itens)`.
+ */
+export function enableDiaryForClass(db: DiaryDb, a: Actor, klassId: string, input: { period: DiaryPeriod; items: DiaryItem[] }, at: Date): string[] {
+  if (!canConfigureDiary(a)) fail(DIARY_MSG.onlyManagers);
+  if (!db.classes.some((k) => k.id === klassId)) fail(DIARY_MSG.klassNotFound);
+  if (!DIARY_ITEM_IDS.some((i) => input.items.includes(i))) fail(DIARY_MSG.noItems);
+  const ids = diaryOffInClass(db, klassId).map((s) => s.id);
+  ids.forEach((id) => setDiarySetting(db, a, id, { enabled: true, items: input.items, period: input.period }, at));
+  return ids;
 }
 
 // ---------- o dia ----------
@@ -120,6 +154,9 @@ export interface DiaryDayView {
   sleepMinutes: number;
   meals: { time: string; which: string; amount: string }[];
   timeline: DiaryTimelineRow[];
+  /** só na visão da família: este é o dia de hoje? e quais itens estão ligados */
+  isToday?: boolean;
+  items?: DiaryItem[];
 }
 
 function detailOf(e: DiaryEntry): string {
@@ -153,14 +190,15 @@ export interface DiaryStudentRow {
   klassId: string;
   klassName: string;
   items: DiaryItem[];
+  period: DiaryPeriod;
   day: DiaryDayView;
 }
 
 /** Alunos com o diário ligado que a pessoa atende, por turma e nome. */
-export function diaryBoard(db: DiaryDb, a: Actor, date: string, klassId?: string): DiaryStudentRow[] {
+export function diaryBoard(db: DiaryDb, a: Actor, date: string, klassId?: string, period?: DiaryPeriod): DiaryStudentRow[] {
   const order = new Map(db.classes.map((k, i) => [k.id, i]));
   return db.students
-    .filter((s) => (!klassId || s.klassId === klassId) && isDiaryOn(db, s.id) && canUseDiaryOf(db, a, s))
+    .filter((s) => (!klassId || s.klassId === klassId) && isDiaryOn(db, s.id) && canUseDiaryOf(db, a, s) && (!period || diaryPeriodOf(diarySettingOf(db, s.id)) === period))
     .sort((x, y) => (order.get(x.klassId) ?? 0) - (order.get(y.klassId) ?? 0) || x.name.localeCompare(y.name, "pt-BR"))
     .map((s) => ({
       studentId: s.id,
@@ -168,6 +206,7 @@ export function diaryBoard(db: DiaryDb, a: Actor, date: string, klassId?: string
       klassId: s.klassId,
       klassName: db.classes.find((k) => k.id === s.klassId)?.name ?? "",
       items: diarySettingOf(db, s.id).items,
+      period: diaryPeriodOf(diarySettingOf(db, s.id)),
       day: buildDiaryDay(db, s.id, date),
     }));
 }
@@ -223,7 +262,7 @@ export function addDiaryEntry(db: DiaryDb, a: Actor, studentId: string, input: D
       id: `al-mal-${entry.id}`,
       studentId,
       rule: SICK_ALERT_RULE,
-      reason: `${first(student.name)} passou mal no integral às ${entry.time}: ${entry.note}`,
+      reason: `${first(student.name)} passou mal na escola às ${entry.time}: ${entry.note}`,
       suggestedAction: "Falar com a família hoje e seguir o cartão de emergência, se houver. Em emergência, ligue 192.",
       createdAt: date,
       status: "aberto",
@@ -249,17 +288,19 @@ export function undoDiaryEntry(db: DiaryDb, a: Actor, entryId: string, at: Date)
 // ---------- portal da família ----------
 
 /**
- * "Como foi o dia": os últimos dias com lançamentos, do mais novo para o mais antigo.
- * null = diário desligado (a família não vê nada). Só é chamada por portal.ts, depois de
- * conferir que a criança é do responsável. O nome de quem lançou não vai para a família.
+ * "Como foi o dia": hoje primeiro (mesmo sem lançamento), depois os últimos dias com lançamentos.
+ * Vale para os dois períodos. null = diário desligado (a família não vê nada). Só é chamada por
+ * portal.ts, depois de conferir que a criança é do responsável. O nome de quem lançou não vai
+ * para a família.
  */
 export function familyDiaryDays(db: Pick<DB, "diarySettings" | "diaryEntries">, studentId: string, today: string, max = 5): DiaryDayView[] | null {
   if (!isDiaryOn(db, studentId)) return null;
-  const allowed = new Set(diarySettingOf(db, studentId).items);
-  const days = [...new Set(db.diaryEntries.filter((e) => e.studentId === studentId && e.date <= today).map((e) => e.date))].sort().reverse().slice(0, max);
-  return days.map((date) => {
+  const items = diarySettingOf(db, studentId).items;
+  const allowed = new Set(items);
+  const earlier = [...new Set(db.diaryEntries.filter((e) => e.studentId === studentId && e.date < today).map((e) => e.date))].sort().reverse().slice(0, max);
+  return [today, ...earlier].map((date) => {
     const day = buildDiaryDay({ diaryEntries: db.diaryEntries.filter((e) => allowed.has(e.item)) }, studentId, date);
-    return { ...day, timeline: day.timeline.map((t) => ({ ...t, authorName: "" })) };
+    return { ...day, timeline: day.timeline.map((t) => ({ ...t, authorName: "" })), isToday: date === today, items };
   });
 }
 
@@ -296,7 +337,7 @@ export function seedDiary(db: DB, today: string = DEMO_TODAY): void {
     const student = mates.length ? mates[kid.pos % mates.length] : undefined;
     if (!klass || !student) return;
     const author = db.teachers.find((t) => t.id === klass.teacherId);
-    db.diarySettings.push({ studentId: student.id, enabled: true, items: DIARY_ITEM_IDS.filter((i) => kid.items.includes(i)), updatedBy: db.teachers.find((t) => t.role === "coordenacao")?.name ?? "Coordenação", updatedAt: `${dayBack(12)}T09:00` });
+    db.diarySettings.push({ studentId: student.id, enabled: true, items: DIARY_ITEM_IDS.filter((i) => kid.items.includes(i)), period: "integral", updatedBy: db.teachers.find((t) => t.role === "coordenacao")?.name ?? "Coordenação", updatedAt: `${dayBack(12)}T09:00` });
     const push = (date: string, [time, item, extra]: SeedRow) => {
       if (!kid.items.includes(item)) return;
       db.diaryEntries.push({ id: `dia-seed-${++n}`, studentId: student.id, klassId: klass.id, date, time, item, authorId: author?.id ?? klass.teacherId, authorName: author?.name ?? "Professora", ...extra });
@@ -313,7 +354,7 @@ export function seedDiary(db: DB, today: string = DEMO_TODAY): void {
         id: `al-mal-${entry.id}`,
         studentId: student.id,
         rule: SICK_ALERT_RULE,
-        reason: `${first(student.name)} passou mal no integral às ${entry.time}: ${entry.note ?? ""}`,
+        reason: `${first(student.name)} passou mal na escola às ${entry.time}: ${entry.note ?? ""}`,
         suggestedAction: "Falar com a família hoje e seguir o cartão de emergência, se houver. Em emergência, ligue 192.",
         createdAt: date,
         status: "aberto",
@@ -324,8 +365,52 @@ export function seedDiary(db: DB, today: string = DEMO_TODAY): void {
   });
 }
 
-/** Dados salvos antes deste módulo ganham o diário de exemplo, sem perder o resto. */
+export const DIARY_DATA_VERSION = 2;
+const FAMILY_DEMO_EMAILS = ["familia@demo.kuida", "familia2@demo.kuida", "todos@demo.kuida"];
+const NORMAL_DAY: SeedRow[] = [["09:30", "agua"], ["10:00", "refeicao", meal("lanche", "bem")], ["11:10", "agua"]];
+
+/**
+ * Liga o diário para todas as crianças das contas de família da demonstração (integral e horário
+ * normal, alternando), com lançamentos nos últimos dias letivos e em "hoje". Não mexe em quem já
+ * está ligado nem apaga o que alguém lançou: só acrescenta o que falta, com ids fixos.
+ */
+export function seedFamilyDiary(db: DB, today: string = DEMO_TODAY): void {
+  const [y, m, d] = today.split("-").map(Number);
+  const dayBack = (n: number) => new Date(y ?? 2026, (m ?? 1) - 1, (d ?? 1) - n);
+  const schoolDays = [1, 2, 3, 4, 5, 6, 7].map(dayBack).filter((x) => x.getDay() >= 1 && x.getDay() <= 5).slice(0, 4).map(ymd).reverse();
+  const days = [...schoolDays, today];
+  const childIds = [...new Set(db.people.filter((p) => FAMILY_DEMO_EMAILS.includes(p.email)).flatMap((p) => p.children.map((c) => c.studentId)))];
+  const coord = db.teachers.find((t) => t.role === "coordenacao")?.name ?? "Coordenação";
+  childIds.forEach((studentId, k) => {
+    const student = db.students.find((s) => s.id === studentId);
+    const klass = db.classes.find((c) => c.id === student?.klassId);
+    if (!student || !klass) return;
+    if (!isDiaryOn(db, studentId)) {
+      // a primeira criança fica no integral, a segunda no horário normal, e assim por diante
+      const period: DiaryPeriod = k % 2 === 0 ? "integral" : "normal";
+      db.diarySettings = db.diarySettings.filter((s) => s.studentId !== studentId);
+      db.diarySettings.push({ studentId, enabled: true, items: suggestedDiaryItems(period).filter((i) => i !== "fralda"), period, updatedBy: coord, updatedAt: `${ymd(dayBack(10))}T09:00` });
+    }
+    const setting = diarySettingOf(db, studentId);
+    const author = db.teachers.find((t) => t.id === klass.teacherId);
+    days.forEach((date, i) => {
+      if (db.diaryEntries.some((e) => e.studentId === studentId && e.date === date)) return;
+      const rows = diaryPeriodOf(setting) === "normal" ? NORMAL_DAY : (SEED_DAY[(i + k) % SEED_DAY.length] ?? []);
+      rows.forEach(([time, item, extra], j) => {
+        if (!setting.items.includes(item)) return;
+        db.diaryEntries.push({ id: `dia-fam-${studentId}-${date}-${j}`, studentId, klassId: klass.id, date, time, item, authorId: author?.id ?? klass.teacherId, authorName: author?.name ?? "Professora", ...extra });
+      });
+    });
+  });
+  db.diaryVersion = DIARY_DATA_VERSION;
+}
+
+/**
+ * Dados salvos antes deste módulo ganham o diário de exemplo; os de antes do "Diário do dia"
+ * ganham o diário das contas de família, sem perder o que a pessoa lançou ou configurou.
+ */
 export function withDiaryDefaults(db: DB): DB {
   if (!db.diarySettings || !db.diaryEntries) seedDiary(db);
+  if ((db.diaryVersion ?? 1) < DIARY_DATA_VERSION && db.people?.length) seedFamilyDiary(db);
   return db;
 }

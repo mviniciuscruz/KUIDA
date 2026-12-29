@@ -136,7 +136,7 @@ export const PERMISSION_MODULES: ModuleDef[] = [
     actions: { ver: { roles: [D, C] } },
   },
   {
-    id: "diario", label: "Diário do integral", hint: "Sono, refeição, banheiro e cuidados do dia de quem fica no integral", path: "/diario",
+    id: "diario", label: "Diário do dia", hint: "Sono, refeição, banheiro e cuidados do dia, no integral e no horário normal", path: "/diario",
     actions: {
       ver: { roles: [D, C, P] },
       criar: { roles: [D, C, P], hint: "Lançar e desfazer itens do dia" },
