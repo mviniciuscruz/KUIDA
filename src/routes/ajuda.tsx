@@ -1,13 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/AppShell";
-import { HELP_ARTICLES } from "@/data/ajuda";
+import { HelpCenter } from "@/components/help/Help";
 
 export const Route = createFileRoute("/ajuda")({
   staticData: { sitemap: false },
+  // a aba fica no endereço: ?aba=chamados
+  validateSearch: (search: Record<string, unknown>): { aba?: string } => ({
+    ...(typeof search["aba"] === "string" ? { aba: search["aba"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Central de ajuda — Kuida" },
-      { name: "description", content: "Passo a passo das funções do Kuida: áudio da turma, campos de experiência, mapa da turma, parecer com origem, mini-histórias e uso sem internet." },
+      { name: "description", content: "Passo a passo das funções do Kuida por assunto, assistente de ajuda e chamados de suporte." },
       { name: "robots", content: "noindex" },
       { property: "og:title", content: "Central de ajuda — Kuida" },
       { property: "og:description", content: "Passo a passo das funções do Kuida para a equipe da escola." },
@@ -19,26 +23,12 @@ export const Route = createFileRoute("/ajuda")({
 });
 
 function AjudaPage() {
-  const groups = [...new Set(HELP_ARTICLES.map((a) => a.group))];
+  const { aba } = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Central de ajuda" description="Passo a passo curto de cada função. Toque no título para abrir." />
-      {groups.map((g) => (
-        <section key={g} className="mb-6" aria-label={g}>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{g}</h2>
-          <div className="space-y-2">
-            {HELP_ARTICLES.filter((a) => a.group === g).map((a) => (
-              <details key={a.id} id={a.id} className="card-calm p-4">
-                <summary className="focus-calm cursor-pointer text-base font-semibold">{a.title}</summary>
-                <p className="mt-2 text-xs text-muted-foreground">Para: {a.forWhom}</p>
-                <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
-                  {a.steps.map((s) => <li key={s}>{s}</li>)}
-                </ol>
-              </details>
-            ))}
-          </div>
-        </section>
-      ))}
+      <PageHeader title="Central de ajuda" description="Passo a passo curto de cada função, por assunto. Toque no título para abrir." />
+      <HelpCenter tab={aba === "chamados" ? "chamados" : "artigos"} onTab={(t) => void navigate({ to: ".", search: { aba: t }, replace: true })} />
     </div>
   );
 }

@@ -22,7 +22,7 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="h-auto min-h-11 max-w-[min(70vw,20rem)] gap-2 bg-card px-2 py-1.5 text-left">
+        <Button variant="outline" className="h-auto min-h-11 max-w-[min(44vw,20rem)] gap-2 bg-card px-2 py-1.5 text-left">
           <span
             aria-hidden
             className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"

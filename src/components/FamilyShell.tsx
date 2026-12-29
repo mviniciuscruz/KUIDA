@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HelpButton } from "@/components/help/Help";
 import { KuidaLogo } from "@/components/KuidaLogo";
 import { UserMenu } from "@/components/UserMenu";
 
@@ -11,7 +12,8 @@ export function FamilyShell({ children }: { children: ReactNode }) {
       </div>
       <header className="sticky top-8 z-40 mt-8 flex print:hidden items-center gap-3 border-b border-border bg-card/95 px-4 py-3 backdrop-blur lg:px-8">
         <KuidaLogo size="sm" />
-        <div className="ml-auto">
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+          <HelpButton />
           <UserMenu />
         </div>
       </header>

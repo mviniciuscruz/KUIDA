@@ -45,6 +45,7 @@ import { Route as ConfiguracoesPerguntasDeRecorrenciaRouteImport } from './route
 import { Route as ConfiguracoesPermissoesRouteImport } from './routes/configuracoes.permissoes'
 import { Route as ConfiguracoesTurmasEAlunosRouteImport } from './routes/configuracoes.turmas-e-alunos'
 import { Route as ConfiguracoesUsuariosEPerfisRouteImport } from './routes/configuracoes.usuarios-e-perfis'
+import { Route as FamiliaAjudaRouteImport } from './routes/familia_.ajuda'
 import { Route as FamiliaDossieRouteImport } from './routes/familia_.dossie'
 import { Route as FamiliaParecerRouteImport } from './routes/familia_.parecer'
 import { Route as ParecerIdRouteImport } from './routes/parecer.$id'
@@ -237,6 +238,11 @@ const ConfiguracoesUsuariosEPerfisRoute =
     path: '/usuarios-e-perfis',
     getParentRoute: () => ConfiguracoesRoute,
   } as any)
+const FamiliaAjudaRoute = FamiliaAjudaRouteImport.update({
+  id: '/familia_/ajuda',
+  path: '/familia/ajuda',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FamiliaDossieRoute = FamiliaDossieRouteImport.update({
   id: '/familia_/dossie',
   path: '/familia/dossie',
@@ -302,6 +308,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes/permissoes': typeof ConfiguracoesPermissoesRoute
   '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
   '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
+  '/familia/ajuda': typeof FamiliaAjudaRoute
   '/familia/dossie': typeof FamiliaDossieRoute
   '/familia/parecer': typeof FamiliaParecerRoute
   '/parecer/$id': typeof ParecerIdRoute
@@ -345,6 +352,7 @@ export interface FileRoutesByTo {
   '/configuracoes/permissoes': typeof ConfiguracoesPermissoesRoute
   '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
   '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
+  '/familia/ajuda': typeof FamiliaAjudaRoute
   '/familia/dossie': typeof FamiliaDossieRoute
   '/familia/parecer': typeof FamiliaParecerRoute
   '/parecer/$id': typeof ParecerIdRoute
@@ -390,6 +398,7 @@ export interface FileRoutesById {
   '/configuracoes/permissoes': typeof ConfiguracoesPermissoesRoute
   '/configuracoes/turmas-e-alunos': typeof ConfiguracoesTurmasEAlunosRoute
   '/configuracoes/usuarios-e-perfis': typeof ConfiguracoesUsuariosEPerfisRoute
+  '/familia_/ajuda': typeof FamiliaAjudaRoute
   '/familia_/dossie': typeof FamiliaDossieRoute
   '/familia_/parecer': typeof FamiliaParecerRoute
   '/parecer/$id': typeof ParecerIdRoute
@@ -436,6 +445,7 @@ export interface FileRouteTypes {
     | '/configuracoes/permissoes'
     | '/configuracoes/turmas-e-alunos'
     | '/configuracoes/usuarios-e-perfis'
+    | '/familia/ajuda'
     | '/familia/dossie'
     | '/familia/parecer'
     | '/parecer/$id'
@@ -479,6 +489,7 @@ export interface FileRouteTypes {
     | '/configuracoes/permissoes'
     | '/configuracoes/turmas-e-alunos'
     | '/configuracoes/usuarios-e-perfis'
+    | '/familia/ajuda'
     | '/familia/dossie'
     | '/familia/parecer'
     | '/parecer/$id'
@@ -523,6 +534,7 @@ export interface FileRouteTypes {
     | '/configuracoes/permissoes'
     | '/configuracoes/turmas-e-alunos'
     | '/configuracoes/usuarios-e-perfis'
+    | '/familia_/ajuda'
     | '/familia_/dossie'
     | '/familia_/parecer'
     | '/parecer/$id'
@@ -561,6 +573,7 @@ export interface RootRouteChildren {
   TurmasRoute: typeof TurmasRoute
   AlunosIdRoute: typeof AlunosIdRoute
   AvaliacoesIdRoute: typeof AvaliacoesIdRoute
+  FamiliaAjudaRoute: typeof FamiliaAjudaRoute
   FamiliaDossieRoute: typeof FamiliaDossieRoute
   FamiliaParecerRoute: typeof FamiliaParecerRoute
   ParecerIdRoute: typeof ParecerIdRoute
@@ -825,6 +838,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConfiguracoesUsuariosEPerfisRouteImport
       parentRoute: typeof ConfiguracoesRoute
     }
+    '/familia_/ajuda': {
+      id: '/familia_/ajuda'
+      path: '/familia/ajuda'
+      fullPath: '/familia/ajuda'
+      preLoaderRoute: typeof FamiliaAjudaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/familia_/dossie': {
       id: '/familia_/dossie'
       path: '/familia/dossie'
@@ -925,6 +945,7 @@ const rootRouteChildren: RootRouteChildren = {
   TurmasRoute: TurmasRoute,
   AlunosIdRoute: AlunosIdRoute,
   AvaliacoesIdRoute: AvaliacoesIdRoute,
+  FamiliaAjudaRoute: FamiliaAjudaRoute,
   FamiliaDossieRoute: FamiliaDossieRoute,
   FamiliaParecerRoute: FamiliaParecerRoute,
   ParecerIdRoute: ParecerIdRoute,

@@ -38,6 +38,7 @@ import { SETTINGS_SECTIONS } from "@/components/settings/sections";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { HelpButton } from "@/components/help/Help";
 import { UserMenu } from "@/components/UserMenu";
 import { can, canOpen, getOpenRestrictedCount, getPedagogyQueue, getPendingRecords, getNewFollowUpsCount, getNewSuggestionsCount, overview, useAppState } from "@/data/store";
 import { cn } from "@/lib/utils";
@@ -289,7 +290,8 @@ export function AppShell({ children }: { children: ReactNode }) {
               <KuidaLogo size="sm" />
             </Link>
 
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
+              <HelpButton />
               <UserMenu />
             </div>
           </header>

@@ -62,6 +62,7 @@ import {
   type ClassAudioInput,
 } from "./audio-turma";
 import { ensureWatchList, watchView, withWatchDefaults } from "./deOlhoHoje";
+import { myTickets, openTicket, rateTicket, reopenTicket, replyTicket, simulateSupportReply, teamTickets, withSupportDefaults, type SupportActor, type TicketInput } from "./suporte";
 import { flushOffline, queueOffline, withOfflineDefaults } from "./offline";
 import {
   addHandwritten,
@@ -349,7 +350,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withWatchDefaults(withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved))))))))))))))))));
+      if (saved?.students?.length && saved.familyForm) db = withSupportDefaults(withWatchDefaults(withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))))))));
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -2336,3 +2337,28 @@ export function saveWatchLists(klassIds: string[]) {
   if (!missing.length || state.role === "responsavel") return;
   setDb((db) => missing.forEach((id) => ensureWatchList(db, id, DEMO_TODAY, demoNow())));
 }
+
+// ---------- Ajuda e suporte (regras em suporte.ts) ----------
+
+function supportActor(s: AppState = state): SupportActor {
+  return { personId: s.session?.personId ?? currentActor(s).userId, role: s.role, name: currentUserName(s) };
+}
+
+export const getMyTickets = (s: AppState = state) => myTickets(s.db, supportActor(s), demoNow());
+/** Só a direção recebe algo aqui: os chamados da equipe da escola, nunca os da família. */
+export const getTeamTickets = (s: AppState = state) => teamTickets(s.db, supportActor(s), demoNow());
+
+function supportAction<T>(run: (db: DB, actor: SupportActor, at: Date) => T): T {
+  const actor = supportActor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, actor, demoNow());
+  });
+  return out;
+}
+
+export const openSupportTicket = (input: TicketInput) => supportAction((db, a, at) => openTicket(db, a, input, at));
+export const replySupportTicket = (id: string, text: string) => supportAction((db, a, at) => replyTicket(db, a, id, text, at));
+export const reopenSupportTicket = (id: string, text: string) => supportAction((db, a, at) => reopenTicket(db, a, id, text, at));
+export const rateSupportTicket = (id: string, rating: number, note: string) => supportAction((db, a) => rateTicket(db, a, id, rating, note));
+export const simulateSupport = (id: string) => supportAction((db, a, at) => simulateSupportReply(db, a, id, at));

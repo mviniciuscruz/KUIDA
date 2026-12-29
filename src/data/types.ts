@@ -572,6 +572,58 @@ export interface DB {
   imageConsents: ImageConsent[];
   /** Demonstração de "sem internet"; no aplicativo real isso mora no aparelho, não no banco. */
   offline: OfflineState;
+  /** Chamados de suporte do Kuida. Banco real: `suporte_chamados` (fora do banco da escola). */
+  supportTickets: SupportTicket[];
+}
+
+// ---------- Ajuda e suporte ----------
+
+export type TicketStatus = "novo" | "em_atendimento" | "aguardando_voce" | "resolvido";
+export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
+  novo: "Novo",
+  em_atendimento: "Em atendimento",
+  aguardando_voce: "Aguardando você",
+  resolvido: "Resolvido",
+};
+
+/** Uma fala da conversa com o assistente; a do assistente sempre aponta o artigo de onde veio. */
+export interface SupportChatLine {
+  from: "pessoa" | "assistente";
+  text: string;
+  articleId?: string;
+  articleTitle?: string;
+}
+
+export interface SupportMessage {
+  id: string;
+  from: "pessoa" | "suporte";
+  author: string;
+  text: string;
+  at: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  number: number;
+  ownerId: string;
+  ownerName: string;
+  /** perfil em uso quando abriu */
+  ownerRole: Role;
+  /** de que lado o chamado nasceu: equipe da escola ou família. Nunca se misturam. */
+  audience: "escola" | "familia";
+  subject: string;
+  description: string;
+  /** tela de origem, preenchida sozinha */
+  origin: string;
+  /** assunto que vai direto para uma pessoa (cobrança, LGPD…) */
+  urgentTopic?: string;
+  chat: SupportChatLine[];
+  status: TicketStatus;
+  messages: SupportMessage[];
+  createdAt: string;
+  resolvedAt?: string;
+  rating?: number;
+  ratingNote?: string;
 }
 
 // ---------- Caderno de avaliação (psicóloga escolar) ----------

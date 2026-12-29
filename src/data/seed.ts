@@ -583,6 +583,7 @@ export function buildSeed(): DB {
     productions: [],
     imageConsents: [],
     offline: emptyOffline(),
+    supportTickets: [],
     people: [],
     invites: [],
     familyAccess: [],
