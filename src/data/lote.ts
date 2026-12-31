@@ -44,6 +44,8 @@ export interface TeamBatchRow {
   role: string;
   /** turma em que dá aula, quando o perfil é Professora */
   klassId?: string;
+  /** número fictício de demonstração, para o perfil Psicóloga */
+  crp?: string;
 }
 
 export interface BatchResult {
@@ -79,7 +81,7 @@ export function classGuardianRows(db: DB, a: PeopleActor, klassId: string): Fami
     const links = guardian.filter((l) => l.contactId === id);
     const studentIds = links.map((l) => l.studentId);
     const email = normalizeEmail(c.email ?? "");
-    if (email && hasFamilyAccess(db, email, studentIds)) return [];
+    if (!email || hasFamilyAccess(db, email, studentIds)) return [];
     return [{
       id: `t-${id}`,
       name: c.name,
@@ -165,7 +167,7 @@ export function sendTeamBatch(db: DB, a: PeopleActor, rows: TeamBatchRow[], at: 
     if (existing?.active && existing.roles.includes(role)) return { ...base, status: "ja_tem_acesso" };
     if (pendingInvite(db, email)) return { ...base, status: "ja_convidado" };
     try {
-      invitePerson(db, a, { name: r.name, email, ...phoneOf(r.phone), roles: [role], klassIds: r.klassId ? [r.klassId] : [], children: [], ...(role === "psicologa" ? { crp: "" } : {}) }, at);
+      invitePerson(db, a, { name: r.name, email, ...phoneOf(r.phone), roles: [role], klassIds: r.klassId ? [r.klassId] : [], children: [], ...(role === "psicologa" ? { crp: r.crp?.trim() || "06/000000" } : {}) }, at);
       return { ...base, status: "enviado" };
     } catch (e) {
       return { ...base, status: "erro", detail: message(e) };

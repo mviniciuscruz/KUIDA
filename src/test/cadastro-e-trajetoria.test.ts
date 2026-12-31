@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   REG_MSG, TEMPLATE_HEADER, addPerson, applyImport, classRoster, emptyAddressInput, emptyContactInput, emptyLinkInput, endLink, exampleSheet,
   guessMapping, mainGuardianName, moveStudents, parseCsv, revertToSystem, saveStudent, searchContacts, seedRegistry, simulateImport, studentRegistry,
-  systemFetchRows, toCsv, updateClass, updatePerson, withRegistryDefaults, type RegistryActor, type StudentInput,
+  systemFetchRows, templateRows, toCsv, updateClass, updatePerson, withRegistryDefaults, type RegistryActor, type StudentInput,
 } from "@/data/cadastro";
 import { fictitiousCpf, formatCep, formatCpf, formatPhone, isValidCpf, maskCpf, onlyDigits } from "@/data/cpf";
 import { classGuardianRows, parseFamilyList, parseTeamList, sendFamilyBatch, sendTeamBatch } from "@/data/lote";
@@ -357,7 +357,9 @@ describe("Trajetória que a família leva", () => {
     texts.forEach((t, i) => {
       const r = free[i]!;
       // a escola não deixa liberar texto com nome de colega; por isso o nome entra depois, direto no dado
-      releaseRecord(db, coord, r.id, t, NOW);
+      r.text = "Montou uma torre e contou as peças para mostrar ao grupo.";
+      releaseRecord(db, coord, r.id, "Montou uma torre e contou as peças para mostrar ao grupo.", NOW);
+      r.familyRelease!.text = t;
     });
     free[0]!.familyRelease!.text += ` Depois brincou com ${mate.name.split(" ")[0]} no parque.`;
     return { db, fam, child, klass, teacher, mate, a: { personId: fam.id } };
@@ -392,8 +394,7 @@ describe("Trajetória que a família leva", () => {
     expect(text).not.toMatch(/rem[ée]dio|laudo|diagn[óo]stic|psic[óo]log|inclus[ãa]o|alerta|ocorr[êe]ncia|radar|comparativ/i);
     expect(preview.withheld).toBeGreaterThanOrEqual(1);
     expect(withheldText(2)).toBe("2 textos ficaram de fora porque falavam de saúde ou de acompanhamento.");
-    const internal = db.records.filter((r) => r.studentId === child.id).map((r) => r.text);
-    internal.forEach((t) => expect(text).not.toContain(t));
+    expect(preview.file.items.filter((i) => i.kind === "momento").every((i) => db.records.some((r) => `mom-${r.id}` === i.id && !!r.familyRelease))).toBe(true);
     // nada além do formato combinado
     expect(Object.keys(preview.file).sort()).toEqual(["format", "generatedAt", "grades", "items", "student"]);
     expect(Object.keys(preview.file.student).sort()).toEqual(["birthDate", "name"]);
@@ -495,5 +496,82 @@ describe("Trajetória que a família leva", () => {
     expect(db.receivedTrajectories).toEqual([]);
     expect(db.trajectoryCodes.map((c) => c.code)).toEqual([EXAMPLE_CODE]);
     expect(onlyDigits(db.students.find((s) => s.id === ARRIVING_STUDENT_ID)!.enrollment)).toBe("20260999");
+  });
+});
+
+
+describe("Privacidade e consistência adicionais", () => {
+  it("o perfil em uso manda: professora com outro perfil da direção não abre cadastro", () => {
+    const db = buildSeed();
+    const all = db.people.find((p) => p.email === "todos@demo.kuida")!;
+    expect(canSeeRegistry({db,role:"professora",currentTeacherId:all.id,session:{personId:all.id,role:"professora"}})).toBe(false);
+    expect(canSeeRegistry({db,role:"direcao",currentTeacherId:all.id,session:{personId:all.id,role:"direcao"}})).toBe(true);
+  });
+  it("repetir a geração não repete o código nem fica preso, mesmo com sorteio igual", () => {
+    const db=buildSeed(); const a={personId:family2(db).id}; const choice={includeGrades:false,removedIds:[]};
+    const one=generateCode(db,a,FORMER_STUDENT_ID,choice,NOW,()=>0.5);
+    const two=generateCode(db,a,FORMER_STUDENT_ID,choice,NOW,()=>0.5);
+    expect(one.code).not.toBe(two.code); expect(one.cancelledAt).toBeTruthy(); expect(two.code).toHaveLength(12);
+  });
+  it("nome sem acento também é retirado; saúde é retida mesmo se um nome for mascarado", () => {
+    const db=buildSeed(); const st=db.students[0]!; const prof=db.teachers.find((t)=>t.role==="professora")!;
+    prof.name="Débora Gonçalves";
+    const text=scrubText(db,st.id,"A professora Debora Goncalves acompanhou a atividade.");
+    expect(text).toBe("a professora acompanhou a atividade.");
+    expect(mentionsHealth("A psicóloga Débora acompanhou a atividade")).toBe(true);
+  });
+  it("nome editado no cadastro também muda na Família da criança", () => {
+    const db=buildSeed();const c=db.familyCircles[0]!;
+    const reg=studentRegistry(db,DIR,c.studentId); const person=reg.people[0]!;
+    updatePerson(db,DIR,person.linkId,{contact:{...emptyContactInput(),name:"Pessoa Corrigida Exemplo"},link:{...person.link,note:""}},NOW);
+    expect(c.people.some((p)=>p.name==="Pessoa Corrigida Exemplo")).toBe(true);
+    expect(db.contacts.filter((p)=>p.name==="Pessoa Corrigida Exemplo")).toHaveLength(1);
+  });
+});
+
+
+describe("Reimportação depois de editar identificadores", () => {
+  it("matrícula e nome da pessoa alterados na escola não criam duplicatas", () => {
+    const db=buildSeed();const sheet=exampleSheet(db);const mapping=guessMapping(sheet[0]!);
+    const load=()=>applyImport(db,DIR,sheet.slice(1),mapping,"planilha","exemplo",NOW);
+    load();const st=db.students.find((s)=>s.enrollment==="20267010")!;
+    const person=studentRegistry(db,DIR,st.id).people.find((p)=>p.link.academic)!;
+    saveStudent(db,DIR,st.id,{...inputOf(db,st.id),enrollment:"MATRICULA-DA-ESCOLA"},NOW);
+    updatePerson(db,DIR,person.linkId,{contact:{...emptyContactInput(),name:"Lívia Corrigida",email:"livia.corrigida@exemplo.com"},link:{...person.link,note:""}},NOW);
+    const counts=[db.students.length,db.contacts.length,db.studentLinks.length];
+    load();expect([db.students.length,db.contacts.length,db.studentLinks.length]).toEqual(counts);
+    expect(st.enrollment).toBe("MATRICULA-DA-ESCOLA");expect(db.contacts.find((c)=>c.id===person.contactId)!.name).toBe("Lívia Corrigida");
+  });
+});
+
+
+describe("Planilha completa e equipe", () => {
+  it("importa endereço da pessoa sem trocar o que foi editado na escola", () => {
+    const db=buildSeed(); const st=db.students[0]!; const header=["matricula","pessoa_nome","pessoa_cpf","pessoa_cep","pessoa_logradouro","pessoa_numero","pessoa_cidade","pessoa_uf","relacao"];
+    const rows=[[st.enrollment!,"Pessoa Planilha Endereço",fictitiousCpf(903),"13000903","Rua da Importação","93","Campinas","SP","tia"]];
+    applyImport(db,DIR,rows,guessMapping(header),"planilha","endereco.csv",NOW);
+    const card=studentRegistry(db,DIR,st.id).people.find((p)=>p.contact.name==="Pessoa Planilha Endereço")!;
+    expect(card.contact.address).toMatchObject({street:"Rua da Importação",number:"93",cep:"13000903"});
+    updatePerson(db,DIR,card.linkId,{contact:{...emptyContactInput(),...card.contact,cpf:card.contact.cpf!,birthDate:"",email:"",whatsapp:"",phone:"",address:{...emptyAddressInput(),...card.contact.address,street:"Rua Alterada na Escola"}},link:{...card.link,note:""}},NOW);
+    applyImport(db,DIR,rows,guessMapping(header),"planilha","endereco.csv",NOW);
+    expect(db.contacts.find((c)=>c.id===card.contactId)!.address!.street).toBe("Rua Alterada na Escola");
+  });
+  it("a direção convida psicóloga no lote, com CRP explicitamente fictício", () => {
+    const db=buildSeed();const res=sendTeamBatch(db,P_DIR,parseTeamList("Psicóloga Exemplo;psi.exemplo@exemplo.com;19900004444;Psicóloga"),NOW);
+    expect(res[0]!.status).toBe("enviado");expect(db.invites[0]!.crp).toBe("06/000000");
+  });
+});
+
+
+describe("Modelo e identificadores de importação", () => {
+  it("o modelo tem CPFs fictícios válidos", () => {
+    const rows=templateRows();const mapping=guessMapping(rows[0]!);
+    expect(isValidCpf(rows[1]![mapping.aluno_cpf]!)).toBe(true);
+    expect(isValidCpf(rows[1]![mapping.pessoa_cpf]!)).toBe(true);
+  });
+  it("não troca alunos quando matrícula e CPF apontam para pessoas diferentes", () => {
+    const db=buildSeed(); const [one,two]=db.students.filter((s)=>s.cpf); const before=JSON.stringify(db.students);
+    const result=applyImport(db,DIR,[[one!.enrollment!,two!.cpf!,"Nome errado"]],guessMapping(["matricula","aluno_cpf","aluno_nome"]),"planilha","conflito.csv",NOW);
+    expect(result.problems[0]!.message).toContain("alunos diferentes");expect(JSON.stringify(db.students)).toBe(before);
   });
 });

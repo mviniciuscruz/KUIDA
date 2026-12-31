@@ -42,6 +42,8 @@ const p2 = (n: number) => String(n).padStart(2, "0");
 const stamp = (d: Date) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const ACCENTS: Record<string,string> = {a:"[aáàâãä]",e:"[eéèêë]",i:"[iíìîï]",o:"[oóòôõö]",u:"[uúùûü]",c:"[cç]"};
+const nameRx = (name: string) => [...plain(name)].map((ch) => ACCENTS[ch] ?? esc(ch)).join("");
 
 // ---------- limpeza do texto ----------
 
@@ -66,9 +68,9 @@ function replaceName(text: string, name: string, by: string, prefix?: RegExp): s
   const variants = [name.trim(), ...(parts.length > 2 ? [`${first} ${parts[parts.length - 1]}`, `${first} ${parts[1]}`] : []), first.length >= 3 ? first : ""].filter(Boolean);
   let out = text;
   variants.forEach((v) => {
-    const core = `${esc(v)}(?![\\p{L}\\p{N}])`;
+    const core = `${nameRx(v)}(?![\\p{L}\\p{N}])`;
     if (prefix) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${prefix.source}\\s+${core}`, "giu"), by);
-    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${core}`, "gu"), by);
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${core}`, "giu"), by);
   });
   return out;
 }
@@ -78,9 +80,9 @@ export function scrubText(db: NamesDb, studentId: string, text: string): string 
   const me = db.students.find((s) => s.id === studentId);
   const myFirst = plain(me?.name.split(" ")[0] ?? "");
   let out = text;
-  if (db.school.name) out = out.replace(new RegExp(esc(db.school.name), "giu"), "a escola");
+  if (db.school.name) out = out.replace(new RegExp(nameRx(db.school.name), "giu"), "a escola");
   db.classes.forEach((k) => {
-    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:d?a|n?a)\\s+)?(?:turma\\s+(?:d[oa]\\s+)?)?${esc(k.name)}(?![\\p{L}\\p{N}])`, "giu"), "a turma");
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])(?:(?:d?a|n?a)\\s+)?(?:turma\\s+(?:d[oa]\\s+)?)?${nameRx(k.name)}(?![\\p{L}\\p{N}])`, "giu"), "a turma");
   });
   const TEACHER_PREFIX = /(?:(?:a|à)\s+)?(?:professora|professor|prof\.?|profe|tia|tio)/;
   const STAFF_PREFIX = /(?:(?:a|o)\s+)?(?:coordenadora|coordenador|diretora|diretor|psicóloga|psicólogo|orientadora|secretária)/;
@@ -88,14 +90,21 @@ export function scrubText(db: NamesDb, studentId: string, text: string): string 
     out = t.role === "professora" ? replaceName(out, t.name, "a professora", TEACHER_PREFIX) : replaceName(out, t.name, "a escola", STAFF_PREFIX);
   });
   out = replaceName(out, db.psychologist.name, "a escola", STAFF_PREFIX);
+  // O portal pode ter mascarado um primeiro nome que também é de aluno. Ainda assim os
+  // sobrenomes da equipe não viajam: tiramos cada parte restante do nome.
+  [...db.teachers, db.psychologist].forEach((t) => {
+    t.name.split(/\s+/).filter((w) => w.length >= 3 && !["dos", "das"].includes(plain(w))).forEach((w) => {
+      out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${nameRx(w)}(?![\\p{L}\\p{N}])`, "giu"), t === db.psychologist || ("role" in t && t.role !== "professora") ? "a escola" : "a professora");
+    });
+  });
   db.students.forEach((s) => {
     if (s.id === studentId) return;
     // colega com o mesmo primeiro nome: só o nome completo é trocado, para não apagar o do próprio aluno
-    if (plain(s.name.split(" ")[0] ?? "") === myFirst) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${esc(s.name)}(?![\\p{L}\\p{N}])`, "gu"), "colega");
+    if (plain(s.name.split(" ")[0] ?? "") === myFirst) out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${nameRx(s.name)}(?![\\p{L}\\p{N}])`, "gu"), "colega");
     else out = replaceName(out, s.name, "colega");
     if (s.nickname && plain(s.nickname) !== myFirst) out = replaceName(out, s.nickname, "colega");
   });
-  return out.replace(/\ba a (professora|escola|turma)\b/gi, "a $1").replace(/\s{2,}/g, " ").trim();
+  return out.replace(/a professora(?:\s+(?:um colega|a professora))+/gi, "a professora").replace(/(?:do|da) a escola/gi, "da escola").replace(/\ba a (professora|escola|turma)\b/gi, "a $1").replace(/\s{2,}/g, " ").trim();
 }
 
 // ---------- montar ----------
@@ -132,7 +141,7 @@ function build(db: DB, a: FamilyActor, studentId: string, at: Date): TrajectoryP
   const items: TrajectoryItem[] = [];
   const add = (item: TrajectoryItem) => {
     const text = scrubText(db, studentId, item.text);
-    if (mentionsHealth(text) || mentionsHealth(item.area)) withheld += 1;
+    if (mentionsHealth(item.text) || mentionsHealth(text) || mentionsHealth(item.area)) withheld += 1;
     else items.push({ ...item, text });
   };
   panel.news.forEach((n) => add({ id: `mom-${n.id}`, kind: "momento", date: n.date, area: n.track, text: n.text }));
@@ -216,8 +225,15 @@ export function generateCode(db: DB, a: FamilyActor, studentId: string, choices:
     if (c.personId === a.personId && c.studentId === studentId && isLive(c, now)) c.cancelledAt = now;
   });
   let code = "";
+  let tries = 0;
   do {
+    tries += 1;
     code = Array.from({ length: CODE_LENGTH }, () => ALPHABET[Math.floor(random() * ALPHABET.length) % ALPHABET.length]).join("");
+    if (tries > 1) {
+      let n = db.trajectoryCodes.length + tries;
+      const suffix = Array.from({length:4}, () => { const ch=ALPHABET[n % ALPHABET.length]; n=Math.floor(n/ALPHABET.length); return ch; }).join("");
+      code = code.slice(0,8) + suffix;
+    }
   } while (db.trajectoryCodes.some((c) => c.code === code));
   const expires = new Date(at.getTime());
   expires.setDate(expires.getDate() + CODE_DAYS);

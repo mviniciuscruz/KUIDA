@@ -1351,6 +1351,8 @@ export const COMMEMORATIVE_LABEL: Record<CommemorativeDatesPref, string> = {
 /** Banco real: tabela `familia_pessoas` (várias por aluno). */
 export interface FamilyPerson {
   id: string;
+  /** mesma pessoa do cadastro; a família continua vendo só nome/contatos */
+  contactId?: string;
   name: string;
   /** como a criança chama a pessoa: "mamãe", "mãe Renata", "vovó", "tio Beto" */
   howChildCalls: string;

@@ -2377,10 +2377,10 @@ export const simulateSupport = (id: string) => supportAction((db, a, at) => simu
 // Só direção e coordenação: regra fixa, fora da matriz, porque aqui ficam CPF, endereço e
 // responsável financeiro.
 
-export const canSeeRegistry = (s: AppState = state) => s.role !== "responsavel" && activeRoles(s).some(canManageRegistry);
+export const canSeeRegistry = (s: AppState = state) => canManageRegistry(s.role);
 
 function registryActor(s: AppState = state): RegistryActor {
-  const role = s.role === "responsavel" ? s.role : (activeRoles(s).find(canManageRegistry) ?? s.role);
+  const role = s.role;
   return { role, name: currentUserName(s) };
 }
 
@@ -2412,9 +2412,9 @@ export const simulateRegistryImport = (rows: string[][], mapping: ImportMapping,
 export const applyRegistryImport = (rows: string[][], mapping: ImportMapping, source: "planilha" | "sistema", label: string) =>
   registryAction((db, a, at) => applyImport(db, a, rows, mapping, source, label, at));
 
-export const getClassGuardianRows = (klassId: string, s: AppState = state) => classGuardianRows(s.db, peopleActor(s), klassId);
-export const sendFamilyInvites = (rows: FamilyBatchRow[]) => peopleAction((db, a, at) => sendFamilyBatch(db, a, rows, at));
-export const sendTeamInvites = (rows: TeamBatchRow[]) => peopleAction((db, a, at) => sendTeamBatch(db, a, rows, at));
+export const getClassGuardianRows = (klassId: string, s: AppState = state) => classGuardianRows(s.db, {personId:s.session?.personId ?? "",role:s.role}, klassId);
+export const sendFamilyInvites = (rows: FamilyBatchRow[]) => registryAction((db, a, at) => sendFamilyBatch(db, {personId:state.session?.personId ?? "",role:a.role}, rows, at));
+export const sendTeamInvites = (rows: TeamBatchRow[]) => registryAction((db, a, at) => sendTeamBatch(db, {personId:state.session?.personId ?? "",role:a.role}, rows, at));
 
 // ---------- Trajetória (regras em trajetoria.ts) ----------
 // Só a família gera; a escola só recebe, com o código.

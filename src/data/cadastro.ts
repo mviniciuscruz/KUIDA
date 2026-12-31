@@ -6,7 +6,7 @@
 // Banco real: `alunos`, `pessoas_do_aluno`, `aluno_pessoas`, `importacoes_cadastro`, com RLS
 // só para direção e coordenação e as funções `cadastro_*` espelhando as daqui.
 import { dateToIso, fictitiousCpf, isValidCep, isValidCpf, isValidEmail, isValidPhone, onlyDigits } from "./cpf";
-import { pickupBlocked, registrySourceRows } from "./familia";
+import { attachRegistryPerson, pickupBlocked, registrySourceRows, syncFamilyRegistry } from "./familia";
 import type { Address, Contact, DB, ImportRun, ImportSummary, Klass, LinkFlag, Role, Student, StudentLink } from "./types";
 import { LINK_FLAGS } from "./types";
 
@@ -128,10 +128,10 @@ const LINK_KEYS = ["relation", "note", ...LINK_FLAGS] as const;
 const activeLinks = (db: Pick<DB, "studentLinks">, studentId: string) => db.studentLinks.filter((l) => l.studentId === studentId && !l.endedAt);
 const contactOf = (db: Pick<DB, "contacts">, id: string) => db.contacts.find((c) => c.id === id);
 
-/** O responsável que as outras telas mostram: acadêmico, senão legal, senão financeiro. */
+/** O responsável que as outras telas mostram: acadêmico, senão legal. */
 export function mainGuardianName(db: Pick<DB, "contacts" | "studentLinks">, studentId: string): string | null {
   const links = activeLinks(db, studentId);
-  const pick = links.find((l) => l.academic) ?? links.find((l) => l.legal) ?? links.find((l) => l.financial);
+  const pick = links.find((l) => l.academic) ?? links.find((l) => l.legal);
   return (pick && contactOf(db, pick.contactId)?.name) || null;
 }
 
@@ -139,7 +139,8 @@ export function mainGuardianName(db: Pick<DB, "contacts" | "studentLinks">, stud
 function syncGuardian(db: DB, studentId: string) {
   const st = db.students.find((s) => s.id === studentId);
   const name = mainGuardianName(db, studentId);
-  if (st && name) st.guardianName = name;
+  if (st) st.guardianName = name ?? "Responsável não cadastrado";
+  syncFamilyRegistry(db, studentId);
 }
 
 // ---------- turmas ----------
@@ -474,9 +475,9 @@ export function addPerson(db: DB, a: RegistryActor, studentId: string, input: { 
     const values = contactValues(db, input.contact ?? emptyContactInput());
     contact = { id: `ct-${at.getTime()}-${db.contacts.length + 1}`, name: values["name"]! };
     Object.entries(values).forEach(([k, v]) => setField(contact as unknown as Entity, k, v));
-    db.contacts.push(contact);
   }
   const values = linkValues(db, studentId, contact.name, input.link);
+  if (!input.contactId) db.contacts.push(contact);
   const link = { id: `lk-${at.getTime()}-${db.studentLinks.length + 1}`, studentId, contactId: contact.id, relation: "" } as StudentLink;
   Object.entries(values).forEach(([k, v]) => setField(link as unknown as Entity, k, v));
   db.studentLinks.push(link);
@@ -561,6 +562,13 @@ export const IMPORT_COLUMNS = [
   { key: "recebe_comunicados", label: "Recebe comunicados", aliases: ["recebe comunicados", "comunicados"] },
   { key: "emergencia", label: "Contato de emergência", aliases: ["emergencia", "contato de emergencia"] },
   { key: "observacao", label: "Observação", aliases: ["observacao", "obs"] },
+  { key: "pessoa_cep", label: "CEP da pessoa", aliases: ["pessoa cep", "cep da pessoa", "cep do responsavel"] },
+  { key: "pessoa_logradouro", label: "Rua da pessoa", aliases: ["pessoa logradouro", "rua da pessoa", "endereco do responsavel"] },
+  { key: "pessoa_numero", label: "Número da pessoa", aliases: ["pessoa numero", "numero da pessoa"] },
+  { key: "pessoa_complemento", label: "Complemento da pessoa", aliases: ["pessoa complemento", "complemento da pessoa"] },
+  { key: "pessoa_bairro", label: "Bairro da pessoa", aliases: ["pessoa bairro", "bairro da pessoa"] },
+  { key: "pessoa_cidade", label: "Cidade da pessoa", aliases: ["pessoa cidade", "cidade da pessoa"] },
+  { key: "pessoa_uf", label: "UF da pessoa", aliases: ["pessoa uf", "uf da pessoa"] },
 ] as const;
 export type ImportKey = (typeof IMPORT_COLUMNS)[number]["key"];
 /** coluna da planilha (índice) de cada campo; -1 = não usar */
@@ -612,7 +620,7 @@ export const TEMPLATE_HEADER: string[] = IMPORT_COLUMNS.map((c) => c.key);
 /** Modelo para baixar: o título das colunas e uma linha de exemplo fictícia. */
 export const templateRows = (): string[][] => [
   TEMPLATE_HEADER,
-  ["20269001", "Aluno Exemplo da Silva", "000.000.901-51", "12/04/2019", "Infantil 4", "", "", "13000-001", "Rua do Exemplo", "100", "", "Centro", "Campinas", "SP", "Pessoa Exemplo da Silva", "000.000.902-32", "", "pessoa.exemplo@exemplo.com", "(19) 90000-9001", "", "mãe", "sim", "sim", "sim", "sim", "sim", "sim", ""],
+  ["20269001", "Aluno Exemplo da Silva", fictitiousCpf(901), "12/04/2019", "Infantil 4", "", "", "13000-001", "Rua do Exemplo", "100", "", "Centro", "Campinas", "SP", "Pessoa Exemplo da Silva", fictitiousCpf(902), "", "pessoa.exemplo@exemplo.com", "(19) 90000-9001", "", "mãe", "sim", "sim", "sim", "sim", "sim", "sim", ""],
 ];
 
 export interface ImportProblem {
@@ -644,7 +652,13 @@ function runImport(db: DB, rows: string[][], mapping: ImportMapping, seq: number
     let studentCpf = onlyDigits(get("aluno_cpf"));
     if (studentCpf && !isValidCpf(studentCpf)) { bad(line, "CPF do aluno inválido: ficou de fora."); studentCpf = ""; }
     if (!enrollment && !studentCpf) { bad(line, "Sem matrícula e sem CPF do aluno: a linha não foi usada."); return; }
-    let st = (enrollment && db.students.find((s) => s.enrollment === enrollment)) || (studentCpf && db.students.find((s) => s.cpf === studentCpf)) || undefined;
+    const byEnrollment = enrollment ? db.students.find((s) => s.enrollment === enrollment || s.systemData?.["enrollment"] === enrollment) : undefined;
+    const byCpf = studentCpf ? db.students.find((s) => s.cpf === studentCpf || s.systemData?.["cpf"] === studentCpf) : undefined;
+    if (byEnrollment && byCpf && byEnrollment.id !== byCpf.id) {
+      bad(line, "Matrícula e CPF apontam para alunos diferentes: a linha não foi usada.");
+      return;
+    }
+    let st = byEnrollment ?? byCpf;
     const klassName = get("turma");
     const klass = klassName ? db.classes.find((k) => plainText(k.name) === plainText(klassName)) : undefined;
     if (klassName && !klass) bad(line, `Turma "${klassName}" não encontrada.`);
@@ -688,9 +702,9 @@ function runImport(db: DB, rows: string[][], mapping: ImportMapping, seq: number
     }
     const ofStudent = db.studentLinks.filter((l) => l.studentId === st!.id).map((l) => l.contactId);
     let contact =
-      (personCpf && db.contacts.find((c) => c.cpf === personCpf)) ||
-      (personEmail && db.contacts.find((c) => c.email === personEmail && plainText(c.name) === plainText(personName))) ||
-      db.contacts.find((c) => ofStudent.includes(c.id) && plainText(c.name) === plainText(personName)) ||
+      (personCpf && db.contacts.find((c) => c.cpf === personCpf || c.systemData?.["cpf"] === personCpf)) ||
+      (personEmail && db.contacts.find((c) => (c.email === personEmail || c.systemData?.["email"] === personEmail) && (plainText(c.name) === plainText(personName) || plainText(c.systemData?.["name"] ?? "") === plainText(personName)))) ||
+      db.contacts.find((c) => ofStudent.includes(c.id) && (plainText(c.name) === plainText(personName) || plainText(c.systemData?.["name"] ?? "") === plainText(personName))) ||
       undefined;
     if (!contact) {
       contact = { id: `ct-imp-${seq}-${db.contacts.length + 1}`, name: personName };
@@ -698,7 +712,13 @@ function runImport(db: DB, rows: string[][], mapping: ImportMapping, seq: number
       created.contacts.add(contact.id);
     }
     const cTally = { changed: false, kept: 0 };
-    importFields(contact as unknown as Entity, { name: personName, cpf: personCpf, birthDate: personBirth, email: personEmail, whatsapp: onlyDigits(get("pessoa_whatsapp")), phone: onlyDigits(get("pessoa_telefone")) }, cTally);
+    let personCep = onlyDigits(get("pessoa_cep"));
+    if (personCep && !isValidCep(personCep)) { bad(line, "CEP da pessoa inválido: ficou de fora."); personCep = ""; }
+    importFields(contact as unknown as Entity, {
+      name: personName, cpf: personCpf, birthDate: personBirth, email: personEmail, whatsapp: onlyDigits(get("pessoa_whatsapp")), phone: onlyDigits(get("pessoa_telefone")),
+      "address.cep": personCep, "address.street": get("pessoa_logradouro"), "address.number": get("pessoa_numero"), "address.complement": get("pessoa_complemento"),
+      "address.district": get("pessoa_bairro"), "address.city": get("pessoa_cidade"), "address.state": get("pessoa_uf").toUpperCase().slice(0,2),
+    }, cTally);
     summary.keptSchoolEdits += cTally.kept;
     if (cTally.changed && !created.contacts.has(contact.id)) touched.contacts.add(contact.id);
 
@@ -718,6 +738,7 @@ function runImport(db: DB, rows: string[][], mapping: ImportMapping, seq: number
       financial: flag("financeiro"), academic: flag("academico"), legal: flag("legal"), canPickUp: flag("pode_buscar", blocked),
       receivesCommunications: flag("recebe_comunicados"), emergency: flag("emergencia"),
     }, lTally);
+    if (blocked) link.canPickUp = false;
     summary.keptSchoolEdits += lTally.kept;
     if (lTally.changed && !created.links.has(link.id)) touched.links.add(link.id);
     syncGuardian(db, st.id);
@@ -817,7 +838,7 @@ export function seedRegistry(db: DB) {
   db.students.forEach((st, i) => {
     st.enrollment = st.enrollment ?? `2026${String(i + 1).padStart(4, "0")}`;
     // cadastros incompletos de propósito: a cada 9 alunos, um sem CPF; a cada 11, um sem endereço
-    if (i % 9 !== 4) st.cpf = st.cpf ?? cpfText(1000 + i);
+    if (i % 9 !== 4) st.cpf = st.cpf ?? cpfText(500 + i);
     if (i % 11 !== 6) st.address = st.address ?? address(i);
     if (i % 5 === 0) st.phone = st.phone ?? `199000${String(1000 + i)}`;
 
@@ -855,6 +876,7 @@ export function seedRegistry(db: DB) {
         db.contacts.push(contact);
         byKey.set(key, contact);
       }
+      attachRegistryPerson(db, st.id, p.name, contact.id);
       const blocked = pickupBlocked(db, st.id, { name: p.name, relation: p.relation });
       db.studentLinks.push({
         id: `lk-${db.studentLinks.length + 1}`, studentId: st.id, contactId: contact.id, relation: p.relation,

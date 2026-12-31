@@ -1,3 +1,4 @@
+import { BatchInvites } from "@/components/registry/Batch";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -77,10 +78,10 @@ function PeoplePage() {
         title="Pessoas da escola"
         description="Quem tem acesso ao Kuida e com quais perfis. Uma mesma pessoa pode ter vários perfis e usar um login só. O cadastro é sempre por convite."
         action={
-          <Button className="min-h-11" onClick={() => setInviting(true)}>
+          <div className="flex flex-wrap gap-2"><BatchInvites /><Button className="min-h-11" onClick={() => setInviting(true)}>
             <UserPlus className="size-4" aria-hidden />
             Convidar pessoa
-          </Button>
+          </Button></div>
         }
       />
 

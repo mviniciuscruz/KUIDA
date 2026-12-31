@@ -347,6 +347,7 @@ function upsert(
   };
   if (existing) db.familyCircles[db.familyCircles.indexOf(existing)] = next;
   else db.familyCircles.push(next);
+  syncRegistryFromFamily(db, next, existing);
   return next;
 }
 
@@ -405,6 +406,12 @@ export function registerCourtRestriction(db: DB, a: Actor, studentId: string, in
   c.updatedAt = now;
   c.updatedBy = by;
   c.history.unshift({ by, role: a.role, at: now, what: "Registrou restrição judicial" });
+  // A decisão de saída também fecha "Pode buscar" no cadastro, mesmo que tenha sido ligado antes.
+  (db.studentLinks ?? []).filter((l) => l.studentId === studentId && !l.endedAt).forEach((l) => {
+    const contact = (db.contacts ?? []).find((x) => x.id === l.contactId);
+    if (contact && pickupBlocked(db, studentId, {name:contact.name,relation:l.relation})) l.canPickUp = false;
+  });
+  if (db.contacts) syncFamilyRegistry(db, studentId);
   log(db, a, at, `Registrou restrição judicial na família de ${studentOf(db, studentId).name}`);
   return c;
 }
@@ -737,4 +744,58 @@ export function pickupBlocked(db: Pick<DB, "familyCircles">, studentId: string, 
   const target = plain(restriction.person);
   const relationWord = plain(person.relation).split(/\s+/)[0] ?? "";
   return (!!person.name.trim() && target.includes(plain(person.name))) || (!!relationWord && target.split(/\s+/).includes(relationWord));
+}
+
+/** Ponte para a mesma pessoa no cadastro: o formulário da família continua sem CPF/endereço. */
+export function attachRegistryPerson(db: DB, studentId: string, name: string, contactId: string) {
+  const c = db.familyCircles.find((c) => c.studentId === studentId);
+  const p = c?.people.find((p) => p.name === name);
+  if (p) p.contactId = contactId;
+}
+
+/** Atualiza a projeção de nomes e papéis na Família da criança, nunca guarda ou composição familiar. */
+export function syncFamilyRegistry(db: DB, studentId: string) {
+  const c = db.familyCircles.find((c) => c.studentId === studentId);
+  if (!c) return;
+  const links = (db.studentLinks ?? []).filter((l) => l.studentId === studentId && !l.endedAt);
+  c.people = c.people.filter((p) => !p.contactId || links.some((l) => l.contactId === p.contactId));
+  links.forEach((l) => {
+    const contact = db.contacts.find((x) => x.id === l.contactId);
+    if (!contact) return;
+    let p = c.people.find((p) => p.contactId === contact.id);
+    if (!p) {
+      p = { id: `fp-reg-${l.id}`, contactId: contact.id, name: contact.name, howChildCalls: "", relation: l.relation, isLegalGuardian: l.legal, canPickUp: l.canPickUp, receivesCommunications: l.receivesCommunications };
+      c.people.push(p);
+    }
+    p.name = contact.name;
+    p.relation = l.relation;
+    p.isLegalGuardian = l.legal;
+    p.canPickUp = l.canPickUp && !pickupBlocked(db, studentId, {name:contact.name,relation:l.relation});
+    p.receivesCommunications = l.receivesCommunications;
+    if (contact.email) p.email = contact.email; else delete p.email;
+    if (contact.whatsapp) p.whatsapp = contact.whatsapp; else delete p.whatsapp;
+  });
+}
+
+/** Edição da Família da criança: devolve nomes/contatos à ficha já ligada, sem tocar CPF ou financeiro. */
+function syncRegistryFromFamily(db: DB, c: FamilyCircle, previous?: FamilyCircle) {
+  if (!db.contacts || !db.studentLinks) return;
+  c.people.forEach((p) => {
+    const old = previous?.people.find((x) => x.id === p.id);
+    const id = p.contactId ?? old?.contactId;
+    const contact = db.contacts.find((x) => x.id === id);
+    if (!contact) return;
+    p.contactId = contact.id;
+    contact.name = p.name;
+    if (p.email) contact.email = p.email;
+    if (p.whatsapp) contact.whatsapp = p.whatsapp.replace(/\D/g, "");
+    const link = db.studentLinks.find((l) => l.contactId === contact.id && l.studentId === c.studentId && !l.endedAt);
+    if (link) {
+      link.relation = p.relation; link.legal = p.isLegalGuardian; link.canPickUp = p.canPickUp; link.receivesCommunications = p.receivesCommunications;
+    }
+    db.studentLinks.filter((l) => l.contactId === contact.id && !l.endedAt && l.academic).forEach((l) => {
+      const student = db.students.find((s) => s.id === l.studentId);
+      if (student) student.guardianName = contact.name;
+    });
+  });
 }

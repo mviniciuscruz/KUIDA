@@ -54,10 +54,10 @@
 - [x] Conferido no navegador (celular e computador), memória salva
 
 ## Cadastro completo, turmas editáveis, convites em lote e trajetória
-- [ ] 1. Modelo de dados: aluno, pessoas ligadas ao aluno (ligações), seed com CPFs fictícios, migração do estado salvo
-- [ ] 2. Configurações → Turmas e alunos: editar turma, lista com responsáveis, busca, mudar de turma
-- [ ] 3. Ficha de cadastro e aba "Cadastro" (máscaras, CPF, pessoas, "Alterado na escola")
-- [ ] 4. Importar planilha (.xlsx/.csv no navegador), sistema da escola simulado, histórico
-- [ ] 5. Convites em lote em Pessoas
-- [ ] 6. Trajetória: portal da família (prévia, PDF, .json, código), receber na escola nova, "Trajetória anterior"
-- [ ] Testes, typecheck, conferência em celular e computador
+- [x] 1. Modelo de dados: aluno, pessoas ligadas ao aluno (ligações), seed com CPFs fictícios, migração do estado salvo
+- [x] 2. Configurações → Turmas e alunos: editar turma, lista com responsáveis, busca, mudar de turma
+- [x] 3. Ficha de cadastro e aba "Cadastro" (máscaras, CPF, pessoas, "Alterado na escola")
+- [x] 4. Importar planilha (.xlsx/.csv no navegador), sistema da escola simulado, histórico
+- [x] 5. Convites em lote em Pessoas
+- [x] 6. Trajetória: portal da família (prévia, PDF, .json, código), receber na escola nova, "Trajetória anterior"
+- [x] 496 testes passaram; typecheck sem erros; cadastro, planilha CSV/XLSX, lote, PDF/JSON/código e privacidade conferidos em 390 px e 1280 px

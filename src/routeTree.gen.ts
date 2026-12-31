@@ -48,6 +48,7 @@ import { Route as ConfiguracoesUsuariosEPerfisRouteImport } from './routes/confi
 import { Route as FamiliaAjudaRouteImport } from './routes/familia_.ajuda'
 import { Route as FamiliaDossieRouteImport } from './routes/familia_.dossie'
 import { Route as FamiliaParecerRouteImport } from './routes/familia_.parecer'
+import { Route as FamiliaTrajetoriaRouteImport } from './routes/familia_.trajetoria'
 import { Route as ParecerIdRouteImport } from './routes/parecer.$id'
 import { Route as ReunioesIndexRouteImport } from './routes/reunioes.index'
 import { Route as ReunioesIdRouteImport } from './routes/reunioes.$id'
@@ -253,6 +254,11 @@ const FamiliaParecerRoute = FamiliaParecerRouteImport.update({
   path: '/familia/parecer',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FamiliaTrajetoriaRoute = FamiliaTrajetoriaRouteImport.update({
+  id: '/familia_/trajetoria',
+  path: '/familia/trajetoria',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ParecerIdRoute = ParecerIdRouteImport.update({
   id: '/parecer/$id',
   path: '/parecer/$id',
@@ -311,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/familia/ajuda': typeof FamiliaAjudaRoute
   '/familia/dossie': typeof FamiliaDossieRoute
   '/familia/parecer': typeof FamiliaParecerRoute
+  '/familia/trajetoria': typeof FamiliaTrajetoriaRoute
   '/parecer/$id': typeof ParecerIdRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
@@ -355,6 +362,7 @@ export interface FileRoutesByTo {
   '/familia/ajuda': typeof FamiliaAjudaRoute
   '/familia/dossie': typeof FamiliaDossieRoute
   '/familia/parecer': typeof FamiliaParecerRoute
+  '/familia/trajetoria': typeof FamiliaTrajetoriaRoute
   '/parecer/$id': typeof ParecerIdRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos': typeof AlunosIndexRoute
@@ -401,6 +409,7 @@ export interface FileRoutesById {
   '/familia_/ajuda': typeof FamiliaAjudaRoute
   '/familia_/dossie': typeof FamiliaDossieRoute
   '/familia_/parecer': typeof FamiliaParecerRoute
+  '/familia_/trajetoria': typeof FamiliaTrajetoriaRoute
   '/parecer/$id': typeof ParecerIdRoute
   '/reunioes/$id': typeof ReunioesIdRoute
   '/alunos/': typeof AlunosIndexRoute
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/familia/ajuda'
     | '/familia/dossie'
     | '/familia/parecer'
+    | '/familia/trajetoria'
     | '/parecer/$id'
     | '/reunioes/$id'
     | '/alunos/'
@@ -492,6 +502,7 @@ export interface FileRouteTypes {
     | '/familia/ajuda'
     | '/familia/dossie'
     | '/familia/parecer'
+    | '/familia/trajetoria'
     | '/parecer/$id'
     | '/reunioes/$id'
     | '/alunos'
@@ -537,6 +548,7 @@ export interface FileRouteTypes {
     | '/familia_/ajuda'
     | '/familia_/dossie'
     | '/familia_/parecer'
+    | '/familia_/trajetoria'
     | '/parecer/$id'
     | '/reunioes/$id'
     | '/alunos/'
@@ -576,6 +588,7 @@ export interface RootRouteChildren {
   FamiliaAjudaRoute: typeof FamiliaAjudaRoute
   FamiliaDossieRoute: typeof FamiliaDossieRoute
   FamiliaParecerRoute: typeof FamiliaParecerRoute
+  FamiliaTrajetoriaRoute: typeof FamiliaTrajetoriaRoute
   ParecerIdRoute: typeof ParecerIdRoute
   ReunioesIdRoute: typeof ReunioesIdRoute
   AlunosIndexRoute: typeof AlunosIndexRoute
@@ -859,6 +872,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FamiliaParecerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/familia_/trajetoria': {
+      id: '/familia_/trajetoria'
+      path: '/familia/trajetoria'
+      fullPath: '/familia/trajetoria'
+      preLoaderRoute: typeof FamiliaTrajetoriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/parecer/$id': {
       id: '/parecer/$id'
       path: '/parecer/$id'
@@ -948,6 +968,7 @@ const rootRouteChildren: RootRouteChildren = {
   FamiliaAjudaRoute: FamiliaAjudaRoute,
   FamiliaDossieRoute: FamiliaDossieRoute,
   FamiliaParecerRoute: FamiliaParecerRoute,
+  FamiliaTrajetoriaRoute: FamiliaTrajetoriaRoute,
   ParecerIdRoute: ParecerIdRoute,
   ReunioesIdRoute: ReunioesIdRoute,
   AlunosIndexRoute: AlunosIndexRoute,

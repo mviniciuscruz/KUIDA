@@ -1,3 +1,4 @@
+import { TrajectoryPortalLinks } from "@/components/trajectory/Trajectory";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, BookImage, CalendarClock, CalendarDays, CheckCircle2, Download, FileText, GitCompareArrows, GraduationCap, HeartHandshake, Home, MessageCircleHeart, MessageSquare, Minus, Send, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -129,6 +130,7 @@ export function FamilyPortal({
         </p>
       </div>
 
+      <TrajectoryPortalLinks {...(child && !child.blocked ? {studentId:child.studentId} : {})} />
       {children.length === 0 && (
         <p role="status" className="card-calm p-5 text-sm text-muted-foreground">
           Nenhuma criança disponível nesta conta no momento. Procure a secretaria da escola.

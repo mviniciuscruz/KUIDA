@@ -219,6 +219,9 @@ describe("regra 4 — sem filtros nem relatórios por tipo de família", () => {
   /** Os únicos arquivos que podem tocar na família da criança. */
   const ALLOWED = new Set([
     "data/familia.ts",
+    // cadastro recebe apenas nomes/contatos por registrySourceRows, nunca composição familiar
+    "data/cadastro.ts",
+    "test/cadastro-e-trajetoria.test.ts",
     "data/types.ts",
     "data/seed.ts",
     "data/store.ts",

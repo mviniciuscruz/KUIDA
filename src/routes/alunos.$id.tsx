@@ -1,3 +1,6 @@
+import { StudentRegistration } from "@/components/registry/Registry";
+import { PreviousTrajectory } from "@/components/trajectory/Trajectory";
+import { canSeeRegistry } from "@/data/store";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -118,7 +121,7 @@ function StudentPage() {
   const showDiary = canConfigureDiary(state);
   const showPsy = canSeePsyFollowUp(state);
   const showPedagogy = canSeeStudentPedagogy(student.id, state);
-  const tabs = ["linha", ...(showPedagogy ? ["pedagogico"] : []), ...(showDiary ? ["diario"] : []), ...(showPsy ? ["psicologa"] : []), ...(canSeeWeeklySuggestions(state) ? ["sugestoes"] : []), ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
+  const tabs = ["linha", ...(canSeeRegistry(state) ? ["cadastro"] : []), ...(showPedagogy ? ["pedagogico"] : []), ...(showDiary ? ["diario"] : []), ...(showPsy ? ["psicologa"] : []), ...(canSeeWeeklySuggestions(state) ? ["sugestoes"] : []), ...(showInclusion ? ["inclusao"] : []), ...(showGrades ? ["notas"] : []), ...(showApoio ? ["apoio"] : []), "documentos", "familia", "casa", ...(showTestimonials ? ["depoimentos", "recados"] : []), ...(showPortal ? ["portal"] : [])];
   const unseenNotes = showTestimonials ? (getUnseenNotesByStudent(state).get(student.id)?.length ?? 0) : 0;
   const initialTab = aba && tabs.includes(aba) ? aba : "linha";
 
@@ -152,6 +155,7 @@ function StudentPage() {
       <Tabs key={`${student.id}-${initialTab}`} defaultValue={initialTab}>
         <TabsList className="mb-4 flex h-auto w-full flex-wrap justify-start gap-1 bg-surface p-1">
           <TabsTrigger value="linha">Linha do tempo</TabsTrigger>
+          {canSeeRegistry(state) && <TabsTrigger value="cadastro">Cadastro</TabsTrigger>}
           {canSeeWeeklySuggestions(state) && <TabsTrigger value="sugestoes">Sugestões e combinados</TabsTrigger>}
           {showPedagogy && <TabsTrigger value="pedagogico">Parecer e portfólio</TabsTrigger>}
           {showInclusion && <TabsTrigger value="inclusao">Inclusão e cuidados</TabsTrigger>}
@@ -187,8 +191,10 @@ function StudentPage() {
           {showPortal && <TabsTrigger value="portal">Portal da família</TabsTrigger>}
         </TabsList>
 
+        {canSeeRegistry(state) && <TabsContent value="cadastro"><StudentRegistration studentId={student.id} /></TabsContent>}
         <TabsContent value="linha">
           <Timeline studentId={student.id} />
+          <PreviousTrajectory studentId={student.id} />
         </TabsContent>
 
         {canSeeWeeklySuggestions(state) && <TabsContent value="sugestoes"><StudentSuggestionsSection studentId={student.id} /></TabsContent>}
