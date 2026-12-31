@@ -17,7 +17,7 @@ export const DEMO_PASSWORD = "kuida-demo";
 export const INVITE_DAYS = 7;
 
 /** Do mais forte para o mais fraco. Banco real: função `perfil_principal(usuario)`. */
-export const ROLE_ORDER: Role[] = ["direcao", "coordenacao", "professora", "psicologa", "responsavel"];
+export const ROLE_ORDER: Role[] = ["direcao", "coordenacao", "professora", "psicologa", "responsavel", "aluno"];
 
 /** Contas que aparecem como atalho na tela de login. */
 export const DEMO_EMAILS = [
@@ -28,6 +28,8 @@ export const DEMO_EMAILS = [
   "familia@demo.kuida",
   "familia2@demo.kuida",
   "todos@demo.kuida",
+  "aluno@demo.kuida",
+  "familia3@demo.kuida",
 ];
 
 export const PEOPLE_MSG = {
@@ -151,6 +153,7 @@ const LABEL: Record<Role, string> = {
   professora: "Professora",
   psicologa: "Psicóloga escolar",
   responsavel: "Responsável (família)",
+  aluno: "Aluno (ensino médio)",
 };
 const label = (r: Role) => LABEL[r];
 
@@ -158,9 +161,11 @@ export function logSignOut(db: DB, session: Session, at: Date) {
   if (session.role) log(db, { personId: session.personId, role: session.role }, at, "Saiu do Kuida");
 }
 
-export type GatePath = "/login" | "/" | "/familia";
+export type GatePath = "/login" | "/" | "/familia" | "/voo";
 
 export const isFamilyPath = (pathname: string) => pathname === "/familia" || pathname.startsWith("/familia/");
+/** Pouso: o espaço do aluno do ensino médio (Kuida Voo). As telas da equipe ficam em /voo-equipe. */
+export const isStudentPath = (pathname: string) => pathname === "/voo" || pathname.startsWith("/voo/");
 export const isLoginPath = (pathname: string) => pathname === "/login" || pathname.startsWith("/login/");
 
 /**
@@ -178,21 +183,24 @@ export interface GateAccess {
 export function canOpenPath(role: Role | null, pathname: string, access: GateAccess = {}): boolean {
   if (isLoginPath(pathname)) return true;
   if (!role) return false;
+  // o aluno só abre o Pouso, e ninguém mais abre o Pouso do aluno
+  if (role === "aluno") return isStudentPath(pathname);
+  if (isStudentPath(pathname)) return false;
   if (role === "responsavel") return isFamilyPath(pathname);
   if (isFamilyPath(pathname)) return false;
   // as demais telas seguem a matriz de permissões (soma dos perfis da pessoa na escola)
-  const roles = (access.roles?.length ? access.roles : [role]).filter((r) => r !== "responsavel");
+  const roles = (access.roles?.length ? access.roles : [role]).filter((r) => r !== "responsavel" && r !== "aluno");
   return pathAllowed(access.overrides, roles, pathname);
 }
 
-export const homePath = (role: Role): GatePath => (role === "responsavel" ? "/familia" : "/");
+export const homePath = (role: Role): GatePath => (role === "aluno" ? "/voo" : role === "responsavel" ? "/familia" : "/");
 
 /** Para onde mandar a pessoa, ou null quando ela pode ficar onde está. */
 export function gateFor(session: Session | null | undefined, pathname: string, access: GateAccess = {}): GatePath | null {
   if (!session || !session.role) return isLoginPath(pathname) ? null : "/login";
   if (isLoginPath(pathname)) return homePath(session.role);
   // Portal da Família e telas da escola nunca se misturam: aí a pessoa é levada à sua tela inicial.
-  if (session.role === "responsavel" || isFamilyPath(pathname)) return canOpenPath(session.role, pathname, access) ? null : homePath(session.role);
+  if (session.role === "responsavel" || session.role === "aluno" || isFamilyPath(pathname) || isStudentPath(pathname)) return canOpenPath(session.role, pathname, access) ? null : homePath(session.role);
   // Tela da escola fechada pela matriz: a pessoa fica onde está e vê o aviso de acesso (accessNotice).
   return null;
 }
@@ -203,7 +211,7 @@ export interface AccessNotice {
 
 /** Aviso de "sem acesso" para quem trabalha na escola e abriu uma tela que a matriz fecha; null = pode abrir. */
 export function accessNotice(session: Session | null | undefined, pathname: string, access: GateAccess = {}): AccessNotice | null {
-  if (!session?.role || session.role === "responsavel" || isLoginPath(pathname) || isFamilyPath(pathname)) return null;
+  if (!session?.role || session.role === "responsavel" || session.role === "aluno" || isLoginPath(pathname) || isFamilyPath(pathname) || isStudentPath(pathname)) return null;
   return canOpenPath(session.role, pathname, access) ? null : { module: moduleForPath(pathname) };
 }
 
@@ -213,7 +221,8 @@ export const canManagePeople = (role: Role) => role === "direcao" || role === "c
 
 /** Direção convida qualquer perfil; coordenação só Professora e Responsável. */
 export function invitableRoles(role: Role): Role[] {
-  if (role === "direcao") return [...ROLE_ORDER];
+  // a conta de aluno nasce da matrícula no ensino médio, nunca de um convite
+  if (role === "direcao") return ROLE_ORDER.filter((r) => r !== "aluno");
   if (role === "coordenacao") return ["professora", "responsavel"];
   return [];
 }
@@ -288,7 +297,7 @@ function mergeInto(db: DB, person: Person, add: ReturnType<typeof cleanInput>) {
 
 /** Quem dá aula precisa existir na lista da equipe usada pelo resto da demonstração. */
 function ensureStaffEntry(db: DB, person: Person) {
-  const main = principalRole({ roles: person.roles.filter((r) => r !== "responsavel") });
+  const main = principalRole({ roles: person.roles.filter((r) => r !== "responsavel" && r !== "aluno") });
   if (main && !db.teachers.some((t) => t.id === person.id)) db.teachers.push({ id: person.id, name: person.name, role: main });
 }
 

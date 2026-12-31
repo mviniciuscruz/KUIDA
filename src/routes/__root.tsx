@@ -163,6 +163,8 @@ function Gate() {
 
   if (!hydrated || target) return <Splash />;
   if (isLoginPath(pathname)) return <Outlet />;
+  // aluno do ensino médio: só o Pouso, sem o menu da escola
+  if (state.role === "aluno") return <Outlet />;
   if (state.role === "responsavel") {
     return (
       <FamilyShell>

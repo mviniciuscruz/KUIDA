@@ -37,7 +37,7 @@ const fail = (msg: string): never => {
 };
 
 /** Quem pode usar o "Novo relato": os perfis da escola. A família nunca. */
-export const canWriteReport = (role: Role) => role !== "responsavel";
+export const canWriteReport = (role: Role) => role !== "responsavel" && role !== "aluno";
 
 /** Por que esta pessoa não pode registrar um relato nesta turma; null = pode. */
 export function reportBlockReason(db: Pick<DB, "classes">, a: Actor, klassId: string): string | null {

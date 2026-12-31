@@ -104,6 +104,12 @@ import {
 import { trackSituation } from "./evolucao";
 import { useSyncExternalStore } from "react";
 import { buildSeed } from "./seed";
+import {
+  acceptTrust, addCaseNote as addVooNote, answerTalk, canOpenVooTeam, casesView, closeVooCase, logQueueRead, pousoView, publishAnswer, questionsView, queueView,
+  replyMessage, requestTalk, revealAuthor, revoadaView, sendCheckin, sendMessage, sendReport, setCaseFamily, showsHelp, takeCase, talkRequestsFor,
+  updateVooSettings, vooSettingsView, votePoll, withVooDefaults, type SendInput, type StaffActor, type VooSettingsPatch,
+} from "./voo";
+import type { VooMood } from "./types";
 import type { FamilyFormSettings, FamilyResponse, FamilyTemplate } from "./family-form";
 import { canEditTemplate as canEditTemplateRule, defaultTemplate } from "./family-form";
 import {
@@ -360,7 +366,7 @@ function load(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as DB;
-      if (saved?.students?.length && saved.familyForm) db = withTrajectoryDefaults(withRegistryDefaults(withSupportDefaults(withWatchDefaults(withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))))))))), DEMO_TODAY);
+      if (saved?.students?.length && saved.familyForm) db = withVooDefaults(withTrajectoryDefaults(withRegistryDefaults(withSupportDefaults(withWatchDefaults(withPedagogyDefaults(withOfflineDefaults(withClassAudioDefaults(withPsyDefaults(withDiaryDefaults(withSuggestionDefaults(withPermissionDefaults(withInclusionDefaults(withPortalDefaults(withPeopleDefaults(withAcademicDefaults(withFamilyCircleDefaults(withDailyNoteDefaults(withTestimonialDefaults(withCommuteDefaults(withMeetingDefaults(withRoundDefaults(saved)))))))))))))))))))), DEMO_TODAY), DEMO_TODAY);
     }
     const rawSession = window.localStorage.getItem(SESSION_KEY);
     return withSession(db, rawSession ? (JSON.parse(rawSession) as Session) : null);
@@ -667,6 +673,7 @@ type Access = Pick<AppState, "role"> & { db?: Pick<Partial<DB>, "permissionOverr
  */
 export function activeRoles(s: Access = state): Role[] {
   if (s.role === "responsavel") return ["responsavel"];
+  if (s.role === "aluno") return ["aluno"];
   const person = s.session ? s.db?.people?.find((p) => p.id === s.session?.personId && p.active) : undefined;
   const others = person ? sortRoles(person.roles).filter((r) => r !== "responsavel" && r !== s.role) : [];
   return [s.role, ...others];
@@ -743,7 +750,7 @@ export function restorePermissions() {
 
 export function visibleClasses(s: AppState) {
   // com o perfil Responsável em uso, nenhuma tela da escola abre — nem os dados delas
-  if (s.role === "responsavel") return [];
+  if (s.role === "responsavel" || s.role === "aluno") return [];
   if (s.role === "professora") {
     return s.db.classes.filter(
       (k) => k.teacherId === s.currentTeacherId || k.assistantTeacherId === s.currentTeacherId,
@@ -2434,3 +2441,52 @@ export function getReceivedTrajectory(studentId: string, s: AppState = state) {
   if (!st || !visibleClasses(s).some((k) => k.id === st.klassId)) return null;
   return receivedTrajectoryOf(s.db, s.role, studentId);
 }
+
+// ---------- Kuida Voo (regras em voo.ts) ----------
+// O aluno age com a própria conta; a equipe, com o perfil em uso. Nada daqui passa por registros.
+
+const vooStudentActor = (s: AppState = state) => ({ personId: s.session?.personId ?? "" });
+const vooStaffActor = (s: AppState = state): StaffActor => ({ personId: s.session?.personId ?? currentActor(s).userId, role: s.role });
+
+function vooAction<A, T>(actor: (s: AppState) => A, run: (db: DB, a: A, at: Date) => T): T {
+  const a = actor(state);
+  let out!: T;
+  setDb((db) => {
+    out = run(db, a, demoNow());
+  });
+  return out;
+}
+
+/** O Pouso do aluno logado; null para qualquer outro perfil. */
+export const getPouso = (s: AppState = state) => (s.role === "aluno" ? pousoView(s.db, vooStudentActor(s), demoNow()) : null);
+export const acceptVooTrust = () => vooAction(vooStudentActor, (db, a, at) => acceptTrust(db, a, at));
+export const sendVooCheckin = (mood: VooMood) => vooAction(vooStudentActor, (db, a, at) => sendCheckin(db, a, mood, at));
+export const sendVooMessage = (input: SendInput) =>
+  vooAction(vooStudentActor, (db, a, at) => {
+    const m = sendMessage(db, a, input, at);
+    return { level: m.level, reply: m.autoReply, showHelp: showsHelp(m.level) };
+  });
+export const voteVooPoll = (pollId: string, option: number) => vooAction(vooStudentActor, (db, a) => votePoll(db, a, pollId, option));
+export const requestVooTalk = (input: { toPersonId: string; when: string; note?: string }) => vooAction(vooStudentActor, (db, a, at) => requestTalk(db, a, input, at));
+export const sendVooReport = (input: { kind: "bullying" | "briga" | "perigo"; text: string; where?: string }) => vooAction(vooStudentActor, (db, a, at) => sendReport(db, a, input, at));
+
+/** Fila, casos e Revoada: só psicóloga, coordenação e direção, e só enquanto a matriz deixar. */
+export const canSeeVooTeam = (s: AppState = state) => canOpenVooTeam(s.role) && can("voo", "ver", s);
+export const getVooQueue = (s: AppState = state) => (canSeeVooTeam(s) ? queueView(s.db, vooStaffActor(s), demoNow()) : []);
+export const getVooQuestions = (s: AppState = state) => (canSeeVooTeam(s) ? questionsView(s.db, vooStaffActor(s)) : []);
+export const getVooCases = (s: AppState = state) => (canSeeVooTeam(s) ? casesView(s.db, vooStaffActor(s)) : []);
+export const getRevoada = (s: AppState = state) => (canSeeVooTeam(s) ? revoadaView(s.db, vooStaffActor(s), demoNow()) : []);
+/** Pedidos de conversa feitos à pessoa logada — é a única coisa do Pouso que uma professora vê. */
+export const getVooTalks = (s: AppState = state) => (s.session ? talkRequestsFor(s.db, vooStaffActor(s)) : []);
+export const getVooSettings = (s: AppState = state) => (s.role === "direcao" || s.role === "coordenacao" ? vooSettingsView(s.db, vooStaffActor(s)) : null);
+
+export const logVooQueueRead = () => vooAction(vooStaffActor, (db, a, at) => logQueueRead(db, a, at));
+export const replyVooMessage = (id: string, text: string) => vooAction(vooStaffActor, (db, a, at) => replyMessage(db, a, id, text, at));
+export const revealVooAuthor = (id: string, reason: string) => vooAction(vooStaffActor, (db, a, at) => revealAuthor(db, a, id, reason, at));
+export const publishVooAnswer = (id: string, text: string) => vooAction(vooStaffActor, (db, a, at) => publishAnswer(db, a, id, text, at));
+export const answerVooTalk = (id: string, text: string) => vooAction(vooStaffActor, (db, a, at) => answerTalk(db, a, id, text, at));
+export const addVooCaseNote = (id: string, text: string, advance: boolean) => vooAction(vooStaffActor, (db, a, at) => addVooNote(db, a, id, text, advance, at));
+export const setVooCaseFamily = (id: string, on: boolean) => vooAction(vooStaffActor, (db, a, at) => setCaseFamily(db, a, id, on, at));
+export const takeVooCase = (id: string) => vooAction(vooStaffActor, (db, a, at) => takeCase(db, a, id, at));
+export const closeVooCaseNow = (id: string, text: string) => vooAction(vooStaffActor, (db, a, at) => closeVooCase(db, a, id, text, at));
+export const saveVooSettings = (patch: VooSettingsPatch) => vooAction(vooStaffActor, (db, a, at) => updateVooSettings(db, a, patch, at));

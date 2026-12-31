@@ -33,6 +33,7 @@ import { Route as RodadaRouteImport } from './routes/rodada'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SugestoesRouteImport } from './routes/sugestoes'
 import { Route as TurmasRouteImport } from './routes/turmas'
+import { Route as VooRouteImport } from './routes/voo'
 import { Route as AlunosIndexRouteImport } from './routes/alunos.index'
 import { Route as AlunosIdRouteImport } from './routes/alunos.$id'
 import { Route as AvaliacoesIndexRouteImport } from './routes/avaliacoes.index'
@@ -174,6 +175,11 @@ const TurmasRoute = TurmasRouteImport.update({
   path: '/turmas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VooRoute = VooRouteImport.update({
+  id: '/voo',
+  path: '/voo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlunosIndexRoute = AlunosIndexRouteImport.update({
   id: '/alunos/',
   path: '/alunos/',
@@ -305,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugestoes': typeof SugestoesRoute
   '/turmas': typeof TurmasRoute
+  '/voo': typeof VooRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/configuracoes/comunicacao-com-familias': typeof ConfiguracoesComunicacaoComFamiliasRoute
@@ -350,6 +357,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugestoes': typeof SugestoesRoute
   '/turmas': typeof TurmasRoute
+  '/voo': typeof VooRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/configuracoes/comunicacao-com-familias': typeof ConfiguracoesComunicacaoComFamiliasRoute
@@ -397,6 +405,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sugestoes': typeof SugestoesRoute
   '/turmas': typeof TurmasRoute
+  '/voo': typeof VooRoute
   '/alunos/$id': typeof AlunosIdRoute
   '/avaliacoes/$id': typeof AvaliacoesIdRoute
   '/configuracoes/comunicacao-com-familias': typeof ConfiguracoesComunicacaoComFamiliasRoute
@@ -445,6 +454,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sugestoes'
     | '/turmas'
+    | '/voo'
     | '/alunos/$id'
     | '/avaliacoes/$id'
     | '/configuracoes/comunicacao-com-familias'
@@ -490,6 +500,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sugestoes'
     | '/turmas'
+    | '/voo'
     | '/alunos/$id'
     | '/avaliacoes/$id'
     | '/configuracoes/comunicacao-com-familias'
@@ -536,6 +547,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/sugestoes'
     | '/turmas'
+    | '/voo'
     | '/alunos/$id'
     | '/avaliacoes/$id'
     | '/configuracoes/comunicacao-com-familias'
@@ -583,6 +595,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SugestoesRoute: typeof SugestoesRoute
   TurmasRoute: typeof TurmasRoute
+  VooRoute: typeof VooRoute
   AlunosIdRoute: typeof AlunosIdRoute
   AvaliacoesIdRoute: typeof AvaliacoesIdRoute
   FamiliaAjudaRoute: typeof FamiliaAjudaRoute
@@ -765,6 +778,13 @@ declare module '@tanstack/react-router' {
       path: '/turmas'
       fullPath: '/turmas'
       preLoaderRoute: typeof TurmasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voo': {
+      id: '/voo'
+      path: '/voo'
+      fullPath: '/voo'
+      preLoaderRoute: typeof VooRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/alunos/': {
@@ -963,6 +983,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SugestoesRoute: SugestoesRoute,
   TurmasRoute: TurmasRoute,
+  VooRoute: VooRoute,
   AlunosIdRoute: AlunosIdRoute,
   AvaliacoesIdRoute: AvaliacoesIdRoute,
   FamiliaAjudaRoute: FamiliaAjudaRoute,

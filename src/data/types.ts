@@ -6,7 +6,7 @@ import type { FamilyFormData } from "./family-form";
  * "responsavel" não fica nela: vem das tabelas `responsaveis` e `responsavel_aluno`,
  * ligadas ao mesmo login.
  */
-export type Role = "direcao" | "coordenacao" | "professora" | "psicologa" | "responsavel";
+export type Role = "direcao" | "coordenacao" | "professora" | "psicologa" | "responsavel" | "aluno";
 
 export type TrackId = "aprendizagem" | "emocional" | "comportamental" | "social" | "casa";
 
@@ -41,7 +41,7 @@ export interface Teacher {
 export interface Klass {
   id: string;
   name: string;
-  stage: "Educação Infantil" | "Ensino Fundamental";
+  stage: "Educação Infantil" | "Ensino Fundamental" | "Ensino Médio";
   ageRange: string;
   teacherId: string;
   assistantTeacherId?: string;
@@ -549,6 +549,8 @@ export interface DB {
   permissionOverrides: PermissionOverride[];
   /** Quem mudou o quê e quando na matriz. Banco real: `perfil_permissoes_historico`. */
   permissionLog: PermissionChange[];
+  /** Kuida Voo: tudo do Pouso fica aqui e só voo.ts lê */
+  voo: VooData;
   people: Person[];
   invites: Invite[];
   familyAccess: FamilyAccess[];
@@ -764,7 +766,7 @@ export type PermissionModule =
   | "visao_geral" | "turmas" | "alunos" | "registros" | "rodada" | "reunioes" | "aprovacoes" | "alertas"
   | "ficha_familia" | "avaliacoes" | "caderno" | "radar" | "deslocamento" | "conversas" | "inclusao" | "notas"
   | "pessoas" | "configuracoes" | "permissoes" | "portal_familia" | "sugestoes" | "paineis" | "diario" | "acompanhamento"
-  | "audio_turma" | "casos_restritos" | "pedagogico";
+  | "audio_turma" | "casos_restritos" | "pedagogico" | "voo";
 
 /**
  * Uma célula da matriz que a direção mudou em relação ao padrão.
@@ -841,6 +843,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   professora: "Professora",
   psicologa: "Psicóloga escolar",
   responsavel: "Responsável (família)",
+  aluno: "Aluno (ensino médio)",
 };
 
 // ---------- Login de demonstração, perfis por pessoa e Pessoas da escola ----------
@@ -871,6 +874,8 @@ export interface Person {
   children: PersonChild[];
   /** registro profissional, quando tem "psicologa" */
   crp?: string;
+  /** o próprio aluno, quando tem "aluno" (só ensino médio, só o Kuida Voo) */
+  studentId?: string;
   active: boolean;
   createdAt: string;
   createdBy: string;
@@ -1996,4 +2001,139 @@ export interface FormerStudent {
   personIds: string[];
   /** a trajetória como estava no dia da saída */
   file: TrajectoryFile;
+}
+
+// ---------- Kuida Voo (ensino médio; regras em voo.ts) ----------
+// Banco real: esquema à parte (`voo_*`), sem chave estrangeira para registros, notas ou ficha;
+// só as funções `voo_*` leem, e cada leitura da equipe grava no histórico de acessos.
+
+export type VooLevel = "verde" | "amarelo" | "laranja" | "vermelho";
+export type VooTheme = "emocoes" | "convivencia" | "estudos" | "casa" | "seguranca";
+export type VooChannel = "checkin" | "desabafo" | "pergunta" | "enquete" | "conversa" | "relato" | "leitura" | "socorro";
+export type VooMood = "tranquila" | "de_boa" | "cansativa" | "pesada" | "nem_sei";
+export type VooTone = "proximo" | "formal";
+/** Só quem trabalha com escuta recebe o Pouso; professora e família nunca entram aqui. */
+export type VooStaffRole = "psicologa" | "coordenacao" | "direcao";
+
+export interface VooReply {
+  id: string;
+  at: string;
+  byId: string;
+  byRole: Role;
+  text: string;
+}
+
+/** Desabafo ou pergunta. O autor fica guardado, mas só aparece conforme o anonimato protegido. */
+export interface VooMessage {
+  id: string;
+  channel: "desabafo" | "pergunta";
+  authorId: string;
+  identified: boolean;
+  text: string;
+  at: string;
+  level: VooLevel;
+  theme: VooTheme;
+  /** rótulos dos sinais encontrados (nunca o trecho do texto) */
+  signals: string[];
+  autoReply: string;
+  replies: VooReply[];
+  status: "aberta" | "respondida";
+  /** prazo da resposta humana; ausente no verde */
+  dueAt?: string;
+  /** revelação feita pela psicóloga: fica aqui para o aluno ver */
+  reveal?: { at: string; byId: string; reason: string };
+  /** resposta aprovada pela psicóloga, publicada na caixa coletiva (só perguntas) */
+  publicAnswer?: { text: string; at: string; byId: string };
+}
+
+export interface VooCheckin {
+  studentId: string;
+  /** segunda-feira da semana, aaaa-mm-dd */
+  week: string;
+  mood: VooMood;
+  at: string;
+}
+
+export interface VooPoll {
+  id: string;
+  klassId: string;
+  question: string;
+  options: string[];
+  votes: { studentId: string; option: number }[];
+  open: boolean;
+  createdAt: string;
+  /** devolutiva "Vocês pediram, a gente fez" */
+  feedback?: { asked: string; done: string; at: string };
+}
+
+export interface VooTalkRequest {
+  id: string;
+  studentId: string;
+  toPersonId: string;
+  when: string;
+  note?: string;
+  at: string;
+  status: "pedido" | "combinado";
+  answer?: { text: string; at: string };
+}
+
+/** "Vi algo acontecendo": não guarda quem relatou. */
+export interface VooReport {
+  id: string;
+  kind: "bullying" | "briga" | "perigo";
+  text: string;
+  where?: string;
+  at: string;
+  level: VooLevel;
+  signals: string[];
+  caseId: string;
+}
+
+export type VooCaseStep = "relato" | "triagem" | "escuta" | "protecao" | "acompanhamento";
+
+export interface VooCaseNote {
+  at: string;
+  byId: string;
+  byRole: Role;
+  step: VooCaseStep;
+  text: string;
+}
+
+export interface VooCase {
+  id: string;
+  kind: "bullying" | "risco";
+  origin: { type: "relato" | "mensagem"; id: string };
+  level: VooLevel;
+  theme: VooTheme;
+  step: VooCaseStep;
+  ownerId: string;
+  /** a suspeita envolve alguém da família: orientar Conselho Tutelar, não avisar a família */
+  involvesFamily: boolean;
+  notes: VooCaseNote[];
+  openedAt: string;
+  followUpUntil?: string;
+  closedAt?: string;
+}
+
+export interface VooSettings {
+  /** turmas (séries) com o Voo ligado */
+  klassIds: string[];
+  channels: Record<VooChannel, boolean>;
+  themes: Record<VooTheme, { role: VooStaffRole; hours: number }>;
+  tone: VooTone;
+  /** quem recebe o laranja; o vermelho é fixo (psicóloga, coordenação e direção) */
+  orangeRoles: VooStaffRole[];
+  onCall: { name: string; phone: string };
+  retentionMonths: 6 | 12 | 24;
+}
+
+export interface VooData {
+  settings: VooSettings;
+  consents: { studentId: string; at: string }[];
+  checkins: VooCheckin[];
+  messages: VooMessage[];
+  polls: VooPoll[];
+  talkRequests: VooTalkRequest[];
+  reports: VooReport[];
+  cases: VooCase[];
 }

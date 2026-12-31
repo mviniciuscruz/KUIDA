@@ -3,6 +3,7 @@ import { seedTrajectory } from "./trajetoria";
 import { ensureNamesake } from "./audio-turma";
 import { emptyOffline } from "./offline";
 import { seedPedagogy } from "./pedagogico";
+import { seedVoo } from "./voo";
 import { buildAcademicSeed } from "./academico";
 import { buildCommuteSeed } from "./commute";
 import { buildPeopleSeed } from "./pessoas";
@@ -592,6 +593,7 @@ export function buildSeed(): DB {
     trajectoryCodes: [],
     receivedTrajectories: [],
     formerStudents: [],
+    voo: { settings: { klassIds: [], channels: { checkin: true, desabafo: true, pergunta: true, enquete: true, conversa: true, relato: true, leitura: true, socorro: true }, themes: { emocoes: { role: "psicologa", hours: 24 }, convivencia: { role: "coordenacao", hours: 24 }, estudos: { role: "coordenacao", hours: 24 }, casa: { role: "psicologa", hours: 24 }, seguranca: { role: "psicologa", hours: 24 } }, tone: "proximo", orangeRoles: ["psicologa", "coordenacao"], onCall: { name: "", phone: "" }, retentionMonths: 12 }, consents: [], checkins: [], messages: [], polls: [], talkRequests: [], reports: [], cases: [] },
     people: [],
     invites: [],
     familyAccess: [],
@@ -631,5 +633,7 @@ export function buildSeed(): DB {
   seedRegistry(db);
   // trajetória: um filho que já saiu da escola e um aluno recém-chegado com código de exemplo
   seedTrajectory(db, DEMO_TODAY);
+  // Kuida Voo: turma da 1ª série do médio, conta do aluno e exemplos do Pouso (sem conteúdo de autolesão)
+  seedVoo(db, DEMO_TODAY);
   return db;
 }

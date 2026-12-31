@@ -19,6 +19,7 @@ const ROLE_ACCESS: Record<Role, string> = {
   professora: "Vê apenas as próprias turmas. Registra relatos. Não vê o radar de rematrícula.",
   psicologa: "Vê e registra o caderno de avaliação, com sigilo. Não vê o radar de rematrícula.",
   responsavel: "Vê só o Portal da Família, com o que a escola aprovou e liberou sobre os próprios filhos.",
+  aluno: "Só no ensino médio: abre apenas o Pouso, o espaço dele no Kuida Voo. Não vê nenhuma tela da escola.",
 };
 
 function ProfilesSettings() {

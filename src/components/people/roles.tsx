@@ -1,4 +1,4 @@
-import { Brain, Building2, ClipboardCheck, GraduationCap, Heart, type LucideIcon } from "lucide-react";
+import { Bird, Brain, Building2, ClipboardCheck, GraduationCap, Heart, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ROLE_LABEL, type Role } from "@/data/types";
 
@@ -8,6 +8,7 @@ export const ROLE_ICON: Record<Role, LucideIcon> = {
   professora: GraduationCap,
   psicologa: Brain,
   responsavel: Heart,
+  aluno: Bird,
 };
 
 /** Perfis de uma pessoa, em etiquetas. */
